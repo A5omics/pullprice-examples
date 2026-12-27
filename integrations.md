@@ -25,6 +25,19 @@ In a December 27, 2026 UTC check, [Elsa](https://api.lorcast.com/v0/cards/1/207)
 
 For Lorcast, the result is the product's headline printing. Verify it against the owned card before valuing a collection. TCGCSV requires an exact printing match. Missing IDs, a different game and mismatched TCGCSV printings return empty points. The adapter never guesses from names. Keep any Cardmarket EUR history separate.
 
+## Backfill a newly added card
+
+Use [backfill.py](backfill.py) with Python 3.10+ and a server-side `PULLPRICE_KEY`. It prints JSON for review and leaves your database untouched. Set the retention floor with `--since` and the date the card was added with `--before`. The upper date is excluded. Repeat `--existing YYYY-MM-DD` to protect any saved dates for that exact product and printing.
+
+```sh
+python3 backfill.py 733754 --game pokemon --set "Jumbo Cards" --printing Holofoil \
+  --since 2026-12-01 --before 2026-12-25 --existing 2026-12-01
+```
+
+Replace the example dates with recent dates. The endpoint returns the most recent 30 days on Free or up to 90 days on paid plans, then the script filters that window. Older ranges can return no candidates. Use `/v1/cards/{id}/history` for longer periods on eligible plans or to choose a different printing.
+
+Check the product and set first. The script rejects set, game or printing mismatches, excludes carried prices and marks each row as backfilled. Only import observations into a separate USD series. A quote does not establish a completed sale. If your application requires a specific price basis for every historical day, keep these points separate from that series.
+
 ## Start with one known pair
 
 Run `node tracker.mjs 629110 633104` to compare Nami from One Piece with Stitch from Disney Lorcana. Resolve each local printing to an exact TCGplayer product ID first. A name alone can span several sets and languages.

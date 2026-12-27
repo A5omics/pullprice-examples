@@ -6,6 +6,8 @@ Add a USD price chart to a tracker, update an inventory CSV or check a price tar
 
 Already have a card database? [Join cached Lorcast cards or TCGCSV price rows to price history](integrations.md#connect-a-cached-catalog) using the product IDs in your existing data.
 
+Adding a new card to a collection? [Fill earlier dates with Python](integrations.md#backfill-a-newly-added-card) while keeping your existing observations.
+
 ## Chart a card with Node.js
 
 Use Node 20 or newer. Set `PULLPRICE_KEY` in your server environment. Keep it out of browser bundles, logs and source control. No packages to install.
