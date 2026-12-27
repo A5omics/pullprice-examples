@@ -4,6 +4,8 @@ Add a USD price chart to a tracker, update an inventory CSV or check a price tar
 
 **[Try two cards without signing up](https://api.pull-price.com/try?via=github)** · [Get a free key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Coverage and status](https://api.pull-price.com/v1/status)
 
+Already have a card database? [Join cached Lorcast cards or TCGCSV price rows to price history](integrations.md#connect-a-cached-catalog) using the product IDs in your existing data.
+
 ## Chart a card with Node.js
 
 Use Node 20 or newer. Set `PULLPRICE_KEY` in your server environment. Keep it out of browser bundles, logs and source control. No packages to install.

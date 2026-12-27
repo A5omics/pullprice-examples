@@ -1,5 +1,30 @@
 # Test a collection tracker
 
+## Connect a cached catalog
+
+Use Node 20+ with `PULLPRICE_KEY` set on your server. Save one card, an array or a JSON object with a `results` array. Start with a few rows to check your remaining requests. The [adapter](join.mjs) reads the file locally and sends the product IDs to PullPrice. It returns one result per input row with its original zero-based index.
+
+| Source | File | Command |
+|---|---|---|
+| [Lorcast cards](https://lorcast.com/docs/api/cards) | A cached card with `tcgplayer_id` | `node join.mjs lorcast lorcana-tcg cards.json` |
+| [TCGCSV price rows](https://tcgcsv.com/tcgplayer/3/1528/prices) | A cached price row with `productId` and `subTypeName` | `node join.mjs tcgcsv pokemon prices.json` |
+
+For a quick server-side check, put this in a module alongside `join.mjs` and `tracker.mjs`.
+
+```js
+import { joinHistory } from './join.mjs'
+
+const [elsa] = await joinHistory('lorcast', 'lorcana-tcg', [{tcgplayer_id:510153}])
+const [mewtwo] = await joinHistory('tcgcsv', 'pokemon', [{productId:733754, subTypeName:'Holofoil'}])
+for (const card of [elsa, mewtwo]) {
+  console.log(card.name, card.status, card.printing, card.points.filter(p => p.observed).length)
+}
+```
+
+In a December 27, 2026 UTC check, [Elsa](https://api.lorcast.com/v0/cards/1/207) had 10 observed days and Mewtwo had 27 in a 30-day window. Both returned 30 daily points. Keep the observation flag when plotting or calculating changes.
+
+For Lorcast, the result is the product's headline printing. Verify it against the owned card before valuing a collection. TCGCSV requires an exact printing match. Missing IDs, a different game and mismatched TCGCSV printings return empty points. The adapter never guesses from names. Keep any Cardmarket EUR history separate.
+
 ## Start with one known pair
 
 Run `node tracker.mjs 629110 633104` to compare Nami from One Piece with Stitch from Disney Lorcana. Resolve each local printing to an exact TCGplayer product ID first. A name alone can span several sets and languages.
