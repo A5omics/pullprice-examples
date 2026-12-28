@@ -33,6 +33,23 @@ Pass your last saved UTC date as `YYYY-MM-DD` with `--since` or `since`. It is i
 
 Both chart clients use one request for one or two distinct products, before retries. Free returns up to 30 days, and paid plans return up to 90 per batch. For larger lists, the clients check your plan and remaining quota once before making history requests. A missing or inconsistent batch stops the run. Test the Python examples offline with `python3 -m unittest test_history test_quotes`.
 
+## Resume a bulk card or price export
+
+Use [bulk_export.py](bulk_export.py) with Python 3.10 or later and a [Business key](https://api.pull-price.com/signup?plan=business&via=github). Store the key in the server environment as `PULLPRICE_KEY`. For a short list, use [card lookups](https://api.pull-price.com/docs#cards) on any plan.
+
+```sh
+python3 bulk_export.py cards magic-cards --game magic --page-size 1000
+python3 bulk_export.py prices pokemon-prices --game pokemon --updated-since 2026-12-01 --page-size 50
+```
+
+Each command downloads one page. Run it again to continue or add `--max-pages 10` for up to ten requests per run. Use one writer per directory. A completed page becomes a numbered folder containing `rows.ndjson` and `page.json`. Interrupted pages never advance the checkpoint. If you change the game, date or export type, start a new directory.
+
+- `cards` exports one row per card, including `card_id` and nullable `current_price_cents` in USD cents. Its date filter selects catalog records refreshed on or after the UTC date, including unchanged prices.
+- `prices` exports raw USD observations, sorted by card, printing and date. The inclusive filter applies to `price_date`. Read `avg_price` and `min_price` as decimal USD strings when present. Missing observations stay missing.
+- Page size counts cards scanned. One card can have many price rows. An empty price page can still have a continuation token. The downloader checks the terminal line and resumes with the same filters.
+
+The API reads current data as you go. To catch updates during a long run, refresh overlapping dates in a fresh directory and deduplicate by card, printing, source and price date. See the [export guide](https://api.pull-price.com/docs#bulk) for the NDJSON protocol.
+
 ## Look up current card prices with Python
 
 Choose a printing in [Pokémon 151](https://api.pull-price.com/prices/pokemon-151#starter), [Magic: The Gathering — FINAL FANTASY](https://api.pull-price.com/prices/mtg-final-fantasy#starter) or [Flesh and Blood — Part the Mistveil](https://api.pull-price.com/prices/fab-part-the-mistveil#starter). The number in a TCGplayer product URL identifies the product. Different versions of a card can share a collector number.
