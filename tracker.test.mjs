@@ -2,20 +2,20 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createTracker, loadCards} from './tracker.mjs'
 const account={plan:{historyBatchSize:2,historyDays:30},usage:{remaining:30}}
-const card=price=>({data:[{tcgplayerProductId:7,market:{price},history:[{avg:price}]}]})
+const batch=(data,missing=[],days=30)=>({currency:'USD',lane:'raw',days,data,missing})
+const row=(id,price=10)=>({tcgplayerProductId:id,market:{price,currency:'USD'},
+  history:[{date:'2026-01-02',avg:price,observed:true}]})
+const card=(price,days=30)=>batch([row(7,price)],[],days)
 test('private conditional reads, changed series and plan checks',async t=>{
   const requests=[]
   const response=[
     Response.json(card(10),{headers:{etag:'W/"old"'}}),
     new Response(null,{status:304,headers:{etag:'W/"old"'}}),
     Response.json(card(11),{headers:{etag:'W/"new"'}}),
-    Response.json(card(12)), Response.json(card(13)), Response.json(card(14)),
+    Response.json(card(12,2)), Response.json(card(13)), Response.json(card(14)),
   ]
   t.mock.method(globalThis,'fetch',async(url,{headers})=>{
-    if(url.endsWith('/me')){
-      assert.equal(headers['If-None-Match'],undefined)
-      return Response.json(account)
-    }
+    assert.ok(!url.endsWith('/me'))
     requests.push(headers['If-None-Match'])
     return response.shift()
   })
@@ -52,9 +52,53 @@ test('evicts older history batches and rejects a 304 without matching local data
   t.mock.method(globalThis,'fetch',async(url,{headers})=>{
     if(url.endsWith('/me'))return Response.json(account)
     assert.equal(headers['If-None-Match'],undefined)
-    return ++calls<=17?Response.json({data:[]},{headers:{etag:'"daily"'}}):new Response(null,{status:304})
+    return ++calls<=17?Response.json(batch([],[calls]),{headers:{etag:'"daily"'}}):new Response(null,{status:304})
   })
   const read=createTracker('test')
   for(let id=1;id<=17;id++)await read([id])
   await assert.rejects(read([1]),/HTTP 304/)
+})
+test('two unique IDs need one request, including when Free clamps the requested 90 days',async t=>{
+  const route=t.mock.method(globalThis,'fetch',async url=>{
+    assert.ok(url.endsWith('/history?tcgplayer_ids=7,8&days=90'))
+    const first=row(7)
+    first.history.push({date:'2026-01-01',avg:8,observed:false})
+    return Response.json(batch([{...row(8,null),regionalQuote:{currency:'EUR',price:3}},first]))
+  })
+  const [a,b]=await loadCards([7,'8','7'],90,'test')
+  assert.equal(route.mock.callCount(),1)
+  assert.deepEqual(a.points.map(p=>[p.usd,p.observed]),[[8,false],[10,true]])
+  assert.equal(b.status,'regional_only')
+  assert.equal(b.market.price,null)
+  assert.equal(b.regionalQuote.currency,'EUR')
+})
+test('larger collections check quota, apply the plan window and preserve missing IDs',async t=>{
+  const calls=[]
+  const queue=[{...account,usage:{remaining:1}},account,batch([row(7)],[8]),batch([row(9)])]
+  t.mock.method(globalThis,'fetch',async url=>{
+    calls.push(url.split('/v1/')[1])
+    return Response.json(queue.shift())
+  })
+  const read=createTracker('test')
+  await assert.rejects(read([7,8,9]),/Insufficient/)
+  const charts=await read([8,7,9],90)
+  assert.equal(charts[0].status,'unknown_product')
+  assert.deepEqual(calls,['me','me','history?tcgplayer_ids=8,7&days=30','history?tcgplayer_ids=9&days=30'])
+})
+test('rejects incomplete, duplicate and malformed series before saving ETags',async t=>{
+  const queue=[batch([]),batch([row(8)]),batch([row(7),row(7)]),batch([row(7)],[7]),
+    {...card(1),lane:'graded'}, {...card(1),currency:'EUR'},card(-1),
+    ...[{date:'2026-02-30'},{observed:1},{avg:'8'}].map(bad=>{
+      const data=card(1)
+      Object.assign(data.data[0].history[0],bad)
+      return data
+    })]
+  t.mock.method(globalThis,'fetch',async(url,{headers})=>{
+    assert.equal(headers['If-None-Match'],undefined)
+    return Response.json(queue.shift()??card(1),{headers:{etag:'"tag"'}})
+  })
+  const read=createTracker('test')
+  const count=queue.length
+  for(let i=0;i<count;i++) await assert.rejects(read([7]),/Unexpected history/)
+  assert.equal((await read([7]))[0].market.price,1)
 })

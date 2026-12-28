@@ -14,16 +14,41 @@ export function createTracker(key = process.env.PULLPRICE_KEY) {
   return (products, days = 30) => refresh(products, days, key, recent)
 }
 
+// Reject incomplete or misrouted results before saving a conditional response.
+function checkBatch(batch, ids, days) {
+  const bad = Error('Unexpected history response. No partial results returned.')
+  const remaining = new Set(ids.map(Number))
+  if (!Array.isArray(batch?.data) || !Array.isArray(batch.missing) ||
+      batch.currency !== 'USD' || batch.lane !== 'raw' ||
+      ![days, Math.min(days,30)].includes(batch.days)) throw bad
+  const money = n => n === null || (Number.isFinite(n) && n > 0)
+  for (const row of batch.data) {
+    if (!remaining.delete(row?.tcgplayerProductId) || !Array.isArray(row.history) ||
+        row.market?.currency !== 'USD' || !money(row.market.price)) throw bad
+    let previous
+    for (const p of row.history) {
+      if (typeof p?.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(p.date) ||
+          !Number.isFinite(Date.parse(p.date)) || new Date(p.date).toISOString().slice(0,10) !== p.date ||
+          (previous && p.date >= previous) || typeof p.observed !== 'boolean' || !money(p.avg)) throw bad
+      previous = p.date
+    }
+  }
+  for (const id of batch.missing) if (!remaining.delete(id)) throw bad
+  if (remaining.size) throw bad
+}
+
 async function refresh(products, days, key, recent) {
+  if (!Array.isArray(products) || products.some(id => !['number','string'].includes(typeof id)))
+    throw Error('Pass an array of TCGplayer product IDs.')
   const ids = [...new Set(products.map(String))]
   if (!ids.length || ids.some(x => !/^[1-9]\d{0,8}$/.test(x))) throw Error('Pass numeric TCGplayer product IDs.')
   if (!Number.isInteger(days) || days < 1 || days > 90) throw Error('Choose 1 to 90 days.')
-  async function get(route) {
+  async function get(route, group) {
     const saved = recent.get(route)
     for (let attempt = 0; attempt < 3; attempt++) {
       const res = await fetch('https://api.pull-price.com/v1/'+route, {
         redirect: 'error', signal: AbortSignal.timeout(30000),
-        headers: {Authorization:'Bearer '+key, Accept:'application/json', 'User-Agent':'PullPrice-Tracker/1.1',
+        headers: {Authorization:'Bearer '+key, Accept:'application/json', 'User-Agent':'PullPrice-Tracker/1.2',
           ...(saved ? {'If-None-Match':saved.tag} : {})}
       })
       if (res.status === 304 && saved && res.headers.get('etag') === saved.tag)
@@ -31,8 +56,8 @@ async function refresh(products, days, key, recent) {
       if (res.status === 200) {
         const data = await res.json()
         const tag = res.headers.get('etag')
-        if (route !== 'me') {
-          if (!Array.isArray(data?.data)) throw Error('Unexpected history response.')
+        if (group) {
+          checkBatch(data, group, window)
           recent.delete(route)
           if (tag) recent.set(route, {tag, data:structuredClone(data)})
           if (recent.size > 16) recent.delete(recent.keys().next().value)
@@ -49,23 +74,30 @@ async function refresh(products, days, key, recent) {
       await new Promise(resolve=>setTimeout(resolve,delay))
     }
   }
-  const {plan,usage} = await get('me')
-  const size = plan.historyBatchSize
-  if (!Number.isInteger(size) || size <= 0 || Math.ceil(ids.length / size) > usage.remaining)
-    throw Error('Insufficient requests for this collection.')
-  const window = Math.min(days,plan.historyDays || 90)
+  // Every plan accepts two IDs. The API applies the key's history window.
+  let size = 2, window = days
+  if (ids.length > size) {
+    const {plan,usage} = await get('me')
+    size = plan?.historyBatchSize
+    if (!Number.isSafeInteger(size) || size <= 0 || !Number.isSafeInteger(usage?.remaining) ||
+        Math.ceil(ids.length / size) > usage.remaining) throw Error('Insufficient requests for this collection.')
+    window = Math.min(days, plan.historyDays || 90)
+  }
   const byProduct = new Map()
   for (let i=0;i<ids.length;i+=size) {
-    const result = await get('history?tcgplayer_ids='+ids.slice(i,i+size).join(',')+'&days='+window)
+    const group = ids.slice(i,i+size)
+    const result = await get('history?tcgplayer_ids='+group.join(',')+'&days='+window, group)
     for (const row of result.data) byProduct.set(String(row.tcgplayerProductId),row)
   }
   return ids.map(id => {
     const row = byProduct.get(id)
     if (!row) return {tcgplayerProductId:Number(id),status:'unknown_product',points:[]}
-    const status = row.market.price != null ? 'quoted' : row.referenceQuote ? 'reference_only' : 'no_quote'
+    const status = row.market.price != null ? 'quoted' : row.referenceQuote ? 'reference_only' :
+      row.regionalQuote ? 'regional_only' : 'no_quote'
     // Only use points for this product and printing. Carried prices are flagged.
     return {tcgplayerProductId:row.tcgplayerProductId,cardId:row.id,name:row.name,
       game:row.game,printing:row.printing,status,market:row.market,referenceQuote:row.referenceQuote,
+      ...(row.regionalQuote ? {regionalQuote:row.regionalQuote} : {}),
       points:row.history.slice().reverse().map(p=>({date:p.date,usd:p.avg,observed:p.observed}))}
   })
 }

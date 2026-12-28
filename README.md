@@ -4,6 +4,33 @@ Look up current USD prices by TCGplayer product ID, chart price history, update 
 
 **[Try two cards without signing up](https://api.pull-price.com/try?via=github)** · [Get a free key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Coverage and status](https://api.pull-price.com/v1/status)
 
+## Get card price history with Python
+
+Save [pullprice.py](https://api.pull-price.com/examples/pullprice.py) and set `PULLPRICE_KEY` on your server. Use Python 3.10 or later. The [examples page](https://api.pull-price.com/examples#python) lets you preview Charizard ex and Cloud without a key.
+
+```sh
+python3 pullprice.py --history 90 517045 630870
+python3 pullprice.py --history 30 --observed-only 551458
+```
+
+The command prints one JSON object per distinct product, in input order. Each chart has a list of `points`, oldest first. A point's USD value is a decimal string or null in the command output. The Python function returns `Decimal` values or `None`.
+
+```python
+from pullprice import get_history
+
+for card in get_history([517045, 630870], days=30):
+    print(card["tcgplayerProductId"], card["status"])
+    for point in card["points"]:
+        print(point["date"], point["usd"], point["observed"])
+
+def sync(last_saved_date):
+    return get_history([517045, 630870], since=last_saved_date, observed_only=True)
+```
+
+Pass your last saved UTC date as `YYYY-MM-DD` with `--since` or `since`. It is included within the requested window. Replace matching rows by product, printing and date. An empty list can mean there are no new observations. Only `unknown_product` indicates an ID missing from the catalog. Keep `reference_only` and `regional_only` values separate from current USD prices. Observed prices can include asks. A false observation flag means a carried price.
+
+Both chart clients use one request for one or two distinct products, before retries. Free returns up to 30 days, and paid plans return up to 90 per batch. For larger lists, the clients check your plan and remaining quota once before making history requests. A missing or inconsistent batch stops the run. Test the Python examples offline with `python3 -m unittest test_history test_quotes`.
+
 ## Look up current card prices with Python
 
 Choose a printing in [Pokémon 151](https://api.pull-price.com/prices/pokemon-151#starter), [Magic: The Gathering — FINAL FANTASY](https://api.pull-price.com/prices/mtg-final-fantasy#starter) or [Flesh and Blood — Part the Mistveil](https://api.pull-price.com/prices/fab-part-the-mistveil#starter). The number in a TCGplayer product URL identifies the product. Different versions of a card can share a collector number.
@@ -95,7 +122,7 @@ for (const card of cards) {
 }
 ```
 
-Free supports two cards per history request and up to 30 days. [Hobby](https://api.pull-price.com/signup?plan=hobby&via=github) supports ten and up to 90 days. The helper checks your plan, removes duplicates, splits large batches, and returns points in date order. New products can have short histories. See [integration patterns and test cases](integrations.md).
+Free supports two cards per history request and up to 30 days. [Hobby](https://api.pull-price.com/signup?plan=hobby&via=github) supports ten and up to 90 days. The helper removes duplicates, splits large lists by plan and returns points in date order. New products can have short histories. See [integration patterns and test cases](integrations.md).
 
 ### Refresh a chart without transferring unchanged history
 

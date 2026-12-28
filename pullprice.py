@@ -1,4 +1,4 @@
-"""Find cards by collector number and get USD quotes. Python 3.10+, standard library only."""
+"""Find cards, get USD quotes and chart price history. Python 3.10+, standard library only."""
 import argparse
 from datetime import date, datetime, timezone
 from decimal import Decimal
@@ -26,7 +26,7 @@ def _token(key):
 
 def _request(path, key):
     headers = {"Authorization": "Bearer " + key, "Accept": "application/json",
-               "User-Agent": "PullPrice-Python-Example/1.0"}
+               "User-Agent": "PullPrice-Python-Example/1.1"}
     for attempt in range(3):
         conn = HTTPSConnection("api.pull-price.com", timeout=20)
         try:
@@ -141,6 +141,125 @@ def find_printings(game: str, set_code: str, collector_number: str, *,
     raise PullPriceError("Incomplete search results.")
 
 
+def _products(products):
+    if isinstance(products, (str, bytes)):
+        raise ValueError("Pass an iterable of product IDs, such as [517045].")
+    unique = {}
+    for pid in products:
+        if (type(pid) not in (int, str) or not re.fullmatch(r"[0-9]{1,9}", str(pid))
+                or int(pid) == 0):
+            raise ValueError("Expected positive numeric TCGplayer IDs of up to nine digits.")
+        unique[int(pid)] = None
+    return list(unique)
+
+
+def _day(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}", value):
+        return False
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+def _history_rows(batch, ids, days, since, observed_only):
+    failure = PullPriceError("Unexpected history response. No partial results returned.")
+    if (not isinstance(batch, dict) or batch.get("currency") != "USD" or batch.get("lane") != "raw"
+            or type(batch.get("days")) is not int or batch["days"] not in (days, min(days, 30))
+            or not isinstance(batch.get("data"), list) or not isinstance(batch.get("missing"), list)):
+        raise failure
+
+    def amount(value):
+        if value is None:
+            return None
+        if type(value) not in (int, Decimal) or not Decimal(value).is_finite() or value <= 0:
+            raise failure
+        return Decimal(value)
+
+    found = {}
+    for row in batch["data"]:
+        pid = row.get("tcgplayerProductId") if isinstance(row, dict) else None
+        if type(pid) is not int or pid not in ids or pid in found or not isinstance(row.get("history"), list):
+            raise failure
+        market = row.get("market")
+        if not isinstance(market, dict) or market.get("currency") != "USD" or "price" not in market:
+            raise failure
+        price = amount(market["price"])
+        reference = row.get("referenceQuote")
+        regional = row.get("regionalQuote")
+        status = ("quoted" if price is not None else "reference_only" if reference
+                  else "regional_only" if regional else "no_quote")
+        points = []
+        previous = None
+        for point in row["history"]:
+            day = point.get("date") if isinstance(point, dict) else None
+            if (not _day(day) or (previous and day >= previous) or (since and day < since)
+                    or type(point.get("observed")) is not bool or (observed_only and not point["observed"])
+                    or "avg" not in point):
+                raise failure
+            points.append({"date": day, "usd": amount(point["avg"]), "observed": point["observed"]})
+            previous = day
+        points.reverse()
+        found[pid] = {"tcgplayerProductId": pid, "cardId": row.get("id"), "game": row.get("game"),
+                      "name": row.get("name"), "printing": row.get("printing"), "status": status,
+                      "market": dict(market, price=price), "referenceQuote": reference, "points": points}
+        if regional:
+            found[pid]["regionalQuote"] = regional
+    for pid in batch["missing"]:
+        if type(pid) is not int or pid not in ids or pid in found:
+            raise failure
+        found[pid] = {"tcgplayerProductId": pid, "status": "unknown_product", "points": []}
+    if len(found) != len(ids):
+        raise failure
+    return [found[pid] for pid in ids]
+
+
+def get_history(products: Iterable[int | str], *, days: int = 30, since: str | None = None,
+                observed_only: bool = False, key: str | None = None) -> list[dict]:
+    """Return one chart per distinct product ID, oldest point first.
+
+    The API limits Free to 30 days. since is an inclusive UTC date within that
+    window. Observations may be asks. Empty points and missing IDs are distinct.
+    """
+    if type(days) is not int or not 1 <= days <= 90 or type(observed_only) is not bool:
+        raise ValueError("Use 1 to 90 whole days and a boolean observed_only.")
+    if since is not None and not _day(since):
+        raise ValueError("Use a UTC date such as 2026-01-31 for since.")
+    ids = _products(products)
+    if not ids:
+        return []
+    token = _token(key)
+    size = 2
+    if len(ids) > size:
+        account = _request("/v1/me", token)
+        try:
+            plan = account["plan"]
+            size = plan["historyBatchSize"]
+            cap = plan["historyDays"]
+            remaining = account["usage"]["remaining"]
+        except (KeyError, TypeError):
+            raise PullPriceError("Could not verify your plan.") from None
+        if (type(size) is not int or size < 1 or type(remaining) is not int
+                or (cap is not None and (type(cap) is not int or cap < 1))):
+            raise PullPriceError("Could not verify your plan.")
+        if (len(ids) + size - 1) // size > remaining:
+            raise PullPriceError("Insufficient requests for this collection.")
+        days = min(days, cap or 90)
+    params = f"&days={days}"
+    if since is not None:
+        params += "&since=" + since
+    if observed_only:
+        params += "&observed_only=true"
+    result = []
+    for start in range(0, len(ids), size):
+        group = ids[start:start + size]
+        path = "/v1/history?tcgplayer_ids=" + ",".join(map(str, group)) + params
+        result.extend(_history_rows(_request(path, token), group, days, since, observed_only))
+    return result
+
+
+
 def get_quotes(products: Iterable[int | str], *, max_age_days: int = 7,
                market_only: bool = True, key: str | None = None) -> list[dict]:
     """One result per distinct ID, in input order. Price is USD or None.
@@ -150,18 +269,10 @@ def get_quotes(products: Iterable[int | str], *, max_age_days: int = 7,
     """
     if type(max_age_days) is not int or not 0 <= max_age_days <= 3650 or type(market_only) is not bool:
         raise ValueError("Use a whole age from 0 to 3650 and a boolean market_only.")
-    if isinstance(products, (str, bytes)):
-        raise ValueError("Pass an iterable of product IDs, such as [517045].")
-    unique = {}
-    for pid in products:
-        if (type(pid) not in (int, str) or not re.fullmatch(r"[0-9]{1,9}", str(pid))
-                or int(pid) == 0):
-            raise ValueError("Expected positive numeric TCGplayer IDs of up to nine digits.")
-        unique[int(pid)] = None
-    if not unique:
+    ids = _products(products)
+    if not ids:
         return []
     token = _token(key)
-    ids = list(unique)
     today = datetime.now(timezone.utc).date()
     result = []
     for start in range(0, len(ids), 100):
@@ -183,8 +294,20 @@ if __name__ == "__main__":
                      help="List matching printings by their exact collector number")
     cli.add_argument("--max-age-days", type=int, help="Maximum age in UTC days (default 7)")
     cli.add_argument("--include-asks", action="store_true", help="Include low or mid listings")
+    cli.add_argument("--history", type=int, metavar="DAYS", help="Return charts as JSON Lines for 1 to 90 days")
+    cli.add_argument("--since", help="Keep dates on or after YYYY-MM-DD within the history window")
+    cli.add_argument("--observed-only", action="store_true", help="Exclude carried points from history")
     args = cli.parse_args()
     try:
+        if args.history is not None:
+            if not args.products or args.find or args.include_asks or args.max_age_days is not None:
+                cli.error("Use --history DAYS with product IDs and optional --since or --observed-only.")
+            charts = get_history(args.products, days=args.history, since=args.since, observed_only=args.observed_only)
+            for chart in charts:
+                print(json.dumps(chart, default=str))
+            sys.exit(0)
+        if args.since is not None or args.observed_only:
+            cli.error("Use --history DAYS with --since or --observed-only.")
         if args.find:
             if args.products or args.include_asks or args.max_age_days is not None:
                 cli.error("Use --find by itself, then quote a chosen product ID.")
