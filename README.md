@@ -1,8 +1,48 @@
-# PullPrice examples for trading card collections
+# PullPrice card price API examples for Python, Node.js and Google Sheets
 
-Add a USD price chart to a tracker, update an inventory CSV or check a price target in Google Sheets. Start with a TCGplayer product ID. Keep your own card catalog.
+Look up current USD prices by TCGplayer product ID, chart price history, update an inventory CSV or check a price target in Google Sheets. Keep your own card catalog.
 
 **[Try two cards without signing up](https://api.pull-price.com/try?via=github)** · [Get a free key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Coverage and status](https://api.pull-price.com/v1/status)
+
+## Look up current card prices with Python
+
+Choose a printing in [Pokémon 151](https://api.pull-price.com/prices/pokemon-151#starter), [Magic: The Gathering — FINAL FANTASY](https://api.pull-price.com/prices/mtg-final-fantasy#starter) or [Flesh and Blood — Part the Mistveil](https://api.pull-price.com/prices/fab-part-the-mistveil#starter). The number in a TCGplayer product URL identifies the product. Different versions of a card can share a collector number.
+
+Save [pullprice.py](pullprice.py) beside your script. Use Python 3.10 or later and set `PULLPRICE_KEY` in your server environment. Keep the key out of browser code, logs and source control. No packages to install.
+
+Try Charizard ex, Cloud and Nuu in one request.
+
+```sh
+python3 pullprice.py 517045 630870 551458
+```
+
+Or import the same function to price a collection.
+
+```python
+from pullprice import get_quotes
+
+for row in get_quotes([517045, 630870, 551458]):
+    if row["price"] is None:
+        print(row["tcgplayerProductId"], row["status"])
+        continue
+    print(row["name"], row["printing"], row["price"], "USD", row["asOf"])
+```
+
+The default accepts market prices up to seven UTC days old. Set `max_age_days=0` for today only. Check the returned printing and date before valuing a copy. Use `price` (a Python `Decimal`) for calculations. The original `sourcePrice` can include excluded listings or old observations.
+
+| When `price` is `None` | What it means |
+| --- | --- |
+| `not_market` | Only a listing passed the date filter. Set `market_only=False` or run `python3 pullprice.py 527024 527026 --include-asks` to allow low or mid asks. Inspect `basis` before using them. |
+| `too_old`, `invalid_date`, `unspecified` | The date or basis fails the selected policy. |
+| `reference_only`, `regional_only` | An archive or regional reference is available separately. |
+| `no_quote` | The product exists without a usable quote or reference. |
+| `unknown_product` | The client put an ID from the API’s missing list back into its position. Check the product ID. |
+
+The helper keeps the first occurrence of each ID and requests up to 100 distinct IDs at a time. A list of 201 different IDs takes three requests before retries. Free allows 10,000 requests per month and 30 per minute. [Hobby](https://api.pull-price.com/signup?plan=hobby&via=github) allows 30,000 per month and 120 per minute. [Check current plan limits](https://api.pull-price.com/v1/plans).
+
+Keep your last complete result if `PullPriceError` is raised. A failed batch or a UTC date change stops the refresh. Short rate limits and temporary gateway errors can trigger up to two retries per batch. The helper stops on exhausted monthly quota. Run `python3 -m unittest test_quotes` with [test_quotes.py](test_quotes.py) alongside the helper to test offline.
+
+## Use an existing catalog
 
 Already have a card database? [Join cached Lorcast cards or TCGCSV price rows to price history](integrations.md#connect-a-cached-catalog) using the product IDs in your existing data.
 
