@@ -4,6 +4,8 @@ Look up current USD prices by TCGplayer product ID, chart price history, update 
 
 **[Try two cards without signing up](https://api.pull-price.com/try?via=github)** · [Get a free key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Coverage and status](https://api.pull-price.com/v1/status)
 
+[Compare market price coverage across 54 games](quote-coverage.md) · [Download the December 28, 2026 CSV](quote-coverage-2026-12-28.csv). The seven-day market filter covered 96.38% of Pokémon product IDs, 94.85% of Magic and 83.57% of Flesh and Blood in that snapshot.
+
 ## Get card price history with Python
 
 Save [pullprice.py](https://api.pull-price.com/examples/pullprice.py) and set `PULLPRICE_KEY` on your server. Use Python 3.10 or later. The [examples page](https://api.pull-price.com/examples#python) lets you preview Charizard ex and Cloud without a key.
@@ -88,7 +90,7 @@ The default accepts market prices up to seven UTC days old. Set `max_age_days=0`
 | `not_market` | Only a listing passed the date filter. Set `market_only=False` or run `python3 pullprice.py 527024 527026 --include-asks` to allow low or mid asks. Inspect `basis` before using them. |
 | `too_old`, `invalid_date`, `unspecified` | The date or basis fails the selected policy. |
 | `reference_only`, `regional_only` | An archive or regional reference is available separately. |
-| `no_quote` | The product exists without a usable quote or reference. |
+| `no_quote` | The product has no usable TCGplayer price or Cardmarket trend. Check `retailReference` separately for dated retail prices. |
 | `unknown_product` | The client put an ID from the API’s missing list back into its position. Check the product ID. |
 
 The helper keeps the first occurrence of each ID and requests up to 100 distinct IDs at a time. A list of 201 different IDs takes three requests before retries. Free allows 10,000 requests per month and 30 per minute. [Hobby](https://api.pull-price.com/signup?plan=hobby&via=github) allows 30,000 per month and 120 per minute. [Check current plan limits](https://api.pull-price.com/v1/plans).

@@ -1,0 +1,55 @@
+measured_utc,game,game_name,distinct_products,market_percent,market,low_ask,mid_ask,too_old,invalid_date,unspecified,archive_only,no_tcgplayer_usd
+2026-12-28T13:58:52.649Z,magic,Magic: The Gathering,117861,94.85,111790,1331,0,213,0,0,244,4283
+2026-12-28T13:58:52.649Z,pokemon,Pokémon,30055,96.38,28968,459,0,177,0,0,209,242
+2026-12-28T13:58:52.649Z,flesh-blood-tcg,Flesh and Blood,10907,83.57,9115,1329,0,84,0,0,125,254
+2026-12-28T13:58:52.649Z,onepiece,One Piece Card Game,5796,94.67,5487,99,0,42,0,8,57,103
+2026-12-28T13:58:52.649Z,lorcana-tcg,Lorcana TCG,3644,99.37,3621,4,0,3,0,0,4,12
+2026-12-28T13:58:52.649Z,akora,Akora,2226,3.55,79,457,0,6,0,0,1097,587
+2026-12-28T13:58:52.649Z,alpha-clash,Alpha Clash,2297,19.81,455,1452,0,76,0,0,76,238
+2026-12-28T13:58:52.649Z,argent-saga-tcg,Argent Saga TCG,973,3.19,31,750,0,16,0,0,69,107
+2026-12-28T13:58:52.649Z,bakugan-tcg,Bakugan TCG,1166,22.04,257,539,0,17,0,0,79,274
+2026-12-28T13:58:52.649Z,battle-spirits-saga,Battle Spirits Saga,1841,39.92,735,877,0,54,0,0,133,42
+2026-12-28T13:58:52.649Z,cardfight-vanguard,Cardfight Vanguard,27557,81.40,22432,4737,0,193,0,0,137,58
+2026-12-28T13:58:52.649Z,chrono-clash-system,Chrono Clash System,97,7.22,7,1,0,41,0,0,46,2
+2026-12-28T13:58:52.649Z,cookierun-braverse-tcg,CookieRun Braverse TCG,2433,85.53,2081,113,0,12,0,0,3,224
+2026-12-28T13:58:52.649Z,cyberpunk-tcg,Cyberpunk TCG,554,92.06,510,13,0,1,0,0,0,30
+2026-12-28T13:58:52.649Z,digimon-card-game,Digimon Card Game,9679,96.84,9373,124,0,33,0,0,36,113
+2026-12-28T13:58:52.649Z,dragoborne,Dragoborne,671,5.81,39,333,0,9,0,0,47,243
+2026-12-28T13:58:52.649Z,dragon-ball-super-ccg,Dragon Ball Super CCG,11849,82.23,9743,1640,0,108,0,0,124,234
+2026-12-28T13:58:52.649Z,dragon-ball-super-fusion-world,Dragon Ball Super Fusion World,4639,94.42,4380,185,0,36,0,0,15,23
+2026-12-28T13:58:52.649Z,dragon-ball-z-tcg,Dragon Ball Z TCG,1800,26.17,471,1102,0,45,0,0,103,79
+2026-12-28T13:58:52.649Z,elestrals,Elestrals,3316,74.28,2463,514,0,105,0,0,90,144
+2026-12-28T13:58:52.649Z,exodus-tcg,Exodus TCG,687,5.68,39,296,0,4,0,0,23,325
+2026-12-28T13:58:52.649Z,final-fantasy-tcg,Final Fantasy TCG,5713,96.29,5501,156,0,32,0,0,8,16
+2026-12-28T13:58:52.649Z,force-of-will,Force of Will,14029,43.17,6057,7154,0,110,0,0,287,421
+2026-12-28T13:58:52.649Z,future-card-buddyfight,Future Card BuddyFight,7625,30.23,2305,4165,0,180,0,0,738,237
+2026-12-28T13:58:52.649Z,gate-ruler,Gate Ruler,1163,20.12,234,734,0,30,0,0,151,14
+2026-12-28T13:58:52.649Z,godzilla-card-game,Godzilla Card Game,1233,83.37,1028,136,0,22,0,0,2,45
+2026-12-28T13:58:52.649Z,grand-archive,Grand Archive,6066,69.75,4231,1420,0,142,0,0,91,182
+2026-12-28T13:58:52.649Z,gundam-card-game,Gundam Card Game,2203,99.14,2184,3,0,3,0,0,6,7
+2026-12-28T13:58:52.649Z,hellbreak,Hellbreak,311,0.00,0,0,0,0,0,0,0,311
+2026-12-28T13:58:52.649Z,hololive-official-card-game,hololive OFFICIAL CARD GAME,2305,96.01,2213,43,0,44,0,0,3,2
+2026-12-28T13:58:52.649Z,kryptik-tcg,Kryptik TCG,3194,1.94,62,481,0,50,0,0,808,1793
+2026-12-28T13:58:52.649Z,lightseekers-tcg,Lightseekers TCG,1930,0.41,8,740,0,12,0,0,266,904
+2026-12-28T13:58:52.649Z,metax-tcg,MetaX TCG,746,22.39,167,473,0,15,0,0,68,23
+2026-12-28T13:58:52.649Z,metazoo,MetaZoo,3144,35.08,1103,1539,0,25,0,0,166,311
+2026-12-28T13:58:52.649Z,munchkin-ccg,Munchkin CCG,590,3.56,21,329,0,57,0,0,129,54
+2026-12-28T13:58:52.649Z,naruto-card-game,Naruto Card Game,3,100.00,3,0,0,0,0,0,0,0
+2026-12-28T13:58:52.649Z,palworld-official-card-game,Palworld OFFICIAL CARD GAME,729,81.34,593,130,0,2,0,0,0,4
+2026-12-28T13:58:52.649Z,pokemon-japan,Pokemon Japan,29958,72.21,21634,4747,0,1161,0,0,875,1541
+2026-12-28T13:58:52.649Z,riftbound-league-of-legends-trad,Riftbound League of Legends Trading Card Game,1815,96.64,1754,12,0,7,0,0,22,20
+2026-12-28T13:58:52.649Z,rush-of-ikorr,Rush of Ikorr,2249,20.68,465,985,0,45,0,0,0,754
+2026-12-28T13:58:52.649Z,shadowverse-evolve,Shadowverse Evolve,8010,77.29,6191,1532,0,106,0,0,77,104
+2026-12-28T13:58:52.649Z,sorcery-contested-realm,Sorcery Contested Realm,3261,92.58,3019,206,0,15,0,0,15,6
+2026-12-28T13:58:52.649Z,star-wars-destiny,Star Wars Destiny,2240,20.18,452,1341,0,33,0,0,110,304
+2026-12-28T13:58:52.649Z,star-wars-unlimited,Star Wars Unlimited,9788,95.12,9310,222,0,89,0,0,23,144
+2026-12-28T13:58:52.649Z,the-caster-chronicles,The Caster Chronicles,837,16.85,141,559,0,35,0,0,58,44
+2026-12-28T13:58:52.649Z,transformers-tcg,Transformers TCG,716,83.66,599,102,0,7,0,0,8,0
+2026-12-28T13:58:52.649Z,union-arena,Union Arena,7584,96.99,7356,98,0,53,0,0,23,54
+2026-12-28T13:58:52.649Z,universus,UniVersus,8542,63.74,5445,2713,0,124,0,0,146,114
+2026-12-28T13:58:52.649Z,warhammer-age-of-sigmar-champion,Warhammer Age of Sigmar Champions TCG,1169,1.88,22,589,0,3,0,0,10,545
+2026-12-28T13:58:52.649Z,weiss-schwarz,Weiss Schwarz,32517,66.70,21689,8828,0,591,0,0,760,649
+2026-12-28T13:58:52.649Z,wixoss,WIXOSS,4607,40.46,1864,2319,0,78,0,0,180,166
+2026-12-28T13:58:52.649Z,wow,WoW,4672,42.06,1965,2497,0,26,0,0,148,36
+2026-12-28T13:58:52.649Z,yugioh,YuGiOh,47138,98.08,46235,706,0,52,0,0,35,110
+2026-12-28T13:58:52.649Z,zombie-world-order-tcg,Zombie World Order TCG,70,34.29,24,38,0,2,0,0,6,0
