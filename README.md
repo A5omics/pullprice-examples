@@ -95,6 +95,41 @@ The helper keeps the first occurrence of each ID and requests up to 100 distinct
 
 Keep your last complete result if `PullPriceError` is raised. A failed batch or a UTC date change stops the refresh. Short rate limits and temporary gateway errors can trigger up to two retries per batch. The helper stops on exhausted monthly quota. Run `python3 -m unittest test_quotes` with [test_quotes.py](test_quotes.py) alongside the helper to test offline.
 
+## Build a price table by TCGplayer product ID
+
+Show a USD headline and a separate Cardmarket EUR trend when available. Open [Fireball](https://pull-price.com/cards/magic/fourth-edition-foreign-black-bor-1688/fireball-210) or [Reconstruction](https://pull-price.com/cards/magic/sum-2642/reconstruction-77) to check the printing before you start.
+
+This example requests five Pokémon, Magic and Flesh and Blood cards in one call. [Get a free key](https://api.pull-price.com/signup?via=github), set `PULLPRICE_KEY` on your server and save the code as `prices.mjs`. Run `node prices.mjs` with Node.js 20 or later.
+
+```js
+const key = process.env.PULLPRICE_KEY
+if (!key) throw new Error('Set PULLPRICE_KEY on your server')
+
+const ids = [517045, 630870, 551458, 109258, 211866]
+const fields = 'name,tcgplayerProductId,market,regionalQuote'
+const url = 'https://api.pull-price.com/v1/cards?tcgplayer_ids=' + ids.join(',') + '&fields=' + fields
+const response = await fetch(url, {
+  headers: { Authorization: 'Bearer ' + key },
+  redirect: 'error',
+  signal: AbortSignal.timeout(15000)
+})
+if (!response.ok) throw new Error('PullPrice HTTP ' + response.status)
+
+const { data, missing } = await response.json()
+console.table(data.map(({ name, tcgplayerProductId, market, regionalQuote }) => ({
+  product: tcgplayerProductId, name,
+  headlineUSD: market.price, basis: market.basis,
+  printing: market.printing, usdDate: market.asOf,
+  trendEUR: regionalQuote?.price ?? null, eurDate: regionalQuote?.asOf ?? null
+})))
+if (missing.length) console.warn('Unknown product IDs', missing)
+```
+
+- A null amount means no value in that column. A card with no quote still appears in `data`. Unknown IDs appear in `missing`.
+- Check `basis` for a listing and `usdDate` for freshness. For market prices with an age limit, use [filtered quotes](#refresh-prices-for-selected-products).
+- Keep the [EUR trend](https://api.pull-price.com/docs#regional) out of USD totals. A single Cardmarket product can cover multiple languages. Its product ID belongs to Cardmarket.
+- Send up to 100 distinct IDs per batch. [Select fields](https://api.pull-price.com/docs#fields) to skip extra data or add `prices` for each finish. For repeat reads, [reuse the ETag](https://api.pull-price.com/docs#conditional) for the same URL and key. A `304` has no body and still counts toward quota.
+
 ## Use an existing catalog
 
 Already have a card database? [Join cached Lorcast cards or TCGCSV price rows to price history](integrations.md#connect-a-cached-catalog) using the product IDs in your existing data.
