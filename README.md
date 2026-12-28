@@ -175,13 +175,35 @@ The tracker keeps up to 16 batches in memory. Repeating the same IDs, order and 
 
 ## Reprice a CSV with Python
 
-Use Python 3.10 or newer with `PULLPRICE_KEY` set. Replace [watchlist.csv](watchlist.csv) with your own product IDs and positive integer quantities. Keep the header. Only the product IDs go to the history endpoint. Quantities stay local.
+Download [watchlist.py](watchlist.py) and [inventory.csv](inventory.csv) into the same folder. Check the five-product sample with Python 3.10 or newer. This command runs offline without a key.
 
 ```sh
-python3 watchlist.py watchlist.csv > prices.csv
+python3 watchlist.py inventory.csv --check
 ```
 
-Read the date, price basis and status before totaling inventory. Archive references have separate columns. [Inspect a sample result](https://api.pull-price.com/examples/prices-2026-12-26.csv).
+[Get a free key](https://api.pull-price.com/signup?via=github) and set `PULLPRICE_KEY` in your environment. Use a new output filename each time.
+
+```sh
+python3 watchlist.py inventory.csv --inventory -o market.csv
+```
+
+The [December 28 sample](https://api.pull-price.com/examples/inventory-2026-12-28.csv) priced 14 of 15 copies at $1,060.55 USD in one request. The Fireball row has a €0.97 Cardmarket trend in its own column. The two Nuu products share MST001 but have different finishes and prices. [See the calculation](https://api.pull-price.com/watchlist?via=github).
+
+- Keep only `tcgplayer_id`, `quantity` and `printing` in a UTF-8 CSV. Use a product ID, never a SKU. The script also accepts `TCGplayer ID`, `tcgplayerProductId`, `qty` and `finish`. Header case is ignored.
+- Omit the quantity column for one copy each. Otherwise use whole numbers from 1 to 1,000,000. Blank quantities, extra headers and incomplete batches stop the import.
+- An empty finish accepts the product’s headline printing. A supplied finish must match after ignoring case and extra spaces. Check `printing_mismatch` against `requested_printing` and `printing`. The script combines quantities only for the same ID and requested finish.
+- Only USD market quotes up to seven UTC days old contribute to `line_usd` and the subtotal. Old or unknown prices, asks, archive, regional and retail observations stay out. Blank prices are unavailable. An unavailable subtotal means zero copies qualified.
+- Expect one [quotes request](https://api.pull-price.com/docs#quotes) per 100 unique products, plus a plan check above 100. A 1,000-product run takes 11 calls before retries. Only IDs are sent. Quantities and requested finishes stay local.
+
+For price changes, use [watchlist.csv](watchlist.csv) with the same script.
+
+```sh
+python3 watchlist.py watchlist.csv --days 30 -o prices.csv
+```
+
+The default history report keeps the 15 columns in the [dated example](https://api.pull-price.com/examples/prices-2026-12-26.csv). Inspect `basis`, `as_of` and `status` before using history values. They can include older prices, listing asks or unspecified quotes. Use `--inventory` for a market subtotal. See [batch history](https://api.pull-price.com/docs#batch-history) for plan limits.
+
+Run `python3 -m unittest test_watchlist` for offline checks.
 
 ## Watch targets in Google Sheets
 
