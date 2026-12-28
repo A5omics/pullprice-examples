@@ -3,21 +3,50 @@
 import { pathToFileURL } from 'node:url'
 
 export async function loadCards(products, days = 30, key = process.env.PULLPRICE_KEY) {
+  return createTracker(key)(products, days)
+}
+
+// One instance per key. Reuse it for periodic refreshes on the same server.
+// Conditional requests still use quota. No key or result is written to disk.
+export function createTracker(key = process.env.PULLPRICE_KEY) {
   if (!key) throw Error('Set PULLPRICE_KEY on your server.')
+  const recent = new Map()
+  return (products, days = 30) => refresh(products, days, key, recent)
+}
+
+async function refresh(products, days, key, recent) {
   const ids = [...new Set(products.map(String))]
   if (!ids.length || ids.some(x => !/^[1-9]\d{0,8}$/.test(x))) throw Error('Pass numeric TCGplayer product IDs.')
   if (!Number.isInteger(days) || days < 1 || days > 90) throw Error('Choose 1 to 90 days.')
   async function get(route) {
+    const saved = recent.get(route)
     for (let attempt = 0; attempt < 3; attempt++) {
       const res = await fetch('https://api.pull-price.com/v1/'+route, {
         redirect: 'error', signal: AbortSignal.timeout(30000),
-        headers: {Authorization:'Bearer '+key, Accept:'application/json', 'User-Agent':'PullPrice-Tracker/1.0'}
+        headers: {Authorization:'Bearer '+key, Accept:'application/json', 'User-Agent':'PullPrice-Tracker/1.1',
+          ...(saved ? {'If-None-Match':saved.tag} : {})}
       })
-      if (res.ok) return res.json()
-      const wait = Number(res.headers.get('retry-after') || '61')
-      if (res.status !== 429 || attempt === 2 || !Number.isFinite(wait) || wait > 65)
+      if (res.status === 304 && saved && res.headers.get('etag') === saved.tag)
+        return structuredClone(saved.data)
+      if (res.status === 200) {
+        const data = await res.json()
+        const tag = res.headers.get('etag')
+        if (route !== 'me') {
+          if (!Array.isArray(data?.data)) throw Error('Unexpected history response.')
+          recent.delete(route)
+          if (tag) recent.set(route, {tag, data:structuredClone(data)})
+          if (recent.size > 16) recent.delete(recent.keys().next().value)
+        }
+        return data
+      }
+      await res.body?.cancel()
+      const hint = res.headers.get('retry-after')
+      const seconds = hint === null ? 0 : /^\d+$/.test(hint) ? Number(hint) : Infinity
+      const burst = res.status === 429 && hint !== null && res.headers.get('x-quota-remaining') !== '0'
+      if ((!burst && ![502,503,504].includes(res.status)) || attempt === 2 || seconds > 65)
         throw Error('PullPrice HTTP '+res.status+'. Check your plan and remaining requests.')
-      await new Promise(resolve=>setTimeout(resolve,Math.max(1,wait)*1000))
+      const delay = Math.max(1000 * seconds, 500 * 2 ** attempt) + Math.random() * 250
+      await new Promise(resolve=>setTimeout(resolve,delay))
     }
   }
   const {plan,usage} = await get('me')

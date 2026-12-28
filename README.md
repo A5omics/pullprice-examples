@@ -31,6 +31,20 @@ for (const card of cards) {
 
 Free supports two cards per history request and up to 30 days. [Hobby](https://api.pull-price.com/signup?plan=hobby&via=github) supports ten and up to 90 days. The helper checks your plan, removes duplicates, splits large batches, and returns points in date order. New products can have short histories. See [integration patterns and test cases](integrations.md).
 
+### Refresh a chart without transferring unchanged history
+
+Keep one tracker per API key in a server process. Call it again when your dashboard refreshes.
+
+```js
+import { createTracker } from './tracker.mjs'
+
+const read = createTracker()
+const first = await read([517045, 630870], 30)
+const latest = await read([517045, 630870], 30)
+```
+
+The tracker keeps up to 16 batches in memory. Repeating the same IDs, order and window sends the previous ETag. On a [304 response](https://api.pull-price.com/docs#conditional), the server sends no JSON body and you get a copy of the saved result. Plan checks and requests still count toward your quota. The example makes at most three attempts per request for short burst limits and temporary gateway failures. It stops on monthly quota exhaustion and never substitutes old data for an error.
+
 ## Reprice a CSV with Python
 
 Use Python 3.10 or newer with `PULLPRICE_KEY` set. Replace [watchlist.csv](watchlist.csv) with your own product IDs and positive integer quantities. Keep the header. Only the product IDs go to the history endpoint. Quantities stay local.
