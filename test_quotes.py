@@ -129,3 +129,59 @@ class Quotes(unittest.TestCase):
             clock.now.side_effect = [now, now + timedelta(days=1)]
             with self.assertRaisesRegex(pullprice.PullPriceError, "UTC date"):
                 self.read(Response(payload()))
+
+    def find(self, *responses, number="004/102"):
+        self.conn.getresponse.side_effect = responses
+        return pullprice.find_printings("pokemon", "bs-604", number, key="offline")
+
+    @staticmethod
+    def printing(card_id, **kwargs):
+        return dict(dict(id=str(card_id), name="Charizard", game="pokemon", set={"code": "bs-604"},
+                         collectorNumber="004/102", prices=[{"printing": "Holofoil"}],
+                         tcgplayerProductId=42382), **kwargs)
+
+    @staticmethod
+    def page(rows, page=1, total=None):
+        return Response(dict(data=rows, page=page, limit=100, total=len(rows) if total is None else total))
+
+    def test_find_preserves_printings_and_unlinked_products(self):
+        records = [self.printing(1), self.printing(2, tcgplayerProductId=657516),
+                   self.printing(3, tcgplayerProductId=None, prices=[])]
+        self.assertEqual(self.find(self.page(records)), records)
+        method, url = self.conn.request.call_args.args
+        self.assertEqual(method, "GET")
+        self.assertEqual(url, "/v1/search?game=pokemon&set=bs-604&collector_number=004%2F102&limit=100&page=1")
+        self.assertNotIn("offline", url)
+        self.assertEqual(self.find(self.page([])), [])
+
+    def test_punctuation_is_encoded_and_case_can_differ(self):
+        row = self.printing(1, collectorNumber="PR#1&2")
+        self.assertEqual(self.find(self.page([row]), number="pr#1&2"), [row])
+        self.assertIn("collector_number=pr%231%262&", self.conn.request.call_args.args[1])
+
+    def test_rejects_ignored_filters_and_duplicate_card_records(self):
+        for change in ({"game": "magic"}, {"set": {"code": "wrong"}}, {"collectorNumber": "4/102"},
+                       {"prices": [None]}, {"tcgplayerProductId": 0}, {"id": ""}):
+            with self.subTest(change=change), self.assertRaises(pullprice.PullPriceError):
+                self.find(self.page([self.printing(1, **change)]))
+        with self.assertRaises(pullprice.PullPriceError):
+            self.find(self.page([self.printing(1), self.printing(1)]))
+
+    def test_full_pages_and_no_partial_result_if_counts_drift(self):
+        first = [self.printing(n) for n in range(100)]
+        last = [self.printing(100)]
+        rows = self.find(self.page(first, total=101), self.page(last, page=2, total=101))
+        self.assertEqual(rows, first + last)
+        self.assertIn("page=2", self.conn.request.call_args.args[1])
+        for second in (self.page(last, page=2, total=102), self.page([], page=2, total=101),
+                       self.page([first[0]], page=2, total=101), Response(status=401)):
+            with self.assertRaises(pullprice.PullPriceError):
+                self.find(self.page(first, total=101), second)
+
+    def test_invalid_find_parameters_do_not_make_requests(self):
+        for number in ("", False, 4, "4\n/102", " 4", "4" * 51):
+            with self.assertRaises(ValueError):
+                self.find(number=number)
+        with self.assertRaises(ValueError):
+            pullprice.find_printings("pokemon", "bs-604", "004/102", key="invalid\nheader")
+        self.https.assert_not_called()

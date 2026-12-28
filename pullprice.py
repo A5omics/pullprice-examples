@@ -1,4 +1,4 @@
-"""Current USD quotes by TCGplayer product ID. Python 3.10+, standard library only."""
+"""Find cards by collector number and get USD quotes. Python 3.10+, standard library only."""
 import argparse
 from datetime import date, datetime, timezone
 from decimal import Decimal
@@ -10,10 +10,18 @@ import re
 import sys
 import time
 from typing import Iterable
+from urllib.parse import urlencode
 
 
 class PullPriceError(RuntimeError):
-    """The complete price list could not be verified."""
+    """A complete set of results could not be verified."""
+
+
+def _token(key):
+    token = os.getenv("PULLPRICE_KEY") if key is None else key
+    if not isinstance(token, str) or not token or not token.isascii() or not token.isprintable() or " " in token:
+        raise ValueError("Set PULLPRICE_KEY on your server.")
+    return token
 
 
 def _request(path, key):
@@ -86,6 +94,53 @@ def _check(batch, ids, market_only, days, today):
     return [found[pid] for pid in ids]
 
 
+def find_printings(game: str, set_code: str, collector_number: str, *,
+                   key: str | None = None) -> list[dict]:
+    """Return every matching catalog record, including variants and unpriced cards.
+
+    Pass codes exactly as published, and a string such as "004/102" to keep
+    leading zeros. A match is not a price. Select a product before get_quotes.
+    """
+    for field, length in ((game, 64), (set_code, 64), (collector_number, 50)):
+        if (not isinstance(field, str) or not 1 <= len(field) <= length
+                or field.strip() != field or not field.isprintable()):
+            raise ValueError("Use nonempty game, set and collector number strings.")
+    token = _token(key)
+    total = None
+    rows = []
+    seen = set()
+    for page in range(1, 11):
+        params = urlencode({"game": game, "set": set_code, "collector_number": collector_number,
+                            "limit": 100, "page": page})
+        data = _request("/v1/search?" + params, token)
+        if (not isinstance(data, dict) or data.get("page") != page or data.get("limit") != 100
+                or type(data.get("total")) is not int or not 0 <= data["total"] <= 1000
+                or not isinstance(data.get("data"), list)):
+            raise PullPriceError("Unexpected search response or too many results.")
+        if total is None:
+            total = data["total"]
+        if data["total"] != total or len(data["data"]) != min(100, total - len(rows)):
+            raise PullPriceError("Search changed during paging. Retry the lookup.")
+        for row in data["data"]:
+            if (not isinstance(row, dict) or not isinstance(row.get("id"), str)
+                    or not row["id"] or row["id"] in seen or row.get("game") != game
+                    or not isinstance(row.get("set"), dict) or row["set"].get("code") != set_code
+                    or not isinstance(row.get("collectorNumber"), str)
+                    or row["collectorNumber"].casefold() != collector_number.casefold()
+                    or not isinstance(row.get("name"), str) or not isinstance(row.get("prices"), list)
+                    or any(not isinstance(p, dict) or not isinstance(p.get("printing"), str)
+                           for p in row["prices"])):
+                raise PullPriceError("Unexpected printing. No partial result returned.")
+            pid = row.get("tcgplayerProductId")
+            if pid is not None and (type(pid) is not int or not 0 < pid < 10**9):
+                raise PullPriceError("Invalid product ID.")
+            seen.add(row["id"])
+            rows.append(row)
+        if len(rows) == total:
+            return rows
+    raise PullPriceError("Incomplete search results.")
+
+
 def get_quotes(products: Iterable[int | str], *, max_age_days: int = 7,
                market_only: bool = True, key: str | None = None) -> list[dict]:
     """One result per distinct ID, in input order. Price is USD or None.
@@ -105,9 +160,7 @@ def get_quotes(products: Iterable[int | str], *, max_age_days: int = 7,
         unique[int(pid)] = None
     if not unique:
         return []
-    token = os.getenv("PULLPRICE_KEY") if key is None else key
-    if not isinstance(token, str) or not token or not token.isascii() or not token.isprintable() or " " in token:
-        raise ValueError("Set PULLPRICE_KEY on your server.")
+    token = _token(key)
     ids = list(unique)
     today = datetime.now(timezone.utc).date()
     result = []
@@ -125,12 +178,27 @@ def get_quotes(products: Iterable[int | str], *, max_age_days: int = 7,
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("products", nargs="+", help="One or more numeric TCGplayer IDs")
-    cli.add_argument("--max-age-days", type=int, default=7)
+    cli.add_argument("products", nargs="*", help="One or more numeric TCGplayer IDs")
+    cli.add_argument("--find", nargs=3, metavar=("GAME", "SET", "NUMBER"),
+                     help="List matching printings by their exact collector number")
+    cli.add_argument("--max-age-days", type=int, help="Maximum age in UTC days (default 7)")
     cli.add_argument("--include-asks", action="store_true", help="Include low or mid listings")
     args = cli.parse_args()
     try:
-        quotes = get_quotes(args.products, max_age_days=args.max_age_days,
+        if args.find:
+            if args.products or args.include_asks or args.max_age_days is not None:
+                cli.error("Use --find by itself, then quote a chosen product ID.")
+            matches = find_printings(*args.find)
+            if not matches:
+                print("No matches. Check the game, set code and leading zeros.")
+            for card in matches:
+                finishes = ", ".join(p["printing"] for p in card["prices"])
+                print(card.get("tcgplayerProductId") or "no product ID", card["name"],
+                      card["collectorNumber"], finishes or "no printing prices", sep="\t")
+            sys.exit(0)
+        if not args.products:
+            cli.error("Supply product IDs or --find GAME SET NUMBER.")
+        quotes = get_quotes(args.products, max_age_days=7 if args.max_age_days is None else args.max_age_days,
                             market_only=not args.include_asks)
     except (ValueError, PullPriceError) as error:
         sys.exit(str(error))

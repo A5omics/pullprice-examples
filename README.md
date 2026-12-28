@@ -10,7 +10,33 @@ Choose a printing in [Pokémon 151](https://api.pull-price.com/prices/pokemon-15
 
 Save [pullprice.py](pullprice.py) beside your script. Use Python 3.10 or later and set `PULLPRICE_KEY` in your server environment. Keep the key out of browser code, logs and source control. No packages to install.
 
-Try Charizard ex, Cloud and Nuu in one request.
+### Find a TCGplayer product ID by set and collector number
+
+If you know the name, [search the free card finder](https://api.pull-price.com/find). Try `Cloud #10` or `Charizard ex #199/165`. If your inventory already has set codes, use the [search API](https://api.pull-price.com/docs#cards) directly.
+
+```sh
+python3 pullprice.py --find pokemon mew-23237 199/165
+python3 pullprice.py --find magic fin-24219 10
+python3 pullprice.py --find flesh-blood-tcg mst-23476 MST001
+```
+
+Each line shows a product ID, card name, collector number and available finishes. For example, both the standard and Marvel versions of Nuu carry MST001. Pick the matching art before saving an ID. A product can also have several finishes.
+
+```python
+from pullprice import find_printings
+
+cards = find_printings("flesh-blood-tcg", "mst-23476", "MST001")
+for card in cards:
+    print(card["tcgplayerProductId"], card["name"], card["url"])
+    for price in card["prices"]:
+        print(price["printing"], price["market"], price["asOf"])
+```
+
+Use game and set codes from `/v1/games` and `/v1/sets`. Pass the collector number as a string without the search prefix. Keep leading zeros such as `"004/102"`. Exact lookup ignores case. It returns every matching catalog record, including unpriced cards and records without a product link. An empty list means no match. The helper requests 100 records per page and raises `PullPriceError` if a page is incomplete, a record repeats or the result exceeds 1,000 cards.
+
+### Refresh prices for selected products
+
+Try Charizard ex, Cloud and Nuu in one request. Quotes use the headline finish. For a different finish inspect the matching entry in `prices` and check its date. A missing market price stays unknown.
 
 ```sh
 python3 pullprice.py 517045 630870 551458
