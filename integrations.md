@@ -17,13 +17,55 @@ import { joinHistory } from './join.mjs'
 const [elsa] = await joinHistory('lorcast', 'lorcana-tcg', [{tcgplayer_id:510153}])
 const [mewtwo] = await joinHistory('tcgcsv', 'pokemon', [{productId:733754, subTypeName:'Holofoil'}])
 for (const card of [elsa, mewtwo]) {
-  console.log(card.name, card.status, card.printing, card.points.filter(p => p.observed).length)
+  console.log(card.name, card.status, card.printing, card.points.filter(p => p.observed && p.usd !== null).length)
 }
 ```
 
 In a December 27, 2026 UTC check, [Elsa](https://api.lorcast.com/v0/cards/1/207) had 10 observed days and Mewtwo had 27 in a 30-day window. Both returned 30 daily points. Keep the observation flag when plotting or calculating changes.
 
 For Lorcast, the result is the product's headline printing. Verify it against the owned card before valuing a collection. TCGCSV requires an exact printing match. Missing IDs, a different game and mismatched TCGCSV printings return empty points. The adapter never guesses from names. Keep any Cardmarket EUR history separate.
+
+## Match Magic retail prices by finish
+
+Use the three-row [Magic sample](catalog-finishes.json) to test an import with two distinct products. Save [join.mjs](join.mjs), [tracker.mjs](tracker.mjs) and the JSON file together. With Node.js 20+ and a [free key](https://api.pull-price.com/signup?via=github) in your server environment, run the following command. It makes one batch request before retries.
+
+```sh
+node join.mjs tcgcsv magic catalog-finishes.json
+```
+
+On December 29, 2026, the API returned these retail references dated December 28. Each input matched two stores. The TCGplayer market price stayed null for all three rows.
+
+| Product | Requested finish | Card Kingdom | Mana Pool |
+| --- | --- | ---: | ---: |
+| 107019 · Jace Beleren | Foil | $7.99 | $6.38 |
+| 189034 · Nahiri, Storm of Stone | Normal | $0.39 | $0.45 |
+| 189034 · Nahiri, Storm of Stone | Foil | $10.99 | $6.50 |
+
+Read `retailReference.prices` with `retailReference.asOf`. For store references the adapter maps Normal to nonfoil and Foil to foil. It never maps Holofoil or Reverse Holofoil to Foil. A dated archive in `referenceQuote` must match both the TCGplayer product and the requested printing. A regional EUR reference needs an explicit matching finish. [Read the retail methodology](https://api.pull-price.com/docs#retail).
+
+Use `status` to interpret the current quote. Even if the current USD price is missing, a matching headline printing can still have earlier `points`. When the finish cannot be confirmed, `check_printing` returns no points or prices. Check the ID and finish before importing. Never count store or archive values as current market prices.
+
+### Refresh a cached catalog
+
+Create one join function per account in a long-running Node process. This example makes two requests before retries. Each checks authorization and counts toward quota. An unchanged second response can return HTTP 304 with no body. The adapter reapplies the local finish checks even then.
+
+```js
+import {readFile} from 'node:fs/promises'
+import {createCatalogJoin} from './join.mjs'
+
+const rows = JSON.parse(await readFile('catalog-finishes.json', 'utf8'))
+const join = createCatalogJoin()
+for (let pass = 0; pass < 2; pass++) {
+  const cards = await join('tcgcsv', 'magic', rows, 90)
+  console.table(cards.map(c => ({
+    row: c.index, product: c.tcgplayerProductId, finish: c.printing,
+    status: c.status, requested: c.requestedDays, returned: c.days,
+    stores: c.retailReference?.prices.length ?? 0
+  })))
+}
+```
+
+Free caps a 90-day history request at 30 days. Check `windowLimited` and the actual observation dates. With more than two distinct products the tracker checks your plan and remaining quota before batching. [Compare plan limits for your refresh schedule](https://api.pull-price.com/pricing/estimate).
 
 ## Backfill a newly added card
 

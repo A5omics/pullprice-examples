@@ -298,6 +298,8 @@ if (missing.length) console.warn('Unknown product IDs', missing)
 
 Already have a card database? [Join cached Lorcast cards or TCGCSV price rows to price history](integrations.md#connect-a-cached-catalog) using the product IDs in your existing data.
 
+[Match Magic retail prices by finish](integrations.md#match-magic-retail-prices-by-finish) with a three-row JSON sample. Check foil and nonfoil prices separately and reuse the same adapter for conditional refreshes.
+
 Adding a new card to a collection? [Fill earlier dates with Python](integrations.md#backfill-a-newly-added-card) while keeping your existing observations.
 
 ## Chart a card with Node.js
