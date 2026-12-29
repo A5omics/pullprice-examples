@@ -33,6 +33,20 @@ class PublicPrices(unittest.TestCase):
             with self.assertRaises(ValueError):
                 run(**case)
 
+    def test_combined_name_and_exact_number(self):
+        marvel = ROW.replace("551458", "543928").replace("Desire", "Desire (Marvel)")
+        def run(value):
+            return p.lookup(EDITION, name=value, today=date(2026, 12, 29),
+                            read=lambda _: "\n".join([p.HEADER, ROW, marvel]))
+        self.assertEqual(run("Nuu Alluring #mst001")["matches"], 2)
+        self.assertEqual(run("Núu #MST001")["matches"], 2)
+        self.assertEqual(run("Marvel #MST001")["products"][0]["tcgplayerProductId"], 543928)
+        for value in ("Nuu #MST1", "Cloud #MST001", "Nuu #MST002"):
+            self.assertEqual(run(value)["matches"], 0)
+        for bad in ("Nuu #", "Nuu ##1", "Nuu #1#2", "Nu #1", "Nuu #*", "... #1"):
+            with self.assertRaises(ValueError):
+                p.lookup(EDITION, name=bad, read=lambda _: self.fail("unexpected download"))
+
     def test_exclusions(self):
         for row, status in [(ROW.replace("market", "low_ask"), "not_market"),
                             (ROW.replace("Normal", ""), "unknown_finish"),

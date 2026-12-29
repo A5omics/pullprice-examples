@@ -6,6 +6,7 @@ import http.client
 import io
 import json
 import re
+import unicodedata
 
 SETS = {
     "pokemon-prize-pack-series": "pokemon/prize-pack-series-cards-22880",
@@ -40,6 +41,13 @@ def download(edition):
         conn.close()
 
 
+def normalized_title(value):
+    # Match the offline directory's punctuation and accent handling.
+    chars = (c for c in unicodedata.normalize("NFKD", value).lower()
+             if not unicodedata.category(c).startswith("M") and c not in "’'")
+    return " ".join("".join(c if c.isalnum() else " " for c in chars).split())
+
+
 def lookup(edition, number=None, *, name=None, product=None, read=download, today=None):
     """Return every matching product. Never combine treatments or infer a selection."""
     if edition not in SETS or sum(x is not None for x in (number, name, product)) != 1:
@@ -53,6 +61,12 @@ def lookup(edition, number=None, *, name=None, product=None, read=download, toda
     if product is not None and (type(product) is not int or not 1 <= product <= 999999999):
         raise ValueError("Use a numeric TCGplayer product ID.")
     term = name.strip().casefold() if name is not None else None
+    printed = None
+    if name is not None and "#" in name:
+        label, _, suffix = name.partition("#")
+        term, printed = normalized_title(label), suffix.strip().lower()
+        if len(term.replace(" ", "")) < 3 or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9./ -]{0,49}", suffix.strip()):
+            raise ValueError("Use a name followed by # and the exact collector number.")
     today = today or datetime.now(timezone.utc).date()
     rows = csv.reader(io.StringIO(read(edition), newline=""), strict=True)
     if next(rows, None) != HEADER.split(","):
@@ -86,7 +100,9 @@ def lookup(edition, number=None, *, name=None, product=None, read=download, toda
             else:
                 status, cents = "quoted", value
         if ((number is not None and num.casefold() == number.casefold())
-                or (term is not None and term in title.casefold()) or product == int(pid)):
+                or (printed is not None and num.lower() == printed and term in normalized_title(title))
+                or (printed is None and term is not None and term in title.casefold())
+                or product == int(pid)):
             matches.append(dict(tcgplayerProductId=int(pid), name=title, collectorNumber=num,
                                 printing=finish or None, status=status, marketUsdCents=cents,
                                 asOf=stamp or None, basis=basis or None, card=url,
@@ -100,7 +116,7 @@ def lookup(edition, number=None, *, name=None, product=None, read=download, toda
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("edition", choices=SETS)
-    parser.add_argument("--name", help="Part of the card name, matched locally")
+    parser.add_argument("--name", help="Part of the name, optionally followed by # and the exact number, e.g. Cloud #10")
     parser.add_argument("--product", type=int, help="Exact TCGplayer product ID")
     parser.add_argument("number", nargs="?", help="Exact number on the card, for example 199/165")
     args = parser.parse_args()

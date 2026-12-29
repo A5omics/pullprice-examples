@@ -176,3 +176,17 @@ test('combined searches preserve exact numbers, variants and unknowns',()=>{
   const rows=JSON.parse(readFileSync(new URL('public-directory.json',import.meta.url)))
   for(const [,id,number,name] of rows)if(number)assert.ok(ids(name+' #'+number).includes(id),String(id))
 })
+
+test('live name plus number rejects malformed terms before fetching a set',async t=>{
+  const calls=[]
+  const call=await connect(t,async args=>{
+    calls.push(args.value)
+    return {matches:0,products:[]}
+  })
+  for(const value of ['Cloud #','Cloud ##10','Cloud #10#12','Cl #10','Cloud #*']){
+    assert.equal((await call({by:'name',value})).isError,true)
+  }
+  const result=await call({by:'name',value:'Charizard ex #199/165'})
+  assert.equal(result.structuredContent.matches,0)
+  assert.deepEqual(calls,['Charizard ex #199/165'])
+})

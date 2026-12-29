@@ -32,6 +32,13 @@ python3 public_prices.py fab-part-the-mistveil MST001
 python3 public_prices.py fab-welcome-to-rathe WTR000
 ```
 
+**Already know the name and number?** Use both to check a live price. The name can be partial. The number after `#` must match exactly, including leading zeros. The first example narrows Final Fantasy #10 to Cloud. The second keeps both Nuu printings.
+
+```sh
+python3 public_prices.py mtg-final-fantasy --name "Cloud #10"
+python3 public_prices.py fab-part-the-mistveil --name "Nuu #MST001"
+```
+
 **Check every match.** Final Fantasy #10 includes both Cloud and a game code card. MST001 includes Nuu and the Marvel treatment. Match the name, artwork and printing to your copy. Keep leading zeros and quote numbers with spaces, such as `"WTR001 // WTR003"`. If the card has no collector number, search by part of its name. Use a product ID to check one result. Only the set is sent to PullPrice.
 
 ```sh

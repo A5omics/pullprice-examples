@@ -8,18 +8,23 @@ const normalize = s => s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
 const printedNumber = /^[A-Za-z0-9][A-Za-z0-9./ -]{0,49}$/
 const names = rows.map(row=>normalize(row[3]))
 
+export function parseName(value) {
+  const [label,suffix,...extra]=value.split('#')
+  const number=suffix?.trim().toLowerCase()
+  if (extra.length || (number!==undefined && !printedNumber.test(number)))
+    throw Error('Use a name followed by # and the exact collector number.')
+  const term=normalize(label)
+  if ([...term.replaceAll(' ','')].length<3) throw Error('Enter at least three letters or digits.')
+  return {term,number}
+}
+
 export function discover({by,value,page=1}) {
   if (typeof value!=='string' || /\p{C}/u.test(value) || value.length>160 ||
       !Number.isSafeInteger(page) || page<1) throw Error('Check the search term and page.')
   value=value.trim()
   let matches
   if (by==='name') {
-    const [label,suffix,...extra]=value.split('#')
-    const number=suffix?.trim().toLowerCase()
-    if (extra.length || (number!==undefined && !printedNumber.test(number)))
-      throw Error('Use a name followed by # and the exact collector number.')
-    const term=normalize(label)
-    if ([...term.replaceAll(' ','')].length<3) throw Error('Enter at least three letters or digits.')
+    const {term,number}=parseName(value)
     matches=rows.filter((_,i)=>names[i].includes(term) &&
       (number===undefined || rows[i][2].toLowerCase()===number))
   } else if (by==='product' && /^[1-9][0-9]{0,8}$/.test(value)) {

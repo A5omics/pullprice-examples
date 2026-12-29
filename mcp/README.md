@@ -31,12 +31,16 @@ With [the public server connected](#connect-an-agent-over-stdio), ask your agent
 
 ## Look up real card prices without a key
 
+Know the set? Call `lookupPublicCard` directly with `{"edition":"mtg-final-fantasy","by":"name","value":"Cloud #10"}`. The server checks both clues against one live set download. A query for `Nuu #MST001` in `fab-part-the-mistveil` returns two products. Ask which printing the user has before quoting a price.
+
 Use Node.js 22.12+, npm and Python 3.10+ on macOS or Linux. Clone the repository so the server can use [the public CSV reader](../public_prices.py). From the repository root run
 
 ```sh
 cd mcp
 npm ci --ignore-scripts
 node public-client.mjs pokemon-151 number 199/165
+node public-client.mjs mtg-final-fantasy name "Cloud #10"
+node public-client.mjs fab-part-the-mistveil name "Nuu #MST001"
 node public-client.mjs pokemon-151 product 517045
 node public-client.mjs mtg-final-fantasy name Cloud
 node public-client.mjs fab-part-the-mistveil number MST001
