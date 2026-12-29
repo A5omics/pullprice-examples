@@ -56,6 +56,22 @@ node client.mjs charizard b1b6bda2-caae-44bb-82c8-36b77d75905f
 
 This repeats the search and calls `getCurrentQuotes` once for the selected product. Check the returned printing and `asOf` date. Only market quotes up to seven days old qualify. Missing, excluded and mismatched cards return a null price. If the API selects another card sharing the product ID, the example reports `printing_mismatch`.
 
+## Refresh a watchlist in one request
+
+After checking a search result, save its two public identifiers together as `tcgplayerProductId:id`. Use a colon between the numeric product ID and PullPrice card UUID. These examples refresh Charizard ex 199/165 and Nuu, Alluring Desire MST001 on the [Free plan](https://api.pull-price.com/signup?via=github). Set `PULLPRICE_KEY` locally first.
+
+~~~sh
+node client.mjs watch 517045:b1b6bda2-caae-44bb-82c8-36b77d75905f 551458:68c81f5d-d6ae-465b-930a-6d7f7bc9baf2
+node client.mjs watch 517045:b1b6bda2-caae-44bb-82c8-36b77d75905f 551458:68c81f5d-d6ae-465b-930a-6d7f7bc9baf2 --days 7
+~~~
+
+Each command makes one batch request and returns `data` in your input order. It skips the search step. Supply distinct product IDs and distinct card UUIDs.
+
+- Without `--days`, request up to 100 current USD market prices. Use only rows with `status` equal to `quoted`. Show the printing, price, `asOf`, source and link. Prices older than seven days are excluded.
+- With `--days` from 1 to 90, get dated summaries of observed daily averages, which can include listings. Check `days`, `windowLimited` and each row’s `summary.observedCount`. Free covers two cards and up to 30 days. [Hobby](https://api.pull-price.com/signup?plan=hobby&via=github) covers ten cards and up to 90 days. [Check larger batch limits](https://api.pull-price.com/agents#history-limits) before running. The client never splits a batch or changes your plan.
+
+If a product points to a different card UUID, the client returns `printing_mismatch` and withholds its price or summary. Search again and review the printing before replacing a saved pair. Treat missing and excluded prices as unknown. An empty history is not a zero price.
+
 ## Get 30 or 90 days of price history
 
 After confirming the card ID, add a window in days. The first command returns a compact summary for an agent. The second returns dated points for a chart.

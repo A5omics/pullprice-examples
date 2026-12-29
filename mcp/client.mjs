@@ -5,6 +5,7 @@ import {run} from './workflow.mjs'
 
 const args = process.argv.slice(2)
 const usage = `node client.mjs estimate PRODUCTS REFRESHES_PER_MONTH DAYS
+node client.mjs watch PRODUCT_ID:CARD_UUID [...] [--days 1-90]
 node client.mjs search "Card name" --game CODE [--set CODE] [--number TEXT] [--page 1-20]
   [--id CARD_UUID [--days 30|90 [--view summary|observations]]]
 node client.mjs [charizard|cloud|nuu] [card-uuid] [30|90] [summary|observations]`
@@ -15,7 +16,7 @@ if (args[0] === '--help') {
 const needsKey = args.length > 0 && args[0] !== 'estimate'
 const key = needsKey ? process.env.PULLPRICE_KEY?.trim() : ''
 if (needsKey && !key) {
-  console.error('Set PULLPRICE_KEY in the environment for card search. Get a free key at https://api.pull-price.com/signup?via=github')
+  console.error('Set PULLPRICE_KEY in the environment for search, quotes or history. Get a free key at https://api.pull-price.com/signup?via=github')
   process.exit(1)
 }
 const client = new Client({name:'pullprice-example', version:'1.0.0'})

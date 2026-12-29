@@ -27,6 +27,7 @@ function custom(args) {
 
 export async function run(call, args) {
   const [name] = args
+  if (name === 'watch') return watch(call, args.slice(1))
   if (name === 'estimate') {
     if (args.length !== 4) throw new Error('Invalid selection')
     const input = {products:integer(args[1],1000000), refreshes:integer(args[2],744), days:integer(args[3],90)}
@@ -82,4 +83,41 @@ export async function run(call, args) {
   }
   if (row.status !== 'quoted') return {card, status:row.status, price:null}
   return {card, currency:result.currency, source:result.source, quote:row}
+}
+
+// Pin both identifiers. Two different catalog cards may share a product ID.
+async function watch(call, args) {
+  const {values,positionals,tokens} = parseArgs({
+    args,options:{days:{type:'string'}},allowPositionals:true,tokens:true
+  })
+  const days = values.days === undefined ? null : integer(values.days,90)
+  if (tokens.filter(t=>t.kind==='option').length > 1 ||
+      !positionals.length || positionals.length > (days ? 50 : 100))
+    throw new Error('Invalid selection')
+  const pins = new Map()
+  for (const token of positionals) {
+    const pair = /^([1-9]\d{0,8}):([a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12})$/i.exec(token)
+    if (!pair || pins.has(Number(pair[1]))) throw new Error('Invalid selection')
+    pins.set(Number(pair[1]),pair[2].toLowerCase())
+  }
+  if (new Set(pins.values()).size !== pins.size) throw new Error('Invalid selection')
+  const tcgplayer_ids = [...pins.keys()]
+  const response = days
+    ? await call('getBatchHistory',{tcgplayer_ids,days,view:'summary'})
+    : await call('getCurrentQuotes',{tcgplayer_ids,max_age_days:7})
+  const {data,missing,...metadata} = response
+  const rows = new Map(data.map(r=>[r.tcgplayerProductId,r]))
+  const seen = [...rows.keys(),...missing]
+  if (seen.length !== pins.size || rows.size !== data.length ||
+      new Set(seen).size !== pins.size || seen.some(product=>!pins.has(product)))
+    throw new Error('Unexpected response')
+  return {...metadata,data:tcgplayer_ids.map(product=>{
+    const pin = {tcgplayerProductId:product,id:pins.get(product)}
+    const row = rows.get(product)
+    if (!row || row.id !== pin.id) {
+      return {...pin,status:row?'printing_mismatch':'missing',...(days?{summary:null}:{price:null})}
+    }
+    if (days) return {...row,status:row.summary.observedCount?'observed':'no_observations'}
+    return {...row,price:row.status==='quoted'?row.price:null}
+  })}
 }

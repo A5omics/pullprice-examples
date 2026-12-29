@@ -119,3 +119,69 @@ test('reject invalid workload, missing confirmation and conflicting filters befo
   }
   assert.equal(calls,0)
 })
+
+const a = 'b1b6bda2-caae-44bb-82c8-36b77d75905f'
+const b = '68c81f5d-d6ae-465b-930a-6d7f7bc9baf2'
+const pins = ['watch','517045:'+a,'551458:'+b]
+const first = {tcgplayerProductId:517045,id:a,status:'quoted',price:42,asOf:'2026-12-28'}
+const second = {tcgplayerProductId:551458,id:b,status:'stale',price:null}
+test('watch refreshes two confirmed printings in one call, preserving requested order',async()=>{
+  const calls=[]
+  const result=await run(async (...args)=>{
+    calls.push(args)
+    return {source:'fixture',currency:'USD',data:[second,first],missing:[]}
+  },pins)
+  assert.deepEqual(calls,[['getCurrentQuotes',{tcgplayer_ids:[517045,551458],max_age_days:7}]])
+  assert.deepEqual(result,{source:'fixture',currency:'USD',data:[first,second]})
+})
+test('watch withholds a different printing and keeps missing products explicit',async()=>{
+  const out=await run(async()=>({data:[{...first,id:b}],missing:[551458]}),pins)
+  assert.deepEqual(out.data,[
+    {id:a,tcgplayerProductId:517045,status:'printing_mismatch',price:null},
+    {id:b,tcgplayerProductId:551458,status:'missing',price:null}
+  ])
+})
+test('watch reports capped windows, no observations and mismatched summaries',async()=>{
+  const response=await run(async(name,params)=>{
+    assert.equal(name,'getBatchHistory')
+    assert.deepEqual(params,{tcgplayer_ids:[517045,551458],days:90,view:'summary'})
+    return {days:30,requestedDays:90,windowLimited:true,missing:[],data:[
+      {id:a,tcgplayerProductId:517045,summary:{observedCount:0}},
+      {id:a,tcgplayerProductId:551458,summary:{observedCount:20}}
+    ]}
+  },[...pins,'--days','90'])
+  assert.equal(response.windowLimited,true)
+  assert.equal(response.days,30)
+  assert.equal(response.data[0].status,'no_observations')
+  assert.equal(response.data[1].summary,null)
+})
+test('watch rejects ambiguous or invalid inputs before sending anything',async()=>{
+  let calls=0
+  for (const args of [['watch'],['watch','1:'+a,'1:'+b],['watch','1:'+a,'2:'+a],
+    ['watch','123:bad'],['watch','0:'+a],['watch','1000000000:'+a],
+    [...pins,'--days','91'],[...pins,'--days','3','--days','7'],
+    ['watch',...Array(101).fill(pins[1])]]) {
+    await assert.rejects(run(async()=>{ calls++ },args))
+  }
+  assert.equal(calls,0)
+})
+test('watch rejects incomplete or repeated product coverage',async()=>{
+  for (const data of [[first],[first,first,second]]) {
+    await assert.rejects(run(async()=>({data,missing:[]}),pins),/Unexpected response/)
+  }
+})
+test('watch enforces per-tool batch limits even with distinct pairs',async()=>{
+  const entries=Array.from({length:101},(_,i)=>
+    (i+1)+':00000000-0000-4000-8000-'+String(i+1).padStart(12,'0'))
+  for (const [max,options] of [[100,[]],[50,['--days','1']]]) {
+    let calls=0
+    const request=async(_,args)=>{
+      calls++
+      return {data:[],missing:args.tcgplayer_ids}
+    }
+    const out=await run(request,['watch',...entries.slice(0,max),...options])
+    assert.equal(out.data.length,max)
+    await assert.rejects(run(request,['watch',...entries.slice(0,max+1),...options]),/Invalid selection/)
+    assert.equal(calls,1)
+  }
+})
