@@ -1,5 +1,7 @@
 # PullPrice card price API examples for Python, Node.js and Google Sheets
 
+[Try the free MCP card lookup](mcp/#look-up-real-card-prices-without-a-key) for Pokémon, Magic and Flesh and Blood. Ask for Charizard ex by collector number, compare two versions of Nuu or find Cloud by name. No signup required.
+
 [Try six sets without a key](#look-up-a-card-price-without-an-api-key), [search for a card by name in Python](#find-a-card-by-name-and-get-its-price-in-python), [refresh up to 100 confirmed cards in one Python call](#refresh-trading-card-prices-in-one-python-request), chart price history, [compare inventory exports](#compare-two-inventory-exports-offline) or check a price target in Google Sheets. [Build a local SQLite price database](#import-card-prices-and-history-into-sqlite) for apps and agents.
 
 **[Try two cards without signing up](https://api.pull-price.com/try?via=github)** · [Get a free key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Coverage and status](https://api.pull-price.com/v1/status)

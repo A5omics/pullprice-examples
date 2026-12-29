@@ -2,6 +2,44 @@
 
 Connect a local Model Context Protocol client to PullPrice over stdio. Estimate your batch history costs without creating an account. Then [search for your own card](#search-your-own-catalog) and confirm a printing before asking for its USD market price.
 
+## Look up real card prices without a key
+
+Use Node.js 22.12+, npm and Python 3.10+ on macOS or Linux. Clone the repository so the server can use [the public CSV reader](../public_prices.py). From the repository root run
+
+```sh
+cd mcp
+npm ci --ignore-scripts
+node public-client.mjs pokemon-151 number 199/165
+node public-client.mjs pokemon-151 product 517045
+node public-client.mjs mtg-final-fantasy name Cloud
+node public-client.mjs fab-part-the-mistveil number MST001
+```
+
+The first two commands identify the same Charizard ex. The last can return both Nuu and Nuu (Marvel). Compare the card links and product IDs before choosing. The other set codes are `pokemon-scarlet-violet`, `mtg-foundations` and `fab-welcome-to-rathe`. A name needs at least three characters. Keep leading zeros on collector numbers.
+
+### Connect an agent over stdio
+
+Use your client's local MCP server settings. Replace the example path with the absolute path to your checkout. Make sure the client can find both node and python3 on PATH. This server needs neither setup.mjs nor a credential.
+
+```json
+{
+  "mcpServers": {
+    "pullprice-public": {
+      "command": "node",
+      "args": ["/absolute/path/to/pullprice-examples/mcp/public-server.mjs"]
+    }
+  }
+}
+```
+
+Try asking “Use lookupPublicCard to list both MST001 products from fab-part-the-mistveil. Show each product ID, USD market price, date and source. Leave unavailable prices blank.”
+
+Tool arguments for this lookup are `{"edition":"fab-part-the-mistveil","by":"number","value":"MST001"}`. Only the set code goes to PullPrice. Each call downloads a public checklist and filters locally. Results include the total match count and up to ten products. Follow `nextPage` by passing `page` to the tool or appending a page number to the command. A null next page ends the list.
+
+Divide `marketUsdCents` by 100 for USD. A null amount means the row lacked a qualifying market price with a known printing dated within seven days. Keep the price date (`asOf`) separate from the lookup date (`checkedUTC`). A feed failure returns an error, while a successful search can have zero matches.
+
+Open a result’s `preview` link to [try the selected product](https://api.pull-price.com/try?via=github&product=517045) and see its history request. For other sets, watchlists and history use the authenticated server below.
+
 ## Try without a key
 
 Use Node.js 22.12 or later and npm. From a fresh checkout of this repository on macOS or Linux, run
