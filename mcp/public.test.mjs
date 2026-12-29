@@ -249,3 +249,45 @@ test('public batch validates every input before reading and passes only unique n
   assert.equal(fail.isError,true)
   assert.ok(!JSON.stringify(fail).includes('private'))
 })
+
+test('a comparison supplies single rows without leaking batch metadata or reusing missing products',async()=>{
+  let now=Date.parse('2026-12-29T23:59:30Z'),reads=0,batches=0
+  const edition=query.edition, row={tcgplayerProductId:517045,marketUsdCents:null}
+  const get=sessionLookup(async()=>{reads++;return {matches:0,products:[]}},()=>now,async()=>{
+    batches++
+    return {source:'csv',checkedUTC:new Date(now).toISOString().slice(0,10),matches:1,products:[row],missingProductIds:[2]}
+  })
+  const one={edition,by:'product',value:'517045'}
+  await get.batch(edition,['517045','2'])
+  assert.deepEqual(await get(one),{source:'csv',checkedUTC:'2026-12-29',matches:1,products:[row]})
+  assert.equal(reads,0)
+  await get({...one,value:'2'})
+  await get({...one,edition:'mtg-foundations'})
+  await get(query)
+  assert.equal(reads,3)
+  now+=30000
+  await get(one)
+  assert.equal(reads,4)
+  await get.batch(edition,['517045'])
+  now+=60000
+  await get(one)
+  assert.equal(reads,5)
+  assert.equal(batches,2)
+})
+
+test('a fresh batch supersedes earlier pending searches and out-of-order batches',async()=>{
+  const edition=query.edition, day='2026-12-29'
+  let finishSearch,finishBatch,reads=0
+  const result=cents=>({checkedUTC:day,matches:1,products:[{tcgplayerProductId:1,marketUsdCents:cents}]})
+  const get=sessionLookup(()=>new Promise(resolve=>{finishSearch=resolve}),()=>Date.parse(day),
+    async()=>++reads===1?new Promise(resolve=>{finishBatch=resolve}):result(20))
+  const args={edition,by:'product',value:'1'}
+  const search=get(args),batch=get.batch(edition,['1'])
+  await get.batch(edition,['1'])
+  assert.equal((await get(args)).products[0].marketUsdCents,20)
+  finishSearch(result(10))
+  finishBatch(result(15))
+  await Promise.all([search,batch])
+  assert.equal((await get(args)).products[0].marketUsdCents,20)
+  assert.equal(reads,2)
+})
