@@ -1,6 +1,6 @@
 # Trading card prices with MCP and Node.js
 
-Connect a local Model Context Protocol client to PullPrice over stdio. Compare the cost of two price history workloads without creating an account. Then search for a Pokémon, Magic or Flesh and Blood card and confirm a printing before asking for its USD market price.
+Connect a local Model Context Protocol client to PullPrice over stdio. Estimate your batch history costs without creating an account. Then [search for your own card](#search-your-own-catalog) and confirm a printing before asking for its USD market price.
 
 ## Try without a key
 
@@ -26,6 +26,17 @@ The client starts the local server, calls `estimateBatchHistory` twice and close
 | 10 | 90 days | 60 | Hobby | 7.99 |
 
 [Estimate your own workload](https://api.pull-price.com/v1/estimate?products=10&refreshes=30&days=90) or [read the batch limits](https://api.pull-price.com/agents#history-limits). Running the example never starts a subscription.
+
+## Estimate a custom workload
+
+Pass the count of distinct TCGplayer product IDs (1–1,000,000), refreshes per calendar month (1–744) and days of history per refresh (1–90), in that order. No API key is required.
+
+~~~sh
+node client.mjs estimate 10 30 90
+node client.mjs estimate 1000 60 30
+~~~
+
+The JSON response compares monthly calls, price and history limits across all plans. A null `plan` means none fits. This assumes full batches and one plan check per refresh. Budget separately for search, quotes, retries and other traffic. The estimate does not check how many days of observations exist for a particular card.
 
 ## Search and confirm a printing
 
@@ -58,4 +69,24 @@ Each command uses one search and one history request. Free returns up to 30 days
 
 The summary includes the first, last, lowest and highest observed daily USD averages with dates. These averages can include listings. Use the quote command above for a current market price. The date range includes carried days, so check `history.summary.observedCount` or `history.observations` for actual observations. Preserve gaps when charting. A missing product or printing mismatch returns null history.
 
-Edit the card filters in [workflow.mjs](workflow.mjs) to try your own catalog. Run `node --test workflow.test.mjs` for offline tests. For agent configuration see the [MCP guide](https://api.pull-price.com/agents#mcp) and [OpenAPI schema](https://api.pull-price.com/agents/openapi.json).
+## Search your own catalog
+
+With your key set, pass a card name (3–80 characters, up to six words) and game code. Use only card details. Keep prompts and credentials out of the query. Narrow by exact set code and collector number, preserving leading zeros.
+
+~~~sh
+node client.mjs search "Charizard ex" --game pokemon
+node client.mjs search "Charizard ex" --game pokemon --set mew-23237 --number 199/165
+node client.mjs search "Cloud" --game magic --set fin-24219 --number 10
+node client.mjs search "Nuu" --game flesh-blood-tcg --set mst-23476 --number MST001
+~~~
+
+Search returns up to five candidates. If `nextPage` is present and non-null, repeat the same search with `--page` and that number. Keep all filters and the page when confirming. Choose by printing details and card link. If you confirm the Charizard printing from the earlier example, these commands fetch its quote and history.
+
+~~~sh
+node client.mjs search "Charizard ex" --game pokemon --set mew-23237 --number 199/165 --id b1b6bda2-caae-44bb-82c8-36b77d75905f
+node client.mjs search "Charizard ex" --game pokemon --set mew-23237 --number 199/165 --id b1b6bda2-caae-44bb-82c8-36b77d75905f --days 30 --view observations
+~~~
+
+Each confirmed command repeats the search and checks the selected card is still on that page before spending a second call. Use `--days 30` or `--days 90` for history. The default history view is `summary`.
+
+Run `node client.mjs --help` for syntax or `node --test workflow.test.mjs` for offline tests. For agent configuration see the [MCP guide](https://api.pull-price.com/agents#mcp) and [OpenAPI schema](https://api.pull-price.com/agents/openapi.json).

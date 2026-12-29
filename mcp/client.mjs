@@ -4,9 +4,18 @@ import {fileURLToPath} from 'node:url'
 import {run} from './workflow.mjs'
 
 const args = process.argv.slice(2)
-const key = args.length ? process.env.PULLPRICE_KEY?.trim() : ''
-if (args.length && !key) {
-  console.error('Set PULLPRICE_KEY in the environment for card search. Omit arguments for estimates.')
+const usage = `node client.mjs estimate PRODUCTS REFRESHES_PER_MONTH DAYS
+node client.mjs search "Card name" --game CODE [--set CODE] [--number TEXT] [--page 1-20]
+  [--id CARD_UUID [--days 30|90 [--view summary|observations]]]
+node client.mjs [charizard|cloud|nuu] [card-uuid] [30|90] [summary|observations]`
+if (args[0] === '--help') {
+  console.log(usage)
+  process.exit(0)
+}
+const needsKey = args.length > 0 && args[0] !== 'estimate'
+const key = needsKey ? process.env.PULLPRICE_KEY?.trim() : ''
+if (needsKey && !key) {
+  console.error('Set PULLPRICE_KEY in the environment for card search. Get a free key at https://api.pull-price.com/signup?via=github')
   process.exit(1)
 }
 const client = new Client({name:'pullprice-example', version:'1.0.0'})
@@ -26,8 +35,9 @@ try {
     return result.structuredContent
   }, args)
   console.log(JSON.stringify(output, null, 2))
-} catch {
-  console.error('Usage: node client.mjs [charizard|cloud|nuu] [card-uuid] [30|90] [summary|observations]')
+} catch (error) {
+  if (error.message === 'Choose a listed card with a product ID') console.error(error.message)
+  else if (error.message !== 'Tool failed') console.error('Check setup.mjs and command arguments.\n' + usage)
   process.exitCode = 1
 } finally {
   await client.close()
