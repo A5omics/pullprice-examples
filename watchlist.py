@@ -6,7 +6,9 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 from http.client import HTTPSConnection, HTTPException
 import io
+import gzip
 import json
+import zlib
 import os
 import re
 import sys
@@ -43,11 +45,17 @@ def get(path):
         conn = HTTPSConnection("api.pull-price.com", timeout=30)
         try:
             conn.request("GET", "/v1/" + path, headers={
-                "Authorization": "Bearer " + key, "Accept": "application/json",
+                "Authorization": "Bearer " + key, "Accept": "application/json", "Accept-Encoding": "gzip",
                 "User-Agent": "PullPrice-Watchlist/1.2 (+https://api.pull-price.com/watchlist)"})
             response = conn.getresponse()
             code = response.status
             if code == 200:
+                encoding = (response.getheader("Content-Encoding") or "identity").strip().lower()
+                if encoding == "gzip":
+                    with gzip.GzipFile(fileobj=response, mode="rb") as body:
+                        return json.load(body, parse_float=Decimal)
+                if encoding != "identity":
+                    raise ValueError("Unsupported response encoding")
                 return json.load(response, parse_float=Decimal)
             delay = response.getheader("Retry-After")
             burst = code == 429 and delay is not None and response.getheader("X-Quota-Remaining") != "0"
@@ -56,7 +64,7 @@ def get(path):
             if delay is not None and (not re.fullmatch("[0-9]{1,3}", delay) or int(delay) > 65):
                 raise ImportFailure(f"PullPrice HTTP {code}. Retry later.")
             wait = max(int(delay or 0), 2 ** attempt)
-        except (OSError, HTTPException, ValueError):
+        except (OSError, HTTPException, ValueError, EOFError, zlib.error):
             raise ImportFailure("Failed to read PullPrice JSON over HTTPS.") from None
         finally:
             conn.close()
