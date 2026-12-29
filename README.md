@@ -165,7 +165,7 @@ Use game and set codes from `/v1/games` and `/v1/sets`. Pass the collector numbe
 
 ### Refresh prices for selected products
 
-Try Charizard ex, Cloud and Nuu in one request. Quotes use the headline finish. For a different finish inspect the matching entry in `prices` and check its date. A missing market price stays unknown.
+Try Charizard ex, Cloud and Nuu in one request. Quotes use the headline finish. For a different finish [use the exact-finish CSV](#price-foil-and-reverse-holo-cards-by-exact-finish) or inspect the matching entry in `prices` and check its date. A missing market price stays unknown.
 
 ```sh
 python3 pullprice.py 517045 630870 551458
@@ -275,6 +275,46 @@ const latest = await read([517045, 630870], 30)
 
 The tracker keeps up to 16 batches in memory. Repeating the same IDs, order and window sends the previous ETag. On a [304 response](https://api.pull-price.com/docs#conditional), the server sends no JSON body and you get a copy of the saved result. Plan checks and requests still count toward your quota. The example makes at most three attempts per request for short burst limits and temporary gateway failures. It stops on monthly quota exhaustion and never substitutes old data for an error.
 
+## Price foil and reverse holo cards by exact finish
+
+One TCGplayer product can cover several finishes. For example, Abra from Pokémon 151 has both Normal and Reverse Holofoil prices under product 516268. If your [inventory check](#reprice-a-csv-with-python) reports `printing_mismatch`, use the card's individual `prices` entries to check another finish.
+
+Save [finish_prices.py](finish_prices.py), [pullprice.py](pullprice.py) and [finishes.csv](finishes.csv) together. Use Python 3.10 or newer. Validate the four-row sample offline first.
+
+~~~sh
+python3 finish_prices.py finishes.csv --check
+~~~
+
+[Get a free API key](https://api.pull-price.com/signup?via=github), set `PULLPRICE_KEY` in your local environment and run the following command with a new output filename.
+
+~~~sh
+python3 finish_prices.py finishes.csv -o priced.csv
+~~~
+
+The sample returned **$3.66 USD for seven copies** on December 29, 2026. The two Abra finishes shared one card lookup.
+
+| Card | Finish | Copies | Market USD each | Observation (UTC) |
+| --- | --- | ---: | ---: | --- |
+| Abra | Normal | 1 | $0.18 | Dec 29 |
+| Abra | Reverse Holofoil | 2 | $0.26 | Dec 29 |
+| A Realm Reborn | Foil | 1 | $0.47 | Dec 28 |
+| 10,000 Year Reunion | Rainbow Foil | 3 | $0.83 | Dec 28 |
+
+One [cards request](https://api.pull-price.com/docs#cards) handles up to 100 distinct PullPrice card IDs before retries. Only the card IDs and field selection go to the API. The script verifies each TCGplayer product ID locally and checks the matching finish's market value and date. Each row counts separately. Keep repeated rows only for additional copies.
+
+Read `status` before totaling. Prices stay blank for mismatched products, absent or ambiguous finishes, unverified market values and observations older than seven UTC days. The subtotal includes priced copies only. An asking price or another finish's price never fills a gap.
+
+### Start with set codes and collector numbers
+
+Save [collector_import.py](collector_import.py) and [finish_numbers.csv](finish_numbers.csv) in the same folder. Use the sample headers, preserve leading zeros like `063/165` and enter one finish per row. Run these commands separately.
+
+~~~sh
+python3 finish_prices.py finish_numbers.csv --resolve confirmed.csv
+python3 finish_prices.py confirmed.csv -o refreshed.csv
+~~~
+
+Check the listed name, variant and artwork before pasting the full PullPrice card ID at each prompt. Press Enter without a choice to cancel. The sample uses three searches before paging or retries, followed by one batch price check. The resolver saves both IDs so even cards sharing a product can be distinguished. Keep `confirmed.csv` and rerun the second command with a fresh output filename for each update.
+
 ## Convert set and collector numbers to TCGplayer product IDs
 
 Starting with a binder list instead of product IDs? [collector_import.py](collector_import.py) turns a CSV of Pokémon, Magic, Flesh and Blood or other supported cards into an [inventory for repricing](#reprice-a-csv-with-python). It asks you to confirm each product, even when only one candidate matches.
@@ -303,7 +343,7 @@ python3 watchlist.py reviewed.csv --inventory -o market.csv
 
 The importer searches each distinct game, set and number once, then checks the selected card IDs and headline finishes in a single quotes request. The sample takes four requests to import and one to reprice before retries. Searches spanning more than 100 candidates require additional pages. Quantities and requested finishes stay local.
 
-An ambiguous product, unavailable finish or changed card identity stops the export. Check the variant in the [card finder](https://api.pull-price.com/find). A verified identity can still have a missing price. Read `status` in `market.csv` and leave missing prices blank. Keep `reviewed.csv` for future refreshes so you only need the second command with a fresh output filename.
+For a different finish on the same card, [resolve both IDs and price the exact finish](#start-with-set-codes-and-collector-numbers). An ambiguous product, unavailable finish or changed card identity stops the export. Check the variant in the [card finder](https://api.pull-price.com/find). A verified identity can still have a missing price. Read `status` in `market.csv` and leave missing prices blank. Keep `reviewed.csv` for future refreshes so you only need the second command with a fresh output filename.
 
 ## Reprice a CSV with Python
 
