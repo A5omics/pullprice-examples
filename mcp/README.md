@@ -72,6 +72,12 @@ Each command makes one batch request and returns `data` in your input order. It 
 
 If a product points to a different card UUID, the client returns `printing_mismatch` and withholds its price or summary. Search again and review the printing before replacing a saved pair. Treat missing and excluded prices as unknown. An empty history is not a zero price.
 
+### Why are there fewer observations than days?
+
+For each printing in the compressed TCGplayer history, PullPrice saves the first reading of the month and then records a point when the tracked price or low changes. An unchanged price can carry forward. A change in the low alone can produce another point with the same average.
+
+For example, the Nuu watchlist check on December 29, 2026 returned four recorded points in a 30-day window ending December 28. An agent can say “Four prices were recorded in the 30-day window.” That count alone cannot tell you how many times the feed refreshed, how many sales happened or how many days the market price moved. Use the current quote’s `asOf` to report its age and [check feed status](https://api.pull-price.com/v1/status) separately.
+
 ## Get 30 or 90 days of price history
 
 After confirming the card ID, add a window in days. The first command returns a compact summary for an agent. The second returns dated points for a chart.

@@ -72,7 +72,7 @@ def sync(last_saved_date):
     return get_history([517045, 630870], since=last_saved_date, observed_only=True)
 ```
 
-Pass your last saved UTC date as `YYYY-MM-DD` with `--since` or `since`. It is included within the requested window. Replace matching rows by product, printing and date. An empty list can mean there are no new observations. Only `unknown_product` indicates an ID missing from the catalog. Keep `reference_only` and `regional_only` values separate from current USD prices. Observed prices can include asks. A false observation flag means a carried price.
+Pass your last saved UTC date as `YYYY-MM-DD` with `--since` or `since`. It is included within the requested window. Replace matching rows by product, printing and date. An empty list can mean there are no new observations. Only `unknown_product` indicates an ID missing from the catalog. Keep `reference_only` and `regional_only` values separate from current USD prices. Observed prices can include asks. A false observation flag means a carried price. [Why are there fewer observations than days?](mcp/#why-are-there-fewer-observations-than-days) Unchanged values can carry forward, so counting observations cannot measure feed uptime.
 
 Both chart clients use one request for one or two distinct products, before retries. Free returns up to 30 days, and paid plans return up to 90 per batch. For larger lists, the clients check your plan and remaining quota once before making history requests. A missing or inconsistent batch stops the run. Test the Python examples offline with `python3 -m unittest test_history test_quotes`.
 
