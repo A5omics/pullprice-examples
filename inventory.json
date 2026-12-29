@@ -1,0 +1,23 @@
+[
+  {
+    "productId": 268261,
+    "cardId": "97bb6839-2388-4910-bc68-3b201c4107b7",
+    "game": "pokemon",
+    "printing": "Normal",
+    "quantity": 1
+  },
+  {
+    "productId": 571733,
+    "cardId": "529f8d79-fa75-4b25-a59f-1108e3af4818",
+    "game": "pokemon-japan",
+    "printing": "Holofoil",
+    "quantity": 2
+  },
+  {
+    "productId": 602060,
+    "cardId": "d5046520-94c5-4fa5-9c5f-0b0eed9e7480",
+    "game": "pokemon-japan",
+    "printing": "Holofoil",
+    "quantity": 1
+  }
+]
