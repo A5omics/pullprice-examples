@@ -1,4 +1,4 @@
-"""Look up a collector number in one public PullPrice set. No API key needed."""
+"""Look up a product by number, name or TCGplayer ID in one public PullPrice set. No API key needed."""
 import argparse
 import csv
 from datetime import date, datetime, timezone
@@ -39,11 +39,19 @@ def download(edition):
         conn.close()
 
 
-def lookup(edition, number, *, read=download, today=None):
+def lookup(edition, number=None, *, name=None, product=None, read=download, today=None):
     """Return every matching product. Never combine treatments or infer a selection."""
-    if edition not in SETS or not isinstance(number, str) or number != number.strip() or not re.fullmatch(
-            r"[A-Za-z0-9][A-Za-z0-9./ -]{0,49}", number):
-        raise ValueError("Choose a supported set and exact collector number, including leading zeros.")
+    if edition not in SETS or sum(x is not None for x in (number, name, product)) != 1:
+        raise ValueError("Choose a supported set and exactly one of number, name or product ID.")
+    if number is not None and (not isinstance(number, str) or number != number.strip()
+                               or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9./ -]{0,49}", number)):
+        raise ValueError("Use the exact collector number, including leading zeros.")
+    if name is not None and (not isinstance(name, str) or not name.isprintable()
+                             or not 3 <= len(name.strip()) <= 160):
+        raise ValueError("Use at least three characters of the card name.")
+    if product is not None and (type(product) is not int or not 1 <= product <= 999999999):
+        raise ValueError("Use a numeric TCGplayer product ID.")
+    term = name.strip().casefold() if name is not None else None
     today = today or datetime.now(timezone.utc).date()
     rows = csv.reader(io.StringIO(read(edition), newline=""), strict=True)
     if next(rows, None) != HEADER.split(","):
@@ -51,9 +59,9 @@ def lookup(edition, number, *, read=download, today=None):
     seen, matches = set(), []
     prefix = "https://pull-price.com/cards/" + SETS[edition] + "/"
     for row in rows:
-        pid, qty, num, name, finish, price, basis, stamp, url = row
+        pid, qty, num, title, finish, price, basis, stamp, url = row
         if (pid in seen or not re.fullmatch("[1-9][0-9]{0,8}", pid) or qty != "1"
-                or not name.strip() or not url.startswith(prefix)
+                or not title.strip() or not url.startswith(prefix)
                 or not re.fullmatch("[a-zA-Z0-9_-]+", url[len(prefix):])):
             raise ValueError("Inconsistent product identity.")
         seen.add(pid)
@@ -76,8 +84,9 @@ def lookup(edition, number, *, read=download, today=None):
                 status = "unknown_finish"
             else:
                 status, cents = "quoted", value
-        if num.casefold() == number.casefold():
-            matches.append(dict(tcgplayerProductId=int(pid), name=name, collectorNumber=num,
+        if ((number is not None and num.casefold() == number.casefold())
+                or (term is not None and term in title.casefold()) or product == int(pid)):
+            matches.append(dict(tcgplayerProductId=int(pid), name=title, collectorNumber=num,
                                 printing=finish or None, status=status, marketUsdCents=cents,
                                 asOf=stamp or None, basis=basis or None, card=url,
                                 preview=f"https://{HOST}/try?via=github&product={pid}"))
@@ -90,9 +99,11 @@ def lookup(edition, number, *, read=download, today=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("edition", choices=SETS)
-    parser.add_argument("number", help="Exact number on the card, for example 199/165")
+    parser.add_argument("--name", help="Part of the card name, matched locally")
+    parser.add_argument("--product", type=int, help="Exact TCGplayer product ID")
+    parser.add_argument("number", nargs="?", help="Exact number on the card, for example 199/165")
     args = parser.parse_args()
     try:
-        print(json.dumps(lookup(args.edition, args.number), indent=2))
+        print(json.dumps(lookup(args.edition, args.number, name=args.name, product=args.product), indent=2))
     except (ValueError, OSError, http.client.HTTPException, csv.Error) as exc:
         parser.exit(1, f"Lookup failed. {exc}\n")

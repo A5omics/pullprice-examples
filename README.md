@@ -10,7 +10,7 @@
 
 ## Look up a card price without an API key
 
-Run [public_prices.py](public_prices.py) with Python 3.10 or later. It needs no packages. Each command downloads one public set CSV and matches the collector number locally. Try one of these six sets.
+Run [public_prices.py](public_prices.py) with Python 3.10 or later. It needs no packages. Each command downloads one public set CSV and matches your search locally. Try one of these six sets.
 
 ```sh
 python3 public_prices.py pokemon-151 199/165
@@ -21,7 +21,15 @@ python3 public_prices.py fab-part-the-mistveil MST001
 python3 public_prices.py fab-welcome-to-rathe WTR000
 ```
 
-**Check every match.** Final Fantasy #10 includes both Cloud and a game code card. MST001 includes Nuu and the Marvel treatment. Match the name, artwork and printing to your copy. Keep leading zeros and quote numbers with spaces, such as `"WTR001 // WTR003"`. Unnumbered products require [name search](https://api.pull-price.com/find).
+**Check every match.** Final Fantasy #10 includes both Cloud and a game code card. MST001 includes Nuu and the Marvel treatment. Match the name, artwork and printing to your copy. Keep leading zeros and quote numbers with spaces, such as `"WTR001 // WTR003"`. If the card has no collector number, search by part of its name. Use a product ID to check one result. Only the set is sent to PullPrice.
+
+```sh
+python3 public_prices.py pokemon-151 --name "151 Booster Pack"
+python3 public_prices.py pokemon-151 --product 517267
+python3 public_prices.py mtg-final-fantasy --name "Cloud, Midgar Mercenary"
+```
+
+Use [the web finder](https://api.pull-price.com/find) for cards outside these six sets.
 
 For an agent, ask “Run the MST001 example. Show all products with their card links, printing, date and market USD. Ask me which copy I own before calculating anything.”
 

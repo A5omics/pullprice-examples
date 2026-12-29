@@ -22,6 +22,17 @@ class PublicPrices(unittest.TestCase):
         double = "WTR001 // WTR003"
         self.assertEqual(check(ROW.replace("MST001", double), number=double)["matches"], 1)
 
+    def test_name_and_product_lookup_without_a_number(self):
+        def run(**kwargs):
+            return p.lookup(EDITION, read=lambda _: p.HEADER + "\n" + ROW.replace("MST001", ""),
+                            today=date(2026, 12, 29), **kwargs)
+        self.assertEqual(run(name="NUU"), run(product=551458))
+        self.assertEqual(run(name="alluring")["matches"], 1)
+        self.assertEqual(run(product=543928)["matches"], 0)
+        for case in [dict(), dict(name="ab"), dict(product=True), dict(name="Nuu", number="MST001")]:
+            with self.assertRaises(ValueError):
+                run(**case)
+
     def test_exclusions(self):
         for row, status in [(ROW.replace("market", "low_ask"), "not_market"),
                             (ROW.replace("Normal", ""), "unknown_finish"),
