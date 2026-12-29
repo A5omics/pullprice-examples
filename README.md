@@ -6,6 +6,10 @@ Look up current USD prices by TCGplayer product ID, chart price history, update 
 
 [Compare market price coverage across 54 games](quote-coverage.md) · [Download the December 28, 2026 CSV](quote-coverage-2026-12-28.csv). The seven-day market filter covered 96.38% of Pokémon product IDs, 94.85% of Magic and 83.57% of Flesh and Blood in that snapshot.
 
+## Try the trading card MCP client
+
+[Run the Node.js MCP example](mcp/) to compare price history plans without a key. With a free key, search for Charizard ex, Cloud or Nuu, confirm a printing and get its dated USD market quote. The example runs locally without an AI subscription.
+
 ## Get card price history with Python
 
 Save [pullprice.py](https://api.pull-price.com/examples/pullprice.py) and set `PULLPRICE_KEY` on your server. Use Python 3.10 or later. The [examples page](https://api.pull-price.com/examples#python) lets you preview Charizard ex and Cloud without a key.

@@ -1,0 +1,3 @@
+node_modules/
+pullprice-mcp.mjs
+.env*
