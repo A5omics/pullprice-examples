@@ -69,3 +69,15 @@ class PublicPrices(unittest.TestCase):
         with self.assertRaises(ValueError):
             p.download("../../dashboard")
         self.assertEqual(make.call_count, 3)
+
+    def test_prize_pack_keeps_charizard_v_printings_distinct(self):
+        edition = "pokemon-prize-pack-series"
+        prefix = "https://pull-price.com/cards/pokemon/prize-pack-series-cards-22880/"
+        rows = [p.HEADER,
+                "475982,1,019/189,Charizard V,Holofoil,1.25,market,2026-12-29," + prefix + "a",
+                "495194,1,017/172,Charizard V,Holofoil,2.50,low_ask,2026-12-29," + prefix + "b"]
+        def get(**kwargs):
+            return p.lookup(edition, read=lambda _: "\n".join(rows), today=date(2026, 12, 29), **kwargs)
+        self.assertEqual(get(name="Charizard V")["matches"], 2)
+        self.assertEqual(get(number="019/189")["products"][0]["tcgplayerProductId"], 475982)
+        self.assertIsNone(get(product=495194)["products"][0]["marketUsdCents"])

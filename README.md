@@ -4,7 +4,7 @@
 
 [Search long and split card names with MCP](mcp/#match-a-long-or-split-card-title) using an API key. Check a double-sided Magic token or a Star Wars Unlimited foil by full title and collector number before requesting a price.
 
-[Try six sets without a key](#look-up-a-card-price-without-an-api-key), [search for a card by name in Python](#find-a-card-by-name-and-get-its-price-in-python), [refresh up to 100 confirmed cards in one Python call](#refresh-trading-card-prices-in-one-python-request), chart price history, [compare inventory exports](#compare-two-inventory-exports-offline) or check a price target in Google Sheets. [Build a local SQLite price database](#import-card-prices-and-history-into-sqlite) for apps and agents.
+[Try seven sets without a key](#look-up-a-card-price-without-an-api-key), [search for a card by name in Python](#find-a-card-by-name-and-get-its-price-in-python), [refresh up to 100 confirmed cards in one Python call](#refresh-trading-card-prices-in-one-python-request), chart price history, [compare inventory exports](#compare-two-inventory-exports-offline) or check a price target in Google Sheets. [Build a local SQLite price database](#import-card-prices-and-history-into-sqlite) for apps and agents.
 
 **[Try two cards without signing up](https://api.pull-price.com/try?via=github)** · [Get a free key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Coverage and status](https://api.pull-price.com/v1/status)
 
@@ -18,11 +18,12 @@
 
 ## Look up a card price without an API key
 
-Run [public_prices.py](public_prices.py) with Python 3.10 or later. It needs no packages. Each command downloads one public set CSV and matches your search locally. Try one of these six sets.
+Run [public_prices.py](public_prices.py) with Python 3.10 or later. It needs no packages. Each command downloads one public set CSV and matches your search locally. Try one of these seven sets.
 
 ```sh
 python3 public_prices.py pokemon-151 199/165
 python3 public_prices.py pokemon-scarlet-violet 086/198
+python3 public_prices.py pokemon-prize-pack-series 019/189
 python3 public_prices.py mtg-final-fantasy 10
 python3 public_prices.py mtg-foundations 227
 python3 public_prices.py fab-part-the-mistveil MST001
@@ -37,7 +38,7 @@ python3 public_prices.py pokemon-151 --product 517267
 python3 public_prices.py mtg-final-fantasy --name "Cloud, Midgar Mercenary"
 ```
 
-Use [the web finder](https://api.pull-price.com/find) for cards outside these six sets.
+Use [the web finder](https://api.pull-price.com/find) for cards outside these seven sets.
 
 For an agent, ask “Run the MST001 example. Show all products with their card links, printing, date and market USD. Ask me which copy I own before calculating anything.”
 

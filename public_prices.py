@@ -8,6 +8,7 @@ import json
 import re
 
 SETS = {
+    "pokemon-prize-pack-series": "pokemon/prize-pack-series-cards-22880",
     "pokemon-151": "pokemon/mew-23237",
     "pokemon-scarlet-violet": "pokemon/svi-22873",
     "mtg-final-fantasy": "magic/fin-24219",

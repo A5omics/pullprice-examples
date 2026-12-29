@@ -15,7 +15,7 @@ node public-client.mjs mtg-final-fantasy name Cloud
 node public-client.mjs fab-part-the-mistveil number MST001
 ```
 
-The first two commands identify the same Charizard ex. The last can return both Nuu and Nuu (Marvel). Compare the card links and product IDs before choosing. The other set codes are `pokemon-scarlet-violet`, `mtg-foundations` and `fab-welcome-to-rathe`. A name needs at least three characters. Keep leading zeros on collector numbers.
+The first two commands identify the same Charizard ex. The last can return both Nuu and Nuu (Marvel). Compare the card links and product IDs before choosing. For Pokémon Prize Pack Series, run `node public-client.mjs pokemon-prize-pack-series product 475982` for Charizard V 019/189. Check the number before quoting a price. Charizard V 017/172 is a different printing. The other set codes are `pokemon-scarlet-violet`, `mtg-foundations` and `fab-welcome-to-rathe`. A name needs at least three characters. Keep leading zeros on collector numbers.
 
 ### Connect an agent over stdio
 
@@ -40,7 +40,7 @@ Tool arguments for this lookup are `{"edition":"fab-part-the-mistveil","by":"num
 
 Ask the connected agent to search for `Charizard` by name in `pokemon-151`, then look up product `517045` in that set. The public server can answer the second lookup from the validated search results. Confirm the printed number, finish and date before quoting the price.
 
-Version 1.1.0 of the public server keeps up to six successful, nonempty results in local memory for up to 60 seconds or until the UTC date changes. Repeat searches, pagination and exact product IDs already in a matching set can reuse those rows. A product missing from a prior search still gets a fresh lookup. Restarting the server clears all results. Each standalone `node public-client.mjs` command starts its own session.
+Version 1.2.0 of the public server keeps up to six successful, nonempty results in local memory for up to 60 seconds or until the UTC date changes. Repeat searches, pagination and exact product IDs already in a matching set can reuse those rows. A product missing from a prior search still gets a fresh lookup. Restarting the server clears all results. Each standalone `node public-client.mjs` command starts its own session.
 
 Divide `marketUsdCents` by 100 for USD. A null amount means the row lacked a qualifying market price with a known printing dated within seven days. Keep the price date (`asOf`) separate from the lookup date (`checkedUTC`). A feed failure returns an error, while a successful search can have zero matches.
 

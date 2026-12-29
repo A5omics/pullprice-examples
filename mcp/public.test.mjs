@@ -98,3 +98,13 @@ test('errors, old data and empty matches do not suppress a fresh attempt',async(
   for(let i=0;i<3;i++)await get(query)
   assert.equal(reads,4)
 })
+
+test('Prize Pack Series preserves the exact number and edition',async t=>{
+  const call=await connect(t,async args=>{
+    assert.equal(args.edition,'pokemon-prize-pack-series')
+    assert.equal(args.value,'019/189')
+    return {matches:1,products:[{tcgplayerProductId:475982}]}
+  })
+  const r=await call({edition:'pokemon-prize-pack-series',value:'019/189'})
+  assert.equal(r.structuredContent.products[0].tcgplayerProductId,475982)
+})
