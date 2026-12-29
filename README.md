@@ -139,6 +139,8 @@ Save [pullprice.py](pullprice.py) beside your script. Use Python 3.10 or later a
 
 ### Find a TCGplayer product ID by set and collector number
 
+For a list of cards, [convert a CSV of collector numbers to product IDs](#convert-set-and-collector-numbers-to-tcgplayer-product-ids).
+
 If you know the name, [search the free card finder](https://api.pull-price.com/find). Try `Cloud #10` or `Charizard ex #199/165`. If your inventory already has set codes, use the [search API](https://api.pull-price.com/docs#cards) directly.
 
 ```sh
@@ -272,6 +274,36 @@ const latest = await read([517045, 630870], 30)
 ```
 
 The tracker keeps up to 16 batches in memory. Repeating the same IDs, order and window sends the previous ETag. On a [304 response](https://api.pull-price.com/docs#conditional), the server sends no JSON body and you get a copy of the saved result. Plan checks and requests still count toward your quota. The example makes at most three attempts per request for short burst limits and temporary gateway failures. It stops on monthly quota exhaustion and never substitutes old data for an error.
+
+## Convert set and collector numbers to TCGplayer product IDs
+
+Starting with a binder list instead of product IDs? [collector_import.py](collector_import.py) turns a CSV of Pokémon, Magic, Flesh and Blood or other supported cards into an [inventory for repricing](#reprice-a-csv-with-python). It asks you to confirm each product, even when only one candidate matches.
+
+Keep [pullprice.py](pullprice.py), [watchlist.py](watchlist.py) and [the sample CSV](collector_numbers.csv) beside the script. With Python 3.10 or newer, run this offline check first.
+
+~~~sh
+python3 collector_import.py collector_numbers.csv --check
+~~~
+
+The sample has four rows and three distinct lookups. It includes two editions of Nuu with number `MST001`. For your own file, keep the header, use PullPrice game and set codes, and preserve numbers like `004/102` as text. Specify the finish for every row. Split large lists into files of at most 100 rows.
+
+[Get a free key](https://api.pull-price.com/signup?via=github) and set `PULLPRICE_KEY` in your local environment. Run the import in a terminal. Check the card name, artwork at the listed URL and finish before entering each numeric product ID. Press Enter without a selection to cancel.
+
+~~~sh
+python3 collector_import.py collector_numbers.csv -o reviewed.csv
+python3 watchlist.py reviewed.csv --inventory -o market.csv
+~~~
+
+| Sample card | Collector number | Finish | Product to verify |
+| --- | --- | --- | ---: |
+| Charizard ex | 199/165 | Holofoil | 517045 |
+| Cloud, Midgar Mercenary | 10 | Normal | 630870 |
+| Nuu, Alluring Desire | MST001 | Normal | 551458 |
+| Nuu, Alluring Desire (Marvel) | MST001 | Cold Foil | 543928 |
+
+The importer searches each distinct game, set and number once, then checks the selected card IDs and headline finishes in a single quotes request. The sample takes four requests to import and one to reprice before retries. Searches spanning more than 100 candidates require additional pages. Quantities and requested finishes stay local.
+
+An ambiguous product, unavailable finish or changed card identity stops the export. Check the variant in the [card finder](https://api.pull-price.com/find). A verified identity can still have a missing price. Read `status` in `market.csv` and leave missing prices blank. Keep `reviewed.csv` for future refreshes so you only need the second command with a fresh output filename.
 
 ## Reprice a CSV with Python
 
