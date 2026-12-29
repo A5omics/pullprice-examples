@@ -1,0 +1,5 @@
+tcgplayer_id,quantity,name,printing,price_usd,basis,as_of,line_usd,first_day,last_day,change_usd_per_card,reference_usd,reference_date,reference_basis,status
+629110,2,Nami,Foil,14.92,market,2026-12-28,29.84,2026-11-29,2026-12-28,-13.60,,,,quoted
+693420,1,Monkey.D.Luffy (Alternate Art),Foil,9.42,market,2026-12-28,9.42,2026-11-29,2026-12-28,-3.82,,,,quoted
+633104,1,Stitch - Experiment 626 (Enchanted),Holofoil,492.81,market,2026-12-28,492.81,2026-11-29,2026-12-27,9.16,,,,quoted
+619749,1,Mickey Mouse - Inspirational Warrior (Enchanted),Holofoil,465.97,market,2026-12-28,465.97,2026-11-30,2026-12-23,-1.66,,,,quoted

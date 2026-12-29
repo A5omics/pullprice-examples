@@ -31,7 +31,7 @@ def batch(*rows, missing=None):
 def history():
     item = dict(tcgplayerProductId=1, name="Example", printing="Normal",
                 market=dict(price=Decimal("1.21"), printing="Normal", basis="market", asOf="2026-06-08", currency="USD"),
-                history=[dict(date="2026-06-08", avg=Decimal("1.21")), dict(date="2026-06-07", avg=2)])
+                history=[dict(date="2026-06-08", avg=Decimal("1.21"), observed=True), dict(date="2026-06-07", avg=2, observed=True)])
     return dict(days=30, data=[item], missing=[], currency="USD", source="tcgcsv_tcgplayer", lane="raw")
 
 
@@ -139,6 +139,42 @@ class ImportTest(unittest.TestCase):
         rows, _ = self.run_report("tcgplayer_id,printing\n1,@finish", [batch(card(name="\t=SUM(B:B)"))])
         self.assertTrue(rows[0]["name"].startswith("'"))
         self.assertTrue(rows[0]["requested_printing"].startswith("'"))
+
+    def test_only_observed_averages_set_dates_and_change(self):
+        for flags, expected in [
+            ([False]*4, ("", "", "")),
+            ([False, True, False, False], ("2026-06-07", "2026-06-07", "")),
+            ([False, True, True, False], ("2026-06-06", "2026-06-07", "-1")),
+            ([True, True, True, True], ("2026-06-06", "2026-06-08", "-2")),
+        ]:
+            batch = history()
+            batch["data"][0]["history"] = [
+                dict(date=f"2026-06-0{8-i}", avg=i+1 if i < 3 else None, observed=v)
+                for i, v in enumerate(flags)]
+            rows, _ = self.run_report("tcgplayer_id\n1", [ME, batch], False)
+            self.assertEqual(tuple(rows[0][k] for k in ("first_day", "last_day", "change_usd_per_card")), expected)
+            self.assertEqual(len(rows[0]), 15)
+
+    def test_reject_unknown_observation_flags(self):
+        for value in (None, "false", 1):
+            batch = history()
+            batch["data"][0]["history"][0]["observed"] = value
+            with self.assertRaises(w.ImportFailure):
+                self.run_report("tcgplayer_id\n1", [ME, batch], False)
+
+    def test_history_preflight_is_offline_and_counts_distinct_products(self):
+        with tempfile.TemporaryDirectory() as directory:
+            src = Path(directory) / "input.csv"
+            src.write_text("tcgplayer_id,quantity,printing\n1,10,Foil\n1,8,Normal\n2,1,Normal\n")
+            output = StringIO()
+            with patch("sys.argv", ["watchlist.py", str(src), "--check", "--days", "90"]), contextlib.redirect_stdout(output):
+                w.main()
+            self.assertIn("Free · 30 days (plan cap) · 2 calls per run", output.getvalue())
+            self.assertIn("Hobby · 90 days · 2 calls per run", output.getvalue())
+            self.assertIn("?products=2&days=90&refreshes=30#result", output.getvalue())
+            self.assertNotIn("Foil", output.getvalue())
+        for line, n in zip(w.history_estimate(1000, 30), [501,101,41,21,21], strict=True):
+            self.assertIn(f"{n} calls per run · {30*n} for 30 runs", line)
 
     def test_history_compatibility(self):
         rows, _ = self.run_report("tcgplayer_id,Quantity\n1,3", [ME, history()], False)

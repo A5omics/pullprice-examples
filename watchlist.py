@@ -46,7 +46,7 @@ def get(path):
         try:
             conn.request("GET", "/v1/" + path, headers={
                 "Authorization": "Bearer " + key, "Accept": "application/json", "Accept-Encoding": "gzip",
-                "User-Agent": "PullPrice-Watchlist/1.2 (+https://api.pull-price.com/watchlist)"})
+                "User-Agent": "PullPrice-Watchlist/1.3 (+https://api.pull-price.com/watchlist)"})
             response = conn.getresponse()
             code = response.status
             if code == 200:
@@ -204,10 +204,13 @@ def history_values(card, row, now):
     if points and market["printing"] == card["printing"]:
         dates = [stamp(p["date"]) for p in points]
         require(dates[0] <= now and dates == sorted(set(dates), reverse=True))
-        row.update(first_day=dates[-1], last_day=dates[0])
-        first, last = points[-1]["avg"], points[0]["avg"]
-        if len(points) > 1 and first is not None and last is not None:
-            row["change_usd_per_card"] = amount(last) - amount(first)
+        require(all(type(p.get("observed")) is bool for p in points))
+        recorded = [(d, amount(p["avg"])) for d, p in zip(dates, points)
+                    if p["observed"] and p["avg"] is not None]
+        if recorded:
+            row.update(first_day=recorded[-1][0], last_day=recorded[0][0])
+        if len(recorded) >= 2:
+            row["change_usd_per_card"] = recorded[0][1] - recorded[-1][1]
 
 
 def make_row(pid, quantity, wanted, card, inventory, now):
@@ -259,12 +262,21 @@ def report(counts, inventory, days):
     return buffer.getvalue(), summary
 
 
+def history_estimate(products, days):
+    # One /me request per run, followed by batches of unique product IDs.
+    for tier, size, limit in [("Free", 2, 30), ("Hobby", 10, 90), ("Starter", 25, 90),
+                              ("Pro", 50, 90), ("Business", 50, 90)]:
+        calls = 1 + (products + size - 1) // size
+        cap = " (plan cap)" if days > limit else ""
+        yield f"{tier} · {min(days, limit)} days{cap} · {calls} calls per run · {30 * calls} for 30 runs"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", help="CSV with tcgplayer_id and optional quantity and printing")
     parser.add_argument("--check", action="store_true", help="check CSV locally without a key or network")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--days", type=int, choices=range(1, 91), metavar="1-90", default=90)
+    mode.add_argument("--days", type=int, choices=range(1, 91), metavar="1-90", help="history window, default 90 before plan limits")
     mode.add_argument("--inventory", action="store_true", help="market USD only, at most 7 UTC days old")
     parser.add_argument("-o", "--output", help="write a new CSV after all batches pass, never overwrite")
     args = parser.parse_args()
@@ -279,10 +291,17 @@ def main():
             copies = sum(q for q, _ in counts.values())
             print(f"{products} products · {copies} copies · {len(counts)} lines · "
                   f"{calls} inventory request(s) before retries. No requests sent.")
+            if args.days is not None:
+                print("History estimates include one plan check per run, before retries.")
+                for line in history_estimate(products, args.days):
+                    print(line)
+                if products <= 1_000_000:
+                    print("Compare plans for 30 runs (opens with counts only)")
+                    print(f"https://api.pull-price.com/pricing/estimate?products={products}&days={args.days}&refreshes=30#result")
             return
         if args.output and os.path.lexists(args.output):
             raise ImportFailure("Output already exists. Choose a new filename.")
-        content, summary = report(counts, args.inventory, args.days)
+        content, summary = report(counts, args.inventory, args.days or 90)
         if args.output:
             with open(args.output, "x", encoding="utf-8", newline="") as dest:
                 dest.write(content)

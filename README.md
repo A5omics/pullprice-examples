@@ -399,13 +399,27 @@ The [December 28 sample](https://api.pull-price.com/examples/inventory-2026-12-2
 - Only USD market quotes up to seven UTC days old contribute to `line_usd` and the subtotal. Old or unknown prices, asks, archive, regional and retail observations stay out. Blank prices are unavailable. An unavailable subtotal means zero copies qualified.
 - Expect one [quotes request](https://api.pull-price.com/docs#quotes) per 100 unique products, plus a plan check above 100. A 1,000-product run takes 11 calls before retries. Only IDs are sent. Quantities and requested finishes stay local.
 
-For price changes, use [watchlist.csv](watchlist.csv) with the same script.
+### How many API calls does a CSV price history refresh use?
+
+Use [watchlist.csv](watchlist.csv) or your own file. The offline check counts distinct product IDs, including repeated products just once. No key or upload is required.
+
+```sh
+python3 watchlist.py watchlist.csv --check --days 90
+```
+
+The four sample products need three requests per run on Free, capped at 30 days. Hobby can request 90 days in two calls including the plan check. At 30 runs that is 90 calls on Free or 60 on Hobby before retries. [Compare the sample plans](https://api.pull-price.com/pricing/estimate?products=4&days=90&refreshes=30#result). Opening the generated link shares only your product count, requested days and refresh count. Actual price history varies by printing.
+
+With a [free key](https://api.pull-price.com/signup?via=github) set in your environment, export a 30-day history report.
 
 ```sh
 python3 watchlist.py watchlist.csv --days 30 -o prices.csv
 ```
 
-The default history report keeps the 15 columns in the [dated example](https://api.pull-price.com/examples/prices-2026-12-26.csv). Inspect `basis`, `as_of` and `status` before using history values. They can include older prices, listing asks or unspecified quotes. Use `--inventory` for a market subtotal. See [batch history](https://api.pull-price.com/docs#batch-history) for plan limits.
+The script uses the first and last recorded nonblank daily averages for `first_day` and `last_day`. Carried values are excluded. Fewer than two recorded averages leave `change_usd_per_card` blank. An unchanged pair of recorded prices gives zero.
+
+[Download the four-card result from December 29, 2026](snapshots/history-2026-12-29.csv). Mickey Mouse had a December 28 market quote, but its last recorded daily average was December 23. Ten recorded averages supported a $1.66 decrease from November 30 to December 23. A newer quote can coexist with an older last recorded change.
+
+The history report keeps the 15 columns in the [older example](https://api.pull-price.com/examples/prices-2026-12-26.csv), which used window endpoints including carried prices. Inspect `basis`, `as_of` and `status` before using history values. They can include older prices, listing asks or unspecified quotes. Use `--inventory` for a market subtotal. See [batch history](https://api.pull-price.com/docs#batch-history) for plan limits.
 
 Run `python3 -m unittest test_watchlist` for offline checks.
 
