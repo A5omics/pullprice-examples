@@ -55,6 +55,20 @@ node public-client.mjs fab-part-the-mistveil number MST001
 
 The two Pokémon 151 commands identify the same Charizard ex. The MST001 search can return both Nuu and Nuu (Marvel). Compare the card links and product IDs before choosing. For Pokémon Prize Pack Series, run `node public-client.mjs pokemon-prize-pack-series product 475982` for Charizard V 019/189. Check the number before quoting a price. Charizard V 017/172 is a different printing. The other set codes are `pokemon-scarlet-violet`, `mtg-foundations` and `fab-welcome-to-rathe`. A name needs at least three characters. Keep leading zeros on collector numbers.
 
+### Compare multiple printings in one download
+
+With the same setup, run these commands from `mcp/`. Each command downloads one live checklist, even for ten products.
+
+```sh
+node public-client.mjs pokemon-151 batch 517045 502558 517017
+node public-client.mjs mtg-final-fantasy batch 630870 630878 630880 630884
+node public-client.mjs fab-part-the-mistveil batch 543928 551458
+```
+
+For an agent, call `lookupPublicCards` with `{"edition":"fab-part-the-mistveil","values":["543928","551458"]}`. Both Nuu printings share MST001. Compare the returned names, product IDs, finishes and dates separately. Use 1 to 10 distinct IDs or direct TCGplayer links in the same set. Each batch reads a fresh checklist. Only single-card searches use the session cache.
+
+Matched rows retain request order. Join by `tcgplayerProductId` because IDs absent from this set appear only in `missingProductIds`. A matched row with `marketUsdCents: null` has no qualifying price. Never count it as zero. If the checklist fails validation, discard the entire batch. For mixed sets or larger lists, [price a collection](../inventory.md) with the authenticated API.
+
 ### Connect an agent over stdio
 
 Use your client's local MCP server settings. Replace the example path with the absolute path to your checkout. Make sure the client can find both node and python3 on PATH. This server needs neither setup.mjs nor a credential.
@@ -78,7 +92,7 @@ Tool arguments for this lookup are `{"edition":"fab-part-the-mistveil","by":"num
 
 Ask the connected agent to search for `Charizard` by name in `pokemon-151`, then look up product `517045` in that set. The public server can answer the second lookup from the validated search results. Confirm the printed number, finish and date before quoting the price.
 
-Version 1.2.0 of the public server keeps up to six successful, nonempty results in local memory for up to 60 seconds or until the UTC date changes. Repeat searches, pagination and exact product IDs already in a matching set can reuse those rows. A product missing from a prior search still gets a fresh lookup. Restarting the server clears all results. Each standalone `node public-client.mjs` command starts its own session.
+For single-card searches the public server keeps up to six successful, nonempty results in local memory for up to 60 seconds or until the UTC date changes. Repeat searches, pagination and exact product IDs already in a matching set can reuse those rows. A product missing from a prior search still gets a fresh lookup. Restarting the server clears all results. Each standalone `node public-client.mjs` command starts its own session.
 
 Divide `marketUsdCents` by 100 for USD. A null amount means the row lacked a qualifying market price with a known printing dated within seven days. Keep the price date (`asOf`) separate from the lookup date (`checkedUTC`). A feed failure returns an error, while a successful search can have zero matches.
 

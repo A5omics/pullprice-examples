@@ -12,7 +12,7 @@ async function connect(t,read) {
   await Promise.all([server.connect(a),client.connect(b)])
   t.after(async()=>{await client.close();await server.close()})
   const {tools} = await client.listTools()
-  assert.deepEqual(tools.map(tool=>tool.name),['lookupPublicCard','discoverPublicCard'])
+  assert.deepEqual(tools.map(tool=>tool.name),['lookupPublicCard','discoverPublicCard','lookupPublicCards'])
   assert.equal(tools[0].annotations.readOnlyHint,true)
   return params=>client.callTool({name:'lookupPublicCard',arguments:{...query,...params}})
 }
@@ -223,4 +223,29 @@ test('invalid product links and overlong names trigger no reads',async t=>{
   assert.equal((await call({by:'name',value:'a'.repeat(161)})).isError,true)
   assert.equal((await call({by:'name',value:'https://www.tcgplayer.com/product/517045'})).isError,true)
   assert.equal(reads,0)
+})
+
+test('public batch validates every input before reading and passes only unique numeric IDs',async t=>{
+  const reads=[]
+  const server=publicServer(undefined,async (edition,ids)=>{
+    reads.push({edition,ids})
+    if(ids.includes('1'))throw Error('private')
+    return {matches:1,products:[{tcgplayerProductId:517045}],missingProductIds:[630870]}
+  })
+  const client=new Client({name:'batch',version:'1'})
+  const [a,b]=InMemoryTransport.createLinkedPair()
+  await Promise.all([server.connect(a),client.connect(b)])
+  t.after(async()=>{await client.close();await server.close()})
+  const call=(values,edition='pokemon-151')=>client.callTool({name:'lookupPublicCards',arguments:{edition,values}})
+  for(const values of [[],['00'],['517045','id:517045'],['517045','https://example.org/product/123'],
+    Array.from({length:11},(_,i)=>String(i+1))])assert.equal((await call(values)).isError,true)
+  assert.equal((await call(['517045'],'other')).isError,true)
+  assert.deepEqual(reads,[])
+  const ok=await call(['https://www.tcgplayer.com/product/517045?ref=private','id:630870'])
+  assert.deepEqual(reads,[{edition:'pokemon-151',ids:['517045','630870']}])
+  assert.deepEqual(ok.structuredContent.missingProductIds,[630870])
+  assert.deepEqual(JSON.parse(ok.content[0].text),ok.structuredContent)
+  const fail=await call(['1'])
+  assert.equal(fail.isError,true)
+  assert.ok(!JSON.stringify(fail).includes('private'))
 })
