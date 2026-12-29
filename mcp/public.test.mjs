@@ -148,6 +148,9 @@ test('unknown edition can be resolved offline, then either exact product checked
   await Promise.all([server.connect(a),client.connect(b)])
   t.after(async()=>{await client.close();await server.close()})
   const search=args=>client.callTool({name:'discoverPublicCard',arguments:args})
+  const link=await search({by:'product',value:'https://www.tcgplayer.com/product/517045?ref=private'})
+  assert.deepEqual(link.structuredContent,discover({by:'product',value:'517045'}))
+  assert.ok(!JSON.stringify(link).includes('private'))
   const result=await search({by:'number',value:'086/198'})
   assert.deepEqual(JSON.parse(result.content[0].text),result.structuredContent)
   const {candidates}=result.structuredContent
@@ -189,4 +192,35 @@ test('live name plus number rejects malformed terms before fetching a set',async
   const result=await call({by:'name',value:'Charizard ex #199/165'})
   assert.equal(result.structuredContent.matches,0)
   assert.deepEqual(calls,['Charizard ex #199/165'])
+})
+
+test('product links resolve locally and reuse the numeric lookup without forwarding the URL',async t=>{
+  const reads=[]
+  const call=await connect(t,async args=>{
+    reads.push(args)
+    return {checkedUTC:new Date().toISOString().slice(0,10),matches:1,products:[{tcgplayerProductId:517045}]}
+  })
+  const by='product'
+  const expected=discover({by,value:'517045'})
+  for (const value of ['https://www.tcgplayer.com/product/517045/charizard?tracking='+'x'.repeat(200),
+    'tcgplayer.com/product/517045#details','http://TCGplayer.com/product/517045?ref=abc','id:517045','517045']) {
+    assert.deepEqual(discover({by,value}),expected)
+    const result=await call({by,value})
+    assert.equal(result.structuredContent.products[0].tcgplayerProductId,517045)
+  }
+  assert.deepEqual(reads,[{edition:'pokemon-151',by,value:'517045'}])
+})
+
+test('invalid product links and overlong names trigger no reads',async t=>{
+  let reads=0
+  const call=await connect(t,()=>{reads++})
+  for (const value of ['https://tcgplayer.com.example.org/product/517045','https://tcgplayer.com@other.org/product/517045',
+    'tcgplayer.com/product/517045/../../product/630870','tcgplayer.com/product/517045x','tcgplayer.com/product/01',
+    'tcgplayer.com/product/517045?ref='+'x'.repeat(512),'id:0','517045?x','tcgplayer.com/product/51\n7045']) {
+    assert.throws(()=>discover({by:'product',value}))
+    assert.equal((await call({by:'product',value})).isError,true)
+  }
+  assert.equal((await call({by:'name',value:'a'.repeat(161)})).isError,true)
+  assert.equal((await call({by:'name',value:'https://www.tcgplayer.com/product/517045'})).isError,true)
+  assert.equal(reads,0)
 })

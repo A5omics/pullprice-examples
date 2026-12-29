@@ -14,6 +14,7 @@ node mcp/discover.mjs name "Cloud #10"
 node mcp/discover.mjs name "Nuu #MST001"
 node mcp/discover.mjs name "Gardevoir ex #086/198"
 node mcp/discover.mjs product 518689
+node mcp/discover.mjs product "https://www.tcgplayer.com/product/517045"
 ```
 
 If you have both clues, use part of the name followed by `#` and the exact printed number. An agent can pass `{"by":"name","value":"Cloud #10"}` to `discoverPublicCard`. The number alone matches four products. Adding Cloud narrows it to [Cloud, Midgar Mercenary](https://api.pull-price.com/prices/mtg-final-fantasy#product-630870).
@@ -29,6 +30,12 @@ The Dec 29, 2026 directory lists 3,387 products across seven sets. It contains n
 
 With [the public server connected](#connect-an-agent-over-stdio), ask your agent to call `discoverPublicCard` with `{"by":"number","value":"086/198"}`. Follow `nextPage` using the same query and the returned page number as `page`. Ask the collector to confirm the printing. Pass the chosen candidate’s `lookup` unchanged to `lookupPublicCard`. Verify the ID, name, number and finish against the live result. If the identity changed or the price is unavailable, leave it blank.
 
+## Look up a TCGplayer product link with MCP
+
+Ask the agent to call `discoverPublicCard` with `{"by":"product","value":"https://www.tcgplayer.com/product/517045"}`. The local directory identifies Charizard ex, 199/165 from Pokémon 151. Confirm that printing, then pass its `lookup` object to `lookupPublicCard`. Check the returned product ID, finish, price basis and date. A missing quote means the price is unavailable.
+
+Both tools accept a decimal ID, `id:517045` or a direct TCGplayer product link up to 512 characters. The tools extract the ID locally and never open the pasted URL. Use clean links because your chat client or shell may retain inputs. If the product is outside the seven sets, paste the link into the [full catalog finder](https://api.pull-price.com/find) and choose **Use in API** on the matching result.
+
 ## Look up real card prices without a key
 
 Know the set? Call `lookupPublicCard` directly with `{"edition":"mtg-final-fantasy","by":"name","value":"Cloud #10"}`. The server checks both clues against one live set download. A query for `Nuu #MST001` in `fab-part-the-mistveil` returns two products. Ask which printing the user has before quoting a price.
@@ -41,12 +48,12 @@ npm ci --ignore-scripts
 node public-client.mjs pokemon-151 number 199/165
 node public-client.mjs mtg-final-fantasy name "Cloud #10"
 node public-client.mjs fab-part-the-mistveil name "Nuu #MST001"
-node public-client.mjs pokemon-151 product 517045
+node public-client.mjs pokemon-151 product "https://www.tcgplayer.com/product/517045"
 node public-client.mjs mtg-final-fantasy name Cloud
 node public-client.mjs fab-part-the-mistveil number MST001
 ```
 
-The first two commands identify the same Charizard ex. The last can return both Nuu and Nuu (Marvel). Compare the card links and product IDs before choosing. For Pokémon Prize Pack Series, run `node public-client.mjs pokemon-prize-pack-series product 475982` for Charizard V 019/189. Check the number before quoting a price. Charizard V 017/172 is a different printing. The other set codes are `pokemon-scarlet-violet`, `mtg-foundations` and `fab-welcome-to-rathe`. A name needs at least three characters. Keep leading zeros on collector numbers.
+The two Pokémon 151 commands identify the same Charizard ex. The MST001 search can return both Nuu and Nuu (Marvel). Compare the card links and product IDs before choosing. For Pokémon Prize Pack Series, run `node public-client.mjs pokemon-prize-pack-series product 475982` for Charizard V 019/189. Check the number before quoting a price. Charizard V 017/172 is a different printing. The other set codes are `pokemon-scarlet-violet`, `mtg-foundations` and `fab-welcome-to-rathe`. A name needs at least three characters. Keep leading zeros on collector numbers.
 
 ### Connect an agent over stdio
 
