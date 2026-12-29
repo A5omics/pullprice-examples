@@ -6,6 +6,8 @@
 
 [Compare market price coverage across 54 games](quote-coverage.md) · [Download the December 28, 2026 CSV](quote-coverage-2026-12-28.csv). The seven-day market filter covered 96.38% of Pokémon product IDs, 94.85% of Magic and 83.57% of Flesh and Blood in that snapshot.
 
+[Compare two printings with Node.js](compare-printings.md) using tested pairs for Charizard ex, Gardevoir ex, Cloud, Llanowar Elves, Nuu and Welcome to Rathe. See how many days have an observed price before you chart a trend.
+
 ## Use PullPrice with a coding agent
 
 [Read the PullPrice skill](skills/pullprice/SKILL.md) for Pokémon, Magic and Flesh and Blood price lookups. It pairs the exact printing with its TCGplayer product ID and keeps missing prices out of totals. For a project that uses Codex, copy the [pullprice folder](skills/pullprice) into the project's `.agents/skills/` directory. The [bundled Node.js command](skills/pullprice/scripts/pullprice.mjs) runs on Node.js 22.12+ without npm packages or an MCP server.
