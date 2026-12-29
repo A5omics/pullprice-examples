@@ -1,6 +1,6 @@
 # PullPrice card price API examples for Python, Node.js and Google Sheets
 
-Look up current USD prices by TCGplayer product ID, chart price history, update an inventory CSV or check a price target in Google Sheets. [Build a local SQLite price database](#import-card-prices-and-history-into-sqlite) for apps and agents.
+[Search for a card by name in Python](#find-a-card-by-name-and-get-its-price-in-python), look up current USD prices by TCGplayer product ID, chart price history, update an inventory CSV or check a price target in Google Sheets. [Build a local SQLite price database](#import-card-prices-and-history-into-sqlite) for apps and agents.
 
 **[Try two cards without signing up](https://api.pull-price.com/try?via=github)** · [Get a free key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Coverage and status](https://api.pull-price.com/v1/status)
 
@@ -9,6 +9,45 @@ Look up current USD prices by TCGplayer product ID, chart price history, update 
 ## Try the trading card MCP client
 
 [Estimate your own batch history costs](mcp/#estimate-a-custom-workload) without a key. With a free key, [search by card name, game, set and collector number](mcp/#search-your-own-catalog), confirm a printing and get its dated USD market quote or up to 30 days of price history. The Node.js MCP example runs locally without an AI subscription.
+
+## Find a card by name and get its price in Python
+
+Start with a name and game. From this repository's root, use Python 3.10 or later with [find_card.py](find_card.py) and [pullprice.py](pullprice.py) in the same directory. No packages are required. [Get a free key](https://api.pull-price.com/signup?via=github) and set `PULLPRICE_KEY` in your environment. Keep it out of commands, prompts and source control.
+
+~~~sh
+python3 find_card.py Charizard --game pokemon
+python3 find_card.py Charizard --game pokemon --page 2
+python3 find_card.py "Charizard ex" --game pokemon --set mew-23237 --number 199/165
+python3 find_card.py Cloud --game magic --set fin-24219 --number 10
+python3 find_card.py Nuu --game flesh-blood-tcg --set mst-23476 --number MST001
+~~~
+
+Each search makes one request before retries and returns up to five candidates. Follow `nextPage` or narrow the search with a set and collector number. After page 20 narrow the filters. Check the name, set, number, rarity and card link. For example, Nuu and its Marvel variant both have number MST001. Select the PullPrice `id` of a record with a numeric `tcgplayerProductId`.
+
+If the Charizard ex search above shows the following ID for the printing you want, repeat the same filters and page with that ID. The first command requests a current market quote. The second returns dated observations for a chart.
+
+~~~sh
+python3 find_card.py "Charizard ex" --game pokemon --set mew-23237 --number 199/165 --id b1b6bda2-caae-44bb-82c8-36b77d75905f
+python3 find_card.py "Charizard ex" --game pokemon --set mew-23237 --number 199/165 --id b1b6bda2-caae-44bb-82c8-36b77d75905f --days 30
+~~~
+
+Each confirmed lookup rechecks the search page and makes one additional request if the selection is available. Only `quoted` results carry a current USD market price from the last seven days. Verify `printing` and `asOf`. If a shared product resolves to another card, `printing_mismatch` withholds the price or points.
+
+History returns observed daily averages, oldest first. These can include asks. Leave gaps blank. With `--days 90`, compare `requestedDays` with `days`. Free returns up to 30 days and [Hobby](https://api.pull-price.com/signup?plan=hobby&via=github) or higher supports up to 90. A 30-day window can contain fewer than 30 points. Running these examples never changes your subscription.
+
+~~~python
+from find_card import search, lookup
+
+results = search("Nuu", "flesh-blood-tcg", number="MST001")
+for card in results["data"]:
+    print(card["id"], card["name"], card["rarity"], card["url"])
+
+# After checking a card, pass its ID and the same search filters.
+def quote_nuu(confirmed_id):
+    return lookup("Nuu", "flesh-blood-tcg", number="MST001", card_id=confirmed_id)
+~~~
+
+Run `python3 -m unittest test_find_card` for offline checks.
 
 ## Get card price history with Python
 
