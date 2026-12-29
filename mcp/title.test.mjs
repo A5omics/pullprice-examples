@@ -52,12 +52,12 @@ test('extended numbers only admit literal matches across otherwise identical tit
    const selection=[...args.slice(0,-1),number]
    const search=async(name,q)=>{
      assert.equal(name,'searchCards')
-     assert.ok(!Object.hasOwn(q,'collector_number'))
+     assert.equal(q.collector_number,number)
      assert.equal(q.set,'cmm-23020')
      return {...page,data:[{...card,collectorNumber:number},{...card,id:'wrong',collectorNumber:number+'A'}]}
    }
    const r=await byTitle(search,selection)
-   assert.equal(r.numberFilter,'local')
+   assert.equal(r.numberFilter,'server')
    assert.deepEqual(r.data.map(c=>c.id),['good'])
    await assert.rejects(byTitle(search,[...selection,'--id','wrong']),/Choose a listed/)
  }
@@ -69,4 +69,16 @@ test('invalid numbers cannot widen a title search', async()=>{
    await assert.rejects(byTitle(async()=>{count++},[...args.slice(0,-1),value]))
    assert.equal(count,0)
  }
+})
+
+test('legacy download filters extended numbers locally and preserves page boundaries',async()=>{
+ const number='ABC[EN]'
+ const r=await byTitle(async(name,q)=>{
+   assert.equal(name,'searchCards')
+   assert.ok(!Object.hasOwn(q,'collector_number'))
+   return {...page,data:[{...card,collectorNumber:number},card]}
+ },[...args.slice(0,-1),number],true)
+ assert.equal(r.numberFilter,'local')
+ assert.deepEqual(r.data.map(c=>c.collectorNumber),[number])
+ assert.equal(r.nextPage,2)
 })

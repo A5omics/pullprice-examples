@@ -14,18 +14,17 @@ export function titleQuery(title) {
   return q
 }
 
-// The hosted search tool accepts a narrower alphabet than the catalog.
-// Keep extended numbers local, including every suffix and leading zero.
-export function numberMode(number) {
+// Older downloads need a local fallback. Always recheck the literal number.
+export function numberMode(number, legacy=false) {
   if (number===undefined) return 'none'
   if (typeof number!=='string' || number!==number.trim() ||
-      !/^[A-Za-z0-9 ./+*()\[\]|_:-]{1,50}$/.test(number) ||
+      !/^[A-Za-z0-9 ./+*()\[\]|_:?&'!$#-]{1,50}$/.test(number) ||
       !/[A-Za-z0-9]/.test(number) || /pp_(live|test)_|bearer |:\/\/|www\.|\S\/\/\S/i.test(number))
     throw new Error('Invalid collector number')
-  return /^[A-Za-z0-9][A-Za-z0-9 ./-]{0,49}$/.test(number) ? 'server' : 'local'
+  return legacy && !/^[A-Za-z0-9][A-Za-z0-9 ./-]{0,49}$/.test(number) ? 'local' : 'server'
 }
 
-export async function byTitle(call,args) {
+export async function byTitle(call,args,legacy=false) {
   const options=Object.fromEntries(['game','set','number','page','id','days','view'].map(k=>[k,{type:'string'}]))
   const {positionals,values:v,tokens}=parseArgs({args,options,allowPositionals:true,tokens:true})
   const [title]=positionals
@@ -33,7 +32,7 @@ export async function byTitle(call,args) {
   if (positionals.length!==1 || tokens.filter(t=>t.kind==='option').length!==Object.keys(v).length ||
       !v.game || !code.test(v.game) || (v.set!==undefined && !code.test(v.set)))
     throw new Error('Invalid title filters')
-  const mode=numberMode(v.number)
+  const mode=numberMode(v.number,legacy)
   const query=titleQuery(title)
   const search=['search',query,...Object.entries(v)
     .filter(([key])=>key!=='number'||mode==='server').map(([k,value])=>'--'+k+'='+value)]

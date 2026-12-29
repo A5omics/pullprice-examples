@@ -20,7 +20,10 @@ function custom(args) {
     throw new Error('Invalid selection')
   const query = {q:positionals[0].trim(), game:v.game}
   if (v.set) query.set = v.set
-  if (v.number) query.collector_number = v.number
+  if (v.number) {
+    if (/pp_(live|test)_|bearer |:\/\/|www\.|\S\/\/\S/i.test(v.number)) throw new Error('Invalid collector number')
+    query.collector_number = v.number
+  }
   if (v.page) query.page = integer(v.page,20)
   return {query, confirmation:v.id, days:v.days, view:v.view ?? 'summary'}
 }

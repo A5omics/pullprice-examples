@@ -84,3 +84,29 @@ test('missing key keeps only a validated single product and makes no request',as
   await assert.rejects(execute(['watch','invalid']),/Invalid selection/)
   assert.equal(fetch.mock.callCount(),0)
 })
+
+test('split-title skill sends a literal number then checks the complete title before a quote',async t=>{
+ const title='Alice of Light // Alice of Shadow'
+ const args=['title',title,'--game','force-of-will','--set','bfa-1781','--number','BFA-076/*']
+ const fetch=mock(t,url=>{
+   assert.equal(url.pathname,'/v1/search')
+   assert.equal(url.searchParams.get('collector_number'),'BFA-076/*')
+   assert.equal(url.searchParams.get('q'),'Alice of Light Alice of Shadow')
+   const c={id,name:title,game:'force-of-will',gameName:'Force of Will',set:{code:'bfa-1781',name:'Battle'},collectorNumber:'BFA-076/*',rarity:null,tcgplayerProductId:null,url:null}
+   return Response.json({page:1,limit:5,total:2,data:[c,{...c,id:'00000000-0000-4000-8000-000000000001',name:title+' (Full Art)'}]})
+ })
+ const result=await execute(args)
+ assert.equal(result.numberFilter,'server')
+ assert.equal(result.candidateTotal,2)
+ assert.deepEqual(result.data.map(c=>c.id),[id])
+ await assert.rejects(execute([...args,'--id','00000000-0000-4000-8000-000000000001']),/Choose a listed/)
+ assert.equal(fetch.mock.callCount(),2)
+})
+
+test('private text in collector filters never reaches the network',async t=>{
+ const fetch=mock(t,()=>assert.fail())
+ for(const cmd of ['title','search'])for(const n of ['pp_live_abc','Bearer Secret','https://example.org','A\tB']){
+   await assert.rejects(execute([cmd,'Alice','--game','magic','--number',n]))
+ }
+ assert.equal(fetch.mock.callCount(),0)
+})

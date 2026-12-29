@@ -37,7 +37,7 @@ try {
     }
     return result.structuredContent
   }
-  const output = args[0] === 'title' ? await byTitle(invoke,args.slice(1)) : await run(invoke,args)
+  const output = args[0] === 'title' ? await byTitle(invoke,args.slice(1),client.getServerVersion()?.version==='1.2.0') : await run(invoke,args)
   console.log(JSON.stringify(output, null, 2))
 } catch (error) {
   if (error.message === 'Choose a listed card with a product ID') console.error(error.message)

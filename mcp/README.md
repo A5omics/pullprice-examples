@@ -56,7 +56,7 @@ npm ci --ignore-scripts
 node setup.mjs
 ```
 
-The setup script downloads the [PullPrice server](https://api.pull-price.com/agents/pullprice-mcp.mjs), checks its SHA-256 against version 1.2.0 and refuses to overwrite an existing copy. Review the downloaded source. If the version has changed, check for an updated example.
+The setup script downloads the [PullPrice server](https://api.pull-price.com/agents/pullprice-mcp.mjs?version=1.3.0), checks its SHA-256 against version 1.3.0 and refuses to overwrite an existing copy. Review the downloaded source. To upgrade, use a fresh checkout and repeat setup there. Keep the original folder until you verify the new one.
 
 ```sh
 node client.mjs
@@ -175,7 +175,7 @@ node client.mjs title "Amagase Muyu, Code 2434" --game wixoss --set wxdi-cp01-23
 node client.mjs title "Goro*" --game universus --set mkx-2272 --number 37
 ```
 
-The client sends up to six words and your filters to `searchCards`. It checks the full title and supplied filters locally on one page of five candidates. `candidateTotal` counts all candidates before that check. An empty page can have additional matches. Follow `nextPage` with `--page 2` and narrow by set or number if you reach page 20. For numbers with brackets, plus signs, pipes, parentheses, underscores, colons or asterisks, the command checks the entire number locally after retrieving the page. Check `numberFilter` for `local`, `server` or `none`. Include the set to narrow the results. Unsupported characters cause an error before search. For partial names, use `search` below.
+The client sends up to six words and your filters to `searchCards`. It checks the full title and supplied filters locally on one page of five candidates. `candidateTotal` counts all candidates before that check. An empty page can have additional matches. Follow `nextPage` with `--page 2` and narrow by set or number if you reach page 20. For numbers with brackets, plus signs, pipes, parentheses, underscores, colons or asterisks, v1.3.0 filters by the literal number before pagination. The client checks the entire number again on the returned page. With the older v1.2.0 server these symbols are filtered locally only. Check `numberFilter` for `local`, `server` or `none`. Include the set to narrow the results. Unsupported characters cause an error before search. For partial names, use `search` below.
 
 Confirm the printing, number and product ID. Repeat the same command and page with `--id CARD_UUID` to request a market quote, or add `--days 30` for history. The client checks the title again before requesting either. A listing alone can yield `not_market` with a blank price. Never include private text or credentials in card arguments.
 

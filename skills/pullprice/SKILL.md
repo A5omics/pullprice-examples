@@ -39,6 +39,14 @@ Match recommended to plans by id. Report monthlyCalls and priceCents divided by 
 
 ## Identify a printing
 
+For an exact title with punctuation or split faces, use the bundled title command. Keep the number in quotes. Use the full printed title including any variant suffix.
+
+```sh
+node scripts/pullprice.mjs title "Alice of Light // Alice of Shadow" --game force-of-will --set bfa-1781 --number "BFA-076/*"
+```
+
+The number filters candidates before pagination. The command checks the full title on the returned page. If no match appears, check nextPage. Confirm the UUID and product ID before requesting a quote. Both the standard and Full Art versions share this number.
+
 For authenticated reads use a locally configured bearer credential (PULLPRICE_KEY) only on that HTTPS origin. Disable redirects. Never echo the key or put it in chat, arguments, URLs or files. If unavailable, show the setup link from the command or the [free key form](https://api.pull-price.com/signup?via=agents) and stop before authenticated calls. The single-product link keeps the numeric product ID for preview and signup. Confirm the printing again after setup.
 
 1. For a name, call searchCards at /v1/search with q (at least three characters), limit=5 and fields=game,gameName,set,name,collectorNumber,rarity,url,tcgplayerProductId. URL-encode parameters. Send only card details. Narrow with game, set and collector_number when known.
