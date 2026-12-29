@@ -45,4 +45,17 @@ node client.mjs charizard b1b6bda2-caae-44bb-82c8-36b77d75905f
 
 This repeats the search and calls `getCurrentQuotes` once for the selected product. Check the returned printing and `asOf` date. Only market quotes up to seven days old qualify. Missing, excluded and mismatched cards return a null price. If the API selects another card sharing the product ID, the example reports `printing_mismatch`.
 
-Edit the card filters in [workflow.mjs](workflow.mjs) to try your own catalog. Run `node --test workflow.test.mjs` for offline tests. For agent configuration and historical averages see the [MCP guide](https://api.pull-price.com/agents#mcp) and [OpenAPI schema](https://api.pull-price.com/agents/openapi.json).
+## Get 30 or 90 days of price history
+
+After confirming the card ID, add a window in days. The first command returns a compact summary for an agent. The second returns dated points for a chart.
+
+```sh
+node client.mjs charizard b1b6bda2-caae-44bb-82c8-36b77d75905f 30
+node client.mjs charizard b1b6bda2-caae-44bb-82c8-36b77d75905f 90 observations
+```
+
+Each command uses one search and one history request. Free returns up to 30 days. [Hobby](https://api.pull-price.com/signup?plan=hobby&via=github) and higher plans support up to 90. A 90-day request on Free reports `requestedDays: 90`, `days: 30` and `windowLimited: true`. It never upgrades the account.
+
+The summary includes the first, last, lowest and highest observed daily USD averages with dates. These averages can include listings. Use the quote command above for a current market price. The date range includes carried days, so check `history.summary.observedCount` or `history.observations` for actual observations. Preserve gaps when charting. A missing product or printing mismatch returns null history.
+
+Edit the card filters in [workflow.mjs](workflow.mjs) to try your own catalog. Run `node --test workflow.test.mjs` for offline tests. For agent configuration see the [MCP guide](https://api.pull-price.com/agents#mcp) and [OpenAPI schema](https://api.pull-price.com/agents/openapi.json).

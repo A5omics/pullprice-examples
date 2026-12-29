@@ -8,7 +8,7 @@ Look up current USD prices by TCGplayer product ID, chart price history, update 
 
 ## Try the trading card MCP client
 
-[Run the Node.js MCP example](mcp/) to compare price history plans without a key. With a free key, search for Charizard ex, Cloud or Nuu, confirm a printing and get its dated USD market quote. The example runs locally without an AI subscription.
+[Run the Node.js MCP example](mcp/) to compare price history plans without a key. With a free key, search for Charizard ex, Cloud or Nuu, confirm a printing and get its dated USD market quote or up to 30 days of price history. The example runs locally without an AI subscription.
 
 ## Get card price history with Python
 

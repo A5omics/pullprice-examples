@@ -5,7 +5,7 @@ const cards = new Map([
 ])
 
 export async function run(call, args) {
-  const [name, confirmation] = args
+  const [name, confirmation, days, view = 'summary'] = args
   if (!args.length) {
     const estimates = []
     for (const [products, days] of [[2,30],[10,90]]) {
@@ -17,11 +17,26 @@ export async function run(call, args) {
     }
     return estimates
   }
-  if (!cards.has(name) || args.length > 2) throw new Error('Invalid selection')
+  if (!cards.has(name) || args.length > 4 || (args.length >= 2 && !confirmation) ||
+      (args.length >= 3 && !['30','90'].includes(days)) ||
+      !['summary','observations'].includes(view)) throw new Error('Invalid selection')
   const search = await call('searchCards', cards.get(name))
   if (!confirmation) return search
   const card = search.data.find(c => c.id === confirmation)
   if (!card?.tcgplayerProductId) throw new Error('Choose a listed card with a product ID')
+  if (days) {
+    const result = await call('getBatchHistory', {
+      tcgplayer_ids:[card.tcgplayerProductId], days:Number(days), view
+    })
+    const {data, missing, ...window} = result
+    const row = data.find(r => r.tcgplayerProductId === card.tcgplayerProductId)
+    if (!row) return {card, ...window, status:'missing', history:null}
+    if (row.id !== card.id || row.game !== card.game || row.setName !== card.set.name) {
+      return {card, ...window, status:'printing_mismatch', history:null}
+    }
+    const count = view === 'summary' ? row.summary.observedCount : row.observations.length
+    return {card, ...window, status:count ? 'observed' : 'no_observations', history:row}
+  }
   const result = await call('getCurrentQuotes', {
     tcgplayer_ids:[card.tcgplayerProductId], max_age_days:7
   })

@@ -27,7 +27,7 @@ try {
   }, args)
   console.log(JSON.stringify(output, null, 2))
 } catch {
-  console.error('Check setup and usage: node client.mjs [charizard|cloud|nuu] [card-uuid]')
+  console.error('Usage: node client.mjs [charizard|cloud|nuu] [card-uuid] [30|90] [summary|observations]')
   process.exitCode = 1
 } finally {
   await client.close()
