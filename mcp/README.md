@@ -70,6 +70,8 @@ node public-client.mjs fab-part-the-mistveil batch 543928 551458
 
 For an agent, call `lookupPublicCards` with `{"edition":"fab-part-the-mistveil","values":["543928","551458"]}`. Both Nuu printings share MST001. Compare the returned names, product IDs, finishes and dates separately. Use 1 to 10 distinct IDs or direct TCGplayer links in the same set. Each batch reads a fresh checklist. After confirming a variant, open its `preview` link for price history or pass its exact product ID to `lookupPublicCard` in the same session. The single lookup can reuse the matching row for up to 60 seconds without another download. Missing IDs still trigger a fresh lookup. Each successful batch replaces earlier cached results for that set.
 
+When both IDs in a two-product request match, open `comparisonPreview` and choose **Show prices** for both histories. [Try both Nuu printings](https://api.pull-price.com/try?via=github&product=543928&compare=551458). For a larger list, confirm two products and request that pair separately. A preview link does not guarantee history is available.
+
 Matched rows retain request order. Join by `tcgplayerProductId` because IDs absent from this set appear only in `missingProductIds`. A matched row with `marketUsdCents: null` has no qualifying price. Never count it as zero. If the checklist fails validation, discard the entire batch. For mixed sets or larger lists, [price a collection](../inventory.md) with the authenticated API.
 
 ### Connect an agent over stdio

@@ -291,3 +291,22 @@ test('a fresh batch supersedes earlier pending searches and out-of-order batches
   assert.equal((await get(args)).products[0].marketUsdCents,20)
   assert.equal(reads,2)
 })
+
+test('comparison preview keeps both normalized IDs and never picks a partial pair',async t=>{
+  const server=publicServer(undefined,async (_,ids)=>{
+    const products=ids.filter(id=>id!=='9').map(id=>({tcgplayerProductId:Number(id),marketUsdCents:null}))
+    return {products,matches:products.length,missingProductIds:ids.includes('9')?[9]:[]}
+  })
+  const client=new Client({name:'preview',version:'1'})
+  const [a,b]=InMemoryTransport.createLinkedPair()
+  await Promise.all([server.connect(a),client.connect(b)])
+  t.after(async()=>{await client.close();await server.close()})
+  const call=async values=>{
+    const r=await client.callTool({name:'lookupPublicCards',arguments:{edition:'fab-part-the-mistveil',values}})
+    assert.deepEqual(JSON.parse(r.content[0].text),r.structuredContent)
+    return r.structuredContent.comparisonPreview
+  }
+  assert.equal(await call(['https://www.tcgplayer.com/product/543928?tracking=private','id:551458']),
+    'https://api.pull-price.com/try?via=github&product=543928&compare=551458')
+  for(const values of [['1'],['1','9'],['1','2','3'],['1','2','9']])assert.equal(await call(values),undefined)
+})
