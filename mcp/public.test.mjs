@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Client} from '@modelcontextprotocol/sdk/client/index.js'
 import {InMemoryTransport} from '@modelcontextprotocol/sdk/inMemory.js'
-import {publicServer} from './public-server.mjs'
+import {publicServer, sessionLookup} from './public-server.mjs'
 
 const query = {edition:'pokemon-151',by:'number',value:'199/165'}
 async function connect(t,read) {
@@ -46,4 +46,55 @@ test('distinguish no match from a failed feed without leaking the underlying err
   const failure=await call({by:'product',value:'517045'})
   assert.equal(failure.isError,true)
   assert.doesNotMatch(JSON.stringify(failure),/private details/)
+})
+
+test('one validated search serves concurrent pages and exact IDs within the same set',async t=>{
+  let reads=0
+  const products=Array.from({length:12},(_,i)=>({tcgplayerProductId:100+i,marketUsdCents:null}))
+  const call=await connect(t,async()=>{
+    reads++
+    await new Promise(resolve=>setTimeout(resolve,30))
+    return {checkedUTC:new Date().toISOString().slice(0,10),matches:12,products}
+  })
+  const pages=await Promise.all([call({}),call({page:2})])
+  assert.equal(pages[0].structuredContent.products.length,10)
+  assert.equal(pages[1].structuredContent.products.length,2)
+  const exact=(await call({by:'product',value:'111'})).structuredContent
+  assert.equal(exact.matches,1)
+  assert.deepEqual(exact.products,[products[11]])
+  assert.equal(reads,1)
+  await call({by:'product',value:'112'})
+  await call({by:'product',value:'111',edition:'mtg-foundations'})
+  assert.equal(reads,3)
+})
+test('session reuse expires at 60 seconds or next UTC date and evicts older entries',async()=>{
+  let reads=0,time=Date.parse('2026-01-01T23:58:30Z')
+  const get=sessionLookup(async()=>({
+    checkedUTC:new Date(time).toISOString().slice(0,10),matches:1,products:[{tcgplayerProductId:++reads}]
+  }),()=>time)
+  await get(query)
+  time+=59999
+  await get(query)
+  assert.equal(reads,1)
+  time++
+  await get(query)
+  assert.equal(reads,2)
+  time+=30000
+  await get(query)
+  assert.equal(reads,3)
+  for(let i=0;i<6;i++)await get({...query,value:String(i)})
+  await get(query)
+  assert.equal(reads,10)
+})
+test('errors, old data and empty matches do not suppress a fresh attempt',async()=>{
+  let reads=0
+  const get=sessionLookup(async()=>{
+    reads++
+    if(reads===1)throw new Error('offline')
+    if(reads===2)return {checkedUTC:'2025-01-02',matches:1,products:[{}]}
+    return {checkedUTC:'2026-01-01',matches:0,products:[]}
+  },()=>Date.parse('2026-01-01T06:00Z'))
+  await assert.rejects(get(query),/offline/)
+  for(let i=0;i<3;i++)await get(query)
+  assert.equal(reads,4)
 })

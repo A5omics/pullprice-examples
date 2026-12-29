@@ -34,7 +34,13 @@ Use your client's local MCP server settings. Replace the example path with the a
 
 Try asking “Use lookupPublicCard to list both MST001 products from fab-part-the-mistveil. Show each product ID, USD market price, date and source. Leave unavailable prices blank.”
 
-Tool arguments for this lookup are `{"edition":"fab-part-the-mistveil","by":"number","value":"MST001"}`. Only the set code goes to PullPrice. Each call downloads a public checklist and filters locally. Results include the total match count and up to ten products. Follow `nextPage` by passing `page` to the tool or appending a page number to the command. A null next page ends the list.
+Tool arguments for this lookup are `{"edition":"fab-part-the-mistveil","by":"number","value":"MST001"}`. Only the set code goes to PullPrice. The server downloads a public checklist and filters locally. Results include the total match count and up to ten products. Follow `nextPage` by passing `page` to the tool or appending a page number to the command. A null next page ends the list.
+
+### Confirm a result in the same session
+
+Ask the connected agent to search for `Charizard` by name in `pokemon-151`, then look up product `517045` in that set. The public server can answer the second lookup from the validated search results. Confirm the printed number, finish and date before quoting the price.
+
+Version 1.1.0 of the public server keeps up to six successful, nonempty results in local memory for up to 60 seconds or until the UTC date changes. Repeat searches, pagination and exact product IDs already in a matching set can reuse those rows. A product missing from a prior search still gets a fresh lookup. Restarting the server clears all results. Each standalone `node public-client.mjs` command starts its own session.
 
 Divide `marketUsdCents` by 100 for USD. A null amount means the row lacked a qualifying market price with a known printing dated within seven days. Keep the price date (`asOf`) separate from the lookup date (`checkedUTC`). A feed failure returns an error, while a successful search can have zero matches.
 
