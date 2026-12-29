@@ -1,6 +1,6 @@
 # PullPrice card price API examples for Python, Node.js and Google Sheets
 
-Look up current USD prices by TCGplayer product ID, chart price history, update an inventory CSV or check a price target in Google Sheets. Keep your own card catalog.
+Look up current USD prices by TCGplayer product ID, chart price history, update an inventory CSV or check a price target in Google Sheets. [Build a local SQLite price database](#import-card-prices-and-history-into-sqlite) for apps and agents.
 
 **[Try two cards without signing up](https://api.pull-price.com/try?via=github)** · [Get a free key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Coverage and status](https://api.pull-price.com/v1/status)
 
@@ -53,6 +53,44 @@ Each command downloads one page. Run it again to continue or add `--max-pages 10
 - Page size counts cards scanned. One card can have many price rows. An empty price page can still have a continuation token. The downloader checks the terminal line and resumes with the same filters.
 
 The API reads current data as you go. To catch updates during a long run, refresh overlapping dates in a fresh directory and deduplicate by card, printing, source and price date. See the [export guide](https://api.pull-price.com/docs#bulk) for the NDJSON protocol.
+
+## Import card prices and history into SQLite
+
+Use [bulk_export.py](bulk_export.py) with a [Business key](https://api.pull-price.com/signup?plan=business&via=github) in `PULLPRICE_KEY` to download Magic cards and recent raw prices. Each command uses up to ten API requests per run. Repeat any command that prints `Paused` until both downloads finish. Large catalogs can take many runs.
+
+```sh
+python3 bulk_export.py cards magic-cards --game magic --page-size 1000 --max-pages 10
+python3 bulk_export.py prices magic-prices --game magic --updated-since 2026-12-01 --page-size 250 --max-pages 10
+```
+
+Keep [export_sqlite.py](export_sqlite.py) beside the downloader. The import runs offline with Python 3.10+ and SQLite 3.24+. Use a dedicated database and leave the download folders unchanged during import.
+
+```sh
+python3 export_sqlite.py pullprice.db magic-cards magic-prices
+```
+
+For an app or agent, keep the API key in the download job. Give the lookup process read-only access to the local database. This Python example returns the latest ten observations for a card ID from the cards export.
+
+```python
+import sqlite3
+from contextlib import closing
+
+def recent_prices(card_id):
+    with closing(sqlite3.connect("file:pullprice.db?mode=ro", uri=True)) as db:
+        db.row_factory = sqlite3.Row
+        rows = db.execute("""
+            SELECT c.name, c.set_code, c.collector_number, p.printing,
+                   p.price_date, p.source, p.avg_price, p.min_price
+            FROM prices p JOIN cards c ON c.card_id = p.card_id AND c.game_code = p.game_code
+            WHERE p.card_id = ?
+            ORDER BY p.price_date DESC, p.printing, p.source LIMIT 10
+        """, (card_id,))
+        return [dict(row) for row in rows]
+```
+
+Return the printing, source and observation date with each price. History stores exact decimal USD strings. Current card prices use integer cents. Missing values and gaps mean unknown. An empty result can also mean the card is outside your downloads.
+
+To refresh, download overlapping dates to new folders and import oldest first. Later rows replace matching cards or observations with the same card, printing, lane, source and date. A failed import rolls back all folders in that command. Imports retain rows absent from later exports. To remove discontinued rows, rebuild a fresh database from complete current exports.
 
 ## Look up current card prices with Python
 
