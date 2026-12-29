@@ -211,8 +211,20 @@ def _history_rows(batch, ids, days, since, observed_only):
         price = amount(market["price"])
         reference = row.get("referenceQuote")
         regional = row.get("regionalQuote")
+        retail = row.get("retailReference")
+        if retail is not None:
+            if (price is not None or reference or not isinstance(retail, dict)
+                    or retail.get("currency") != "USD" or retail.get("basis") != "retail"
+                    or not _day(retail.get("asOf")) or not isinstance(retail.get("prices"), list)
+                    or not retail["prices"]):
+                raise failure
+            for entry in retail["prices"]:
+                if (not isinstance(entry, dict) or not isinstance(entry.get("source"), str)
+                        or not entry["source"] or entry.get("finish") not in ("nonfoil", "foil")
+                        or amount(entry.get("price")) is None):
+                    raise failure
         status = ("quoted" if price is not None else "reference_only" if reference
-                  else "regional_only" if regional else "no_quote")
+                  else "regional_only" if regional else "retail_only" if retail else "no_quote")
         points = []
         previous = None
         for point in row["history"]:
@@ -229,6 +241,8 @@ def _history_rows(batch, ids, days, since, observed_only):
                       "market": dict(market, price=price), "referenceQuote": reference, "points": points}
         if regional:
             found[pid]["regionalQuote"] = regional
+        if retail:
+            found[pid]["retailReference"] = retail
     for pid in batch["missing"]:
         if type(pid) is not int or pid not in ids or pid in found:
             raise failure
@@ -253,6 +267,7 @@ def get_history(products: Iterable[int | str], *, days: int = 30, since: str | N
     if not ids:
         return []
     token = _token(key)
+    requested = days
     size = 2
     if len(ids) > size:
         account = _request("/v1/me", token)
@@ -278,7 +293,11 @@ def get_history(products: Iterable[int | str], *, days: int = 30, since: str | N
     for start in range(0, len(ids), size):
         group = ids[start:start + size]
         path = "/v1/history?tcgplayer_ids=" + ",".join(map(str, group)) + params
-        result.extend(_history_rows(_request(path, token), group, days, since, observed_only))
+        batch = _request(path, token)
+        rows = _history_rows(batch, group, days, since, observed_only)
+        for row in rows:
+            row.update(requestedDays=requested, days=batch["days"], windowLimited=batch["days"] < requested)
+        result.extend(rows)
     return result
 
 

@@ -102,3 +102,32 @@ test('rejects incomplete, duplicate and malformed series before saving ETags',as
   for(let i=0;i<count;i++) await assert.rejects(read([7]),/Unexpected history/)
   assert.equal((await read([7]))[0].market.price,1)
 })
+test('retains retail references and the returned window on both fresh and conditional responses',async t=>{
+  const retailReference={asOf:'2026-12-26',currency:'USD',basis:'retail',
+    prices:[{source:'cardkingdom',finish:'foil',price:3.25}]}
+  const doc=batch([{...row(7,null),retailReference}], [8])
+  const queue=[Response.json(doc,{headers:{etag:'"ok"'}}),new Response(null,{status:304,headers:{etag:'"ok"'}})]
+  t.mock.method(globalThis,'fetch',async()=>queue.shift())
+  const read=createTracker('test')
+  for(let i=0;i<2;i++){
+    const [a,b]=await read([7,8],90)
+    assert.deepEqual([a.status,a.market.price,a.points[0].usd],['retail_only',null,null])
+    assert.deepEqual(a.retailReference,retailReference)
+    a.retailReference.prices[0].price=999
+    for(const r of [a,b])assert.deepEqual([r.requestedDays,r.days,r.windowLimited],[90,30,true])
+  }
+})
+test('preserves both retail and regional references and rejects invalid retail data',async t=>{
+  const retailReference={asOf:'2026-12-26',currency:'USD',basis:'retail',
+    prices:[{source:'manapool',finish:'nonfoil',price:2}]}
+  const data={...row(7,null),retailReference,regionalQuote:{currency:'EUR',price:3}}
+  t.mock.method(globalThis,'fetch',async()=>Response.json(batch([data])))
+  const [a]=await loadCards([7],30,'test')
+  assert.equal(a.status,'regional_only')
+  assert.equal(a.windowLimited,false)
+  assert.deepEqual(a.retailReference,retailReference)
+  for(const bad of [{currency:'EUR'},{asOf:'2026-02-31'},{prices:[]},{prices:[{price:1}]},{basis:'market'}]){
+    data.retailReference={...retailReference,...bad}
+    await assert.rejects(loadCards([7],30,'test'),/Unexpected history/)
+  }
+})

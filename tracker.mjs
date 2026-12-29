@@ -25,6 +25,14 @@ function checkBatch(batch, ids, days) {
   for (const row of batch.data) {
     if (!remaining.delete(row?.tcgplayerProductId) || !Array.isArray(row.history) ||
         row.market?.currency !== 'USD' || !money(row.market.price)) throw bad
+    const retail = row.retailReference
+    if (retail != null && (row.market.price !== null || row.referenceQuote ||
+        retail.currency !== 'USD' || retail.basis !== 'retail' ||
+        typeof retail.asOf !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(retail.asOf) ||
+        !Number.isFinite(Date.parse(retail.asOf)) || new Date(retail.asOf).toISOString().slice(0,10) !== retail.asOf ||
+        !Array.isArray(retail.prices) || !retail.prices.length || retail.prices.some(p =>
+          typeof p?.source !== 'string' || !p.source || !['nonfoil','foil'].includes(p.finish) ||
+          !Number.isFinite(p.price) || p.price <= 0))) throw bad
     let previous
     for (const p of row.history) {
       if (typeof p?.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(p.date) ||
@@ -83,21 +91,24 @@ async function refresh(products, days, key, recent) {
         Math.ceil(ids.length / size) > usage.remaining) throw Error('Insufficient requests for this collection.')
     window = Math.min(days, plan.historyDays || 90)
   }
-  const byProduct = new Map()
+  const byProduct = new Map(), windows = new Map()
   for (let i=0;i<ids.length;i+=size) {
     const group = ids.slice(i,i+size)
     const result = await get('history?tcgplayer_ids='+group.join(',')+'&days='+window, group)
+    const info = {requestedDays:days, days:result.days, windowLimited:result.days < days}
+    for (const id of group) windows.set(id, info)
     for (const row of result.data) byProduct.set(String(row.tcgplayerProductId),row)
   }
   return ids.map(id => {
-    const row = byProduct.get(id)
-    if (!row) return {tcgplayerProductId:Number(id),status:'unknown_product',points:[]}
+    const row = byProduct.get(id), info = windows.get(id)
+    if (!row) return {...info,tcgplayerProductId:Number(id),status:'unknown_product',points:[]}
     const status = row.market.price != null ? 'quoted' : row.referenceQuote ? 'reference_only' :
-      row.regionalQuote ? 'regional_only' : 'no_quote'
+      row.regionalQuote ? 'regional_only' : row.retailReference ? 'retail_only' : 'no_quote'
     // Only use points for this product and printing. Carried prices are flagged.
-    return {tcgplayerProductId:row.tcgplayerProductId,cardId:row.id,name:row.name,
+    return {...info,tcgplayerProductId:row.tcgplayerProductId,cardId:row.id,name:row.name,
       game:row.game,printing:row.printing,status,market:row.market,referenceQuote:row.referenceQuote,
       ...(row.regionalQuote ? {regionalQuote:row.regionalQuote} : {}),
+      ...(row.retailReference ? {retailReference:row.retailReference} : {}),
       points:row.history.slice().reverse().map(p=>({date:p.date,usd:p.avg,observed:p.observed}))}
   })
 }

@@ -125,6 +125,19 @@ Pass your last saved UTC date as `YYYY-MM-DD` with `--since` or `since`. It is i
 
 Both chart clients use one request for one or two distinct products, before retries. Free returns up to 30 days, and paid plans return up to 90 per batch. For larger lists, the clients check your plan and remaining quota once before making history requests. A missing or inconsistent batch stops the run. Test the Python examples offline with `python3 -m unittest test_history test_quotes`.
 
+### Check retail prices when a Magic card has no market quote
+
+Try these two Japanese alternate art cards with either client. Each command uses one request before retries. Both work with a [free key](https://api.pull-price.com/signup?via=github).
+
+```sh
+python3 pullprice.py --history 30 107019 189034
+node tracker.mjs 107019 189034
+```
+
+On December 29, 2026 both Jace Beleren and Nahiri, Storm of Stone returned `retail_only`. Read the store, finish and USD price from `retailReference.prices` and the date from `retailReference.asOf`. A retail price belongs to that finish and store. Leave `market.price` and missing chart values blank. A card with both a regional trend and retail prices has status `regional_only` and keeps both objects. [See how the sources are matched](https://api.pull-price.com/docs#retail).
+
+Each history result includes `requestedDays`, `days` and `windowLimited`. If you request 90 days on Free, expect 90, 30 and true. Use `days` for the returned window. Only count points where `observed` is true and `usd` is present. A 30-day window can contain fewer than 30 recorded prices.
+
 ## Resume a bulk card or price export
 
 Use [bulk_export.py](bulk_export.py) with Python 3.10 or later and a [Business key](https://api.pull-price.com/signup?plan=business&via=github). Store the key in the server environment as `PULLPRICE_KEY`. For a short list, use [card lookups](https://api.pull-price.com/docs#cards) on any plan.

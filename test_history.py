@@ -96,3 +96,34 @@ class History(TestCase):
             with self.assertRaises(ValueError):
                 get_history([1], key="test", **opts)
         self.read.assert_not_called()
+
+    def test_retail_and_plan_caps_preserve_other_prices(self):
+        doc = batch(1, missing=[2])
+        row = doc["data"][0]
+        row["market"]["price"] = None
+        retail = dict(asOf="2026-12-26", currency="USD", basis="retail",
+                      prices=[dict(source="manapool", finish="foil", price=Decimal("1.25"))])
+        row["retailReference"] = retail
+        self.read.return_value = doc
+        items = get_history([1, 2], days=90, key="test")
+        self.assertEqual(items[0]["status"], "retail_only")
+        self.assertIsNone(items[0]["market"]["price"])
+        self.assertEqual(items[0]["retailReference"], retail)
+        for item in items:
+            self.assertEqual((item["requestedDays"], item["days"], item["windowLimited"]), (90, 30, True))
+        row["regionalQuote"] = dict(currency="EUR", price=2)
+        item = get_history([1, 2], days=30, key="test")[0]
+        self.assertEqual(item["status"], "regional_only")
+        self.assertFalse(item["windowLimited"])
+        self.assertEqual(item["retailReference"], retail)
+        for invalid in [dict(asOf="2026-02-31"), dict(currency="EUR"), dict(prices=[]),
+                        dict(prices=[dict(price=2)]), dict(basis="market")]:
+            row["retailReference"] = dict(retail, **invalid)
+            with self.assertRaises(PullPriceError):
+                get_history([1, 2], key="test")
+
+    def test_preflight_preserves_original_request(self):
+        self.read.side_effect = [dict(plan=dict(historyDays=30, historyBatchSize=2), usage=dict(remaining=2)),
+                                 batch(1, 2), batch(3)]
+        for row in get_history([1, 2, 3], days=90, key="test"):
+            self.assertEqual((row["requestedDays"], row["days"], row["windowLimited"]), (90, 30, True))
