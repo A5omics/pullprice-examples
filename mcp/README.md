@@ -10,10 +10,15 @@ From the repository root, try these offline searches with Node.js 22.12+ alone. 
 node mcp/discover.mjs number 086/198
 node mcp/discover.mjs name Charizard
 node mcp/discover.mjs name Charizard 2
+node mcp/discover.mjs name "Cloud #10"
+node mcp/discover.mjs name "Nuu #MST001"
+node mcp/discover.mjs name "Gardevoir ex #086/198"
 node mcp/discover.mjs product 518689
 ```
 
-Gardevoir ex **086/198** appears twice. Compare the set logo with your card before checking a price.
+If you have both clues, use part of the name followed by `#` and the exact printed number. An agent can pass `{"by":"name","value":"Cloud #10"}` to `discoverPublicCard`. The number alone matches four products. Adding Cloud narrows it to [Cloud, Midgar Mercenary](https://api.pull-price.com/prices/mtg-final-fantasy#product-630870).
+
+Some cards still need a choice. **Nuu #MST001** has both a standard and a Marvel printing. Gardevoir ex **086/198** appears twice. Compare the set logo with your card before checking a price.
 
 | Set | TCGplayer ID | Live checklist |
 |---|---:|---|

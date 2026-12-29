@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url'
 const rows = JSON.parse(readFileSync(new URL('public-directory.json',import.meta.url),'utf8'))
 const normalize = s => s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
   .replace(/[’']/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+const printedNumber = /^[A-Za-z0-9][A-Za-z0-9./ -]{0,49}$/
 const names = rows.map(row=>normalize(row[3]))
 
 export function discover({by,value,page=1}) {
@@ -13,12 +14,17 @@ export function discover({by,value,page=1}) {
   value=value.trim()
   let matches
   if (by==='name') {
-    const term=normalize(value)
+    const [label,suffix,...extra]=value.split('#')
+    const number=suffix?.trim().toLowerCase()
+    if (extra.length || (number!==undefined && !printedNumber.test(number)))
+      throw Error('Use a name followed by # and the exact collector number.')
+    const term=normalize(label)
     if ([...term.replaceAll(' ','')].length<3) throw Error('Enter at least three letters or digits.')
-    matches=rows.filter((_,i)=>names[i].includes(term))
+    matches=rows.filter((_,i)=>names[i].includes(term) &&
+      (number===undefined || rows[i][2].toLowerCase()===number))
   } else if (by==='product' && /^[1-9][0-9]{0,8}$/.test(value)) {
     matches=rows.filter(row=>String(row[1])===value)
-  } else if (by==='number' && /^[A-Za-z0-9][A-Za-z0-9./ -]{0,49}$/.test(value)) {
+  } else if (by==='number' && printedNumber.test(value)) {
     matches=rows.filter(row=>row[2].toLowerCase()===value.toLowerCase())
   } else throw Error('Use name, number or product with a valid value.')
   const offset=(page-1)*10

@@ -86,7 +86,7 @@ export function publicServer(read = lookup) {
     }
   })
   server.registerTool('discoverPublicCard',{
-    description:'Unknown set? Find candidate printings by name, exact collector number or TCGplayer ID in a local snapshot of seven sets. No prices. Follow nextPage, ask which printing, then pass its lookup to lookupPublicCard for a live check.',
+    description:'Unknown set? Find candidate printings by name, exact collector number or TCGplayer ID in a local snapshot of seven sets. For both name and number use by=name and value="Cloud #10". Keep leading zeros. No prices. Follow nextPage, ask which printing, then pass its lookup to lookupPublicCard for a live check.',
     inputSchema:inputSchema.omit({edition:true}),
     annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}
   },async args=>{

@@ -151,6 +151,9 @@ test('unknown edition can be resolved offline, then either exact product checked
   const result=await search({by:'number',value:'086/198'})
   assert.deepEqual(JSON.parse(result.content[0].text),result.structuredContent)
   const {candidates}=result.structuredContent
+  assert.deepEqual((await search({by:'name',value:'Gardevoir ex #086/198'})).structuredContent.candidates,candidates)
+  assert.equal((await search({by:'name',value:'Cloud #10'})).structuredContent.matches,1)
+  assert.equal((await search({by:'name',value:'Cloud #'})).isError,true)
   assert.deepEqual(candidates.map(p=>p.tcgplayerProductId),[518689,487951])
   assert.equal((await search({by:'name',value:'ab'})).isError,true)
   assert.equal((await search(query)).isError,true)
@@ -160,4 +163,16 @@ test('unknown edition can be resolved offline, then either exact product checked
     assert.equal(quote.structuredContent.products[0].tcgplayerProductId,p.tcgplayerProductId)
   }
   assert.deepEqual(reads.map(r=>r.edition),['pokemon-prize-pack-series','pokemon-scarlet-violet'])
+})
+
+test('combined searches preserve exact numbers, variants and unknowns',()=>{
+  const ids=value=>discover({by:'name',value}).candidates.map(c=>c.tcgplayerProductId)
+  assert.deepEqual(ids('Cloud #10'),[630870])
+  assert.deepEqual(ids('Nuu #mst001'),[543928,551458])
+  assert.deepEqual(ids('Charizard ex #199/165'),[517045])
+  assert.deepEqual(ids('Angelo #19 // 20'),[637054])
+  for(const miss of ['Cloud #010','Gardevoir ex #86/198','Cloud #MST001'])assert.deepEqual(ids(miss),[])
+  for(const bad of ['Cloud #','Cloud ##10','Cloud #10#12','Cl #10','Cloud #*'])assert.throws(()=>ids(bad))
+  const rows=JSON.parse(readFileSync(new URL('public-directory.json',import.meta.url)))
+  for(const [,id,number,name] of rows)if(number)assert.ok(ids(name+' #'+number).includes(id),String(id))
 })
