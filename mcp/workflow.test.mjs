@@ -214,3 +214,34 @@ test('watch rejects ambiguous currency, sub-cent or unsafe quotes',async()=>{
     await assert.rejects(run(async()=>({currency,data:[{...first,price},second],missing:[]}),pins),/Unexpected response/)
   }
 })
+test('one watch returns dated averages in confirmed order and hides mismatches',async()=>{
+  const observations=[{date:'2026-12-02',avg:4}]
+  let calls=0
+  const args=[...pins,'--days','14','--view','observations']
+  const result=await run(async(name,input)=>{
+    calls++
+    assert.equal(name,'getBatchHistory')
+    assert.deepEqual(input,{tcgplayer_ids:[517045,551458],days:14,view:'observations'})
+    return {missing:[],data:[{id:a,tcgplayerProductId:551458,observations},{id:a,tcgplayerProductId:517045,observations}]}
+  },args)
+  assert.equal(calls,1)
+  assert.deepEqual(result.data.map(r=>[r.status,r.observations]),[['observed',observations],['printing_mismatch',null]])
+  const sparse=await run(async()=>({missing:[517045],data:[{id:b,tcgplayerProductId:551458,observations:[]}]}),args)
+  assert.deepEqual(sparse.data.map(r=>[r.status,r.observations]),[['missing',null],['no_observations',[]]])
+})
+test('watch requires a single history view with a window',async()=>{
+  let calls=0
+  for(const bad of [['--view','summary'],['--days','2','--view','other'],['--days','1','--view','summary','--view','summary'],['--days','4','--max-age-days','0']])
+    await assert.rejects(run(async()=>{calls++},[...pins,...bad]))
+  assert.equal(calls,0)
+})
+test('both confirmation paths support short windows',async()=>{
+  for(const args of [['nuu','selected','7'],[...userSearch,'--id','selected','--days','7']]){
+    const out=await run(async(name,input)=>{
+      if(name==='searchCards')return search
+      assert.deepEqual(input,{tcgplayer_ids:[551458],days:7,view:'summary'})
+      return {data:[{...card,setName:card.set.name,summary:{observedCount:1}}]}
+    },args)
+    assert.equal(out.status,'observed')
+  }
+})

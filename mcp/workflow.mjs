@@ -53,8 +53,8 @@ export async function run(call, args) {
   const {query,confirmation,days,view} = name === 'search' ? custom(args.slice(1)) :
     {query:cards.get(name),confirmation:args[1],days:args[2],view:args[3] ?? 'summary'}
   if (!query || (name !== 'search' && (args.length > 4 || (args.length >= 2 && !confirmation))) ||
-      (days !== undefined && !['30','90'].includes(days)) ||
       !['summary','observations'].includes(view)) throw new Error('Invalid selection')
+  if (days !== undefined) integer(days,90)
   const search = await call('searchCards', query)
   if (!confirmation) return search
   const card = search.data.find(c => c.id === confirmation)
@@ -88,12 +88,15 @@ export async function run(call, args) {
 // Pin both identifiers. Two different catalog cards may share a product ID.
 async function watch(call, args) {
   const {values,positionals,tokens} = parseArgs({
-    args,options:{days:{type:'string'},'max-age-days':{type:'string'}},allowPositionals:true,tokens:true
+    args,options:{days:{type:'string'},view:{type:'string'},'max-age-days':{type:'string'}},allowPositionals:true,tokens:true
   })
   const age = values['max-age-days'] ?? '7'
   if (!/^[0-7]$/.test(age)) throw new Error('Invalid selection')
   const days = values.days === undefined ? null : integer(values.days,90)
-  if (tokens.filter(t=>t.kind==='option').length > 1 ||
+  const view = values.view ?? 'summary'
+  if (tokens.filter(t=>t.kind==='option').length !== Object.keys(values).length ||
+      (days && values['max-age-days'] !== undefined) || (!days && values.view !== undefined) ||
+      !['summary','observations'].includes(view) ||
       !positionals.length || positionals.length > (days ? 50 : 100))
     throw new Error('Invalid selection')
   const pins = new Map()
@@ -105,7 +108,7 @@ async function watch(call, args) {
   if (new Set(pins.values()).size !== pins.size) throw new Error('Invalid selection')
   const tcgplayer_ids = [...pins.keys()]
   const response = days
-    ? await call('getBatchHistory',{tcgplayer_ids,days,view:'summary'})
+    ? await call('getBatchHistory',{tcgplayer_ids,days,view})
     : await call('getCurrentQuotes',{tcgplayer_ids,max_age_days:Number(age)})
   const {data,missing,...metadata} = response
   const rows = new Map(data.map(r=>[r.tcgplayerProductId,r]))
@@ -117,9 +120,12 @@ async function watch(call, args) {
     const pin = {tcgplayerProductId:product,id:pins.get(product)}
     const row = rows.get(product)
     if (!row || row.id !== pin.id) {
-      return {...pin,status:row?'printing_mismatch':'missing',...(days?{summary:null}:{price:null})}
+      return {...pin,status:row?'printing_mismatch':'missing',...(days?{[view]:null}:{price:null})}
     }
-    if (days) return {...row,status:row.summary.observedCount?'observed':'no_observations'}
+    if (days) {
+      const count = view === 'summary' ? row.summary.observedCount : row.observations.length
+      return {...row,status:count?'observed':'no_observations'}
+    }
     return {...row,price:row.status==='quoted'?row.price:null}
   })
   if (days) return {...metadata,data:ordered}

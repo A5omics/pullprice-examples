@@ -90,13 +90,23 @@ The client computes `valuation` from the same response, counting one copy per co
 
 For example, on December 29, 2026 the same-day check priced one of these two cards at $304.31. The seven-day check priced both for $304.62. The $0.31 difference came from including another card. It does not measure a market move.
 
+### Chart multiple confirmed printings in one request
+
+Add `--view observations` to a history watch. This skips repeat searches and requests both cards together. Omit the view for compact summaries.
+
+```sh
+node client.mjs watch 517045:b1b6bda2-caae-44bb-82c8-36b77d75905f 551458:68c81f5d-d6ae-465b-930a-6d7f7bc9baf2 --days 14 --view observations
+```
+
+Match rows to your saved identifiers. Plot each card’s `observations` by date using `avg` in USD. Keep gaps and align series by date, since different cards can have different observation dates. An empty array means no observed average in the window. A null series means the product was missing or the printing did not match.
+
 ### Why are there fewer observations than days?
 
 For each printing in the compressed TCGplayer history, PullPrice saves the first reading of the month and then records a point when the tracked price or low changes. An unchanged price can carry forward. A change in the low alone can produce another point with the same average.
 
 For example, the Nuu watchlist check on December 29, 2026 returned four recorded points in a 30-day window ending December 28. An agent can say “Four prices were recorded in the 30-day window.” That count alone cannot tell you how many times the feed refreshed, how many sales happened or how many days the market price moved. Use the current quote’s `asOf` to report its age and [check feed status](https://api.pull-price.com/v1/status) separately.
 
-## Get 30 or 90 days of price history
+## Get 1 to 90 days of price history
 
 After confirming the card ID, add a window in days. The first command returns a compact summary for an agent. The second returns dated points for a chart.
 
@@ -127,6 +137,6 @@ node client.mjs search "Charizard ex" --game pokemon --set mew-23237 --number 19
 node client.mjs search "Charizard ex" --game pokemon --set mew-23237 --number 199/165 --id b1b6bda2-caae-44bb-82c8-36b77d75905f --days 30 --view observations
 ~~~
 
-Each confirmed command repeats the search and checks the selected card is still on that page before spending a second call. Use `--days 30` or `--days 90` for history. The default history view is `summary`.
+Each confirmed command repeats the search and checks the selected card is still on that page before spending a second call. Use `--days` with any integer from 1 through 90 for history. The default history view is `summary`.
 
 Run `node client.mjs --help` for syntax or `node --test workflow.test.mjs` for offline tests. For agent configuration see the [MCP guide](https://api.pull-price.com/agents#mcp) and [OpenAPI schema](https://api.pull-price.com/agents/openapi.json).

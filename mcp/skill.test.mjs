@@ -61,3 +61,12 @@ test('same-day watch forwards zero and never counts a stale quote',async t=>{
   row.asOf=new Date().toISOString().slice(0,10)
   assert.equal((await execute(args)).valuation.subtotalUsdCents,123)
 })
+test('chart coverage uses observed averages and preserves gaps',async t=>{
+  const day=i=>new Date(Date.now()-i*86400000).toISOString().slice(0,10)
+  const history=[{date:day(0),observed:true,avg:3},{date:day(1),observed:false,avg:2},{date:day(2),observed:true,avg:2}]
+  const fetch=mock(t,()=>Response.json({currency:'USD',source:'tcgcsv_tcgplayer',missing:[],lane:'raw',days:7,data:[{id,tcgplayerProductId:551458,history}]}))
+  const out=await execute(['watch',pin,'--days','7','--view','observations'])
+  assert.equal(fetch.mock.callCount(),1)
+  assert.deepEqual(out.data[0].observations,[{date:day(2),avg:2},{date:day(0),avg:3}])
+  assert.equal(out.data[0].coverage.observedDays,2)
+})

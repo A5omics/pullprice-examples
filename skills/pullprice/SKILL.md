@@ -25,6 +25,8 @@ node scripts/pullprice.mjs watch 551458:68c81f5d-d6ae-465b-930a-6d7f7bc9baf2 --d
 
 For watchlist quotes, pass `--max-age-days 0` for today in UTC or an integer through 7 (default 7). Never combine it with `--days`. The command adds `valuation` for one copy per confirmed pair. Report `priced` out of `requested`. Convert non-null `subtotalUsdCents` to USD by dividing by 100. Label partial coverage, identify excluded cards and give their statuses. A null subtotal means no qualifying price. Never interpret different totals across different coverage as a price move.
 
+For a chart of confirmed printings, use one batch request. Append `--days 14 --view observations` to the watch command for a two-week chart. Choose 1–90 days. Each row has dated `observations` with USD `avg` values. Align by date, preserve gaps and skip null series for missing or mismatched printings. An empty array means no observed average. Omit the view for compact summaries.
+
 Report observedDays out of returned days. Raw history stores the first reading of each month and changes in price or low. Carried points are excluded. Zero observed days alone cannot establish a stale feed or a missing quote. Use the quote status and asOf date for freshness. If comparison is insufficient_observations, there are fewer than two dated averages. Do not infer a change or a flat price. Explain any windowLimited flag.
 
 ## Estimate history costs without credentials
