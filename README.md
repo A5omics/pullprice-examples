@@ -10,6 +10,8 @@
 
 [Compare market price coverage across 54 games](quote-coverage.md) · [Download the December 28, 2026 CSV](quote-coverage-2026-12-28.csv). The seven-day market filter covered 96.38% of Pokémon product IDs, 94.85% of Magic and 83.57% of Flesh and Blood in that snapshot.
 
+[Compare Japanese Pokémon prices for Hoopa, Pikachu and Latias](pokemon-japan.md) when similar catalog records have different product IDs. Run the market and history checks and see why a stale price stays blank.
+
 [Compare two printings with Node.js](compare-printings.md) using tested pairs for Charizard ex, Gardevoir ex, Cloud, Llanowar Elves, Nuu and Welcome to Rathe. See how many days have an observed price before you chart a trend.
 
 ## Look up a card price without an API key
