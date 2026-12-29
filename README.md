@@ -1,6 +1,6 @@
 # PullPrice card price API examples for Python, Node.js and Google Sheets
 
-[Search for a card by name in Python](#find-a-card-by-name-and-get-its-price-in-python), look up current USD prices by TCGplayer product ID, chart price history, [compare inventory exports](#compare-two-inventory-exports-offline) or check a price target in Google Sheets. [Build a local SQLite price database](#import-card-prices-and-history-into-sqlite) for apps and agents.
+[Search for a card by name in Python](#find-a-card-by-name-and-get-its-price-in-python), [refresh up to 100 confirmed cards in one Python call](#refresh-trading-card-prices-in-one-python-request), chart price history, [compare inventory exports](#compare-two-inventory-exports-offline) or check a price target in Google Sheets. [Build a local SQLite price database](#import-card-prices-and-history-into-sqlite) for apps and agents.
 
 **[Try two cards without signing up](https://api.pull-price.com/try?via=github)** · [Get a free key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Coverage and status](https://api.pull-price.com/v1/status)
 
@@ -67,6 +67,36 @@ def quote_nuu(confirmed_id):
 ~~~
 
 Run `python3 -m unittest test_find_card` for offline checks.
+
+## Refresh trading card prices in one Python request
+
+Once you have confirmed your printings, use [quote_watch.py](quote_watch.py) with [pullprice.py](pullprice.py) in the same folder. Python 3.10 or newer needs no packages. Set `PULLPRICE_KEY` locally with a [free key](https://api.pull-price.com/signup?via=github). Run the two-refresh example with `python3 quote_watch.py`, or reuse the same watcher in your app.
+
+```python
+from quote_watch import QuoteWatch
+
+watch = QuoteWatch([
+    (551458, "68c81f5d-d6ae-465b-930a-6d7f7bc9baf2", "Normal"),
+    (543928, "0c55c913-ca8e-4f1a-a552-fc1a89059cb0", "Cold Foil"),
+], max_age_days=7)
+
+def refresh_prices():
+    result = watch.refresh()
+    for row in result["data"]:
+        if row["status"] == "quoted":
+            print(row["printing"], row["price"], row["asOf"], row["change"])
+        else:
+            print(row["tcgplayerProductId"], row["status"])
+
+refresh_prices()
+```
+
+Both Nuu cards above have number MST001. On December 29, 2026 the Normal card returned $0.31 and the Marvel Cold Foil returned $93.48, both dated December 28. Two separate confirmed `find_card.lookup` calls used four requests. Refreshing both confirmed selections together returned the same prices and dates in one. A repeat request returned HTTP 304 with no response body.
+
+- Save the numeric TCGplayer product ID, PullPrice card UUID and exact headline printing from a confirmed lookup. You can supply 1–100 distinct pairs in input order. For several finishes of one product, use the [exact finish tool](#price-foil-and-reverse-holo-cards-by-exact-finish).
+- Use a separate watcher per account. Call `refresh_prices()` again on the same instance when needed. Each refresh uses one authorized quotes request before retries, even on a [304 response](https://api.pull-price.com/docs#conditional). The watcher keeps one response in memory. A failed request raises an error and never returns the saved price as a fresh result.
+- A requested cutoff of 0 means today in UTC. Only qualifying USD market prices count. A different card or printing, an ask or an expired price has no usable value. Check the status before displaying a price.
+- `change` is the USD difference per copy between consecutive successful refreshes. It stays blank on the first check or if either result lacked a qualifying price. Zero means both prices matched. For a dated trend, use daily history below.
 
 ## Get card price history with Python
 
