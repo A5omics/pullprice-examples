@@ -1,0 +1,60 @@
+import unittest
+from datetime import date
+from unittest.mock import patch
+import public_prices as p
+
+EDITION = "fab-part-the-mistveil"
+ROW = '551458,1,MST001,"Nuu, Alluring Desire",Normal,0.31,market,2026-12-22,https://pull-price.com/cards/flesh-blood-tcg/mst-23476/nuu'
+
+
+def check(*rows, number="mst001"):
+    return p.lookup(EDITION, number, read=lambda _: "\r\n".join([p.HEADER, *rows]), today=date(2026, 12, 29))
+
+
+class PublicPrices(unittest.TestCase):
+    def test_variants(self):
+        other = ROW.replace("551458", "543928").replace("Normal", "Cold Foil").replace("0.31", "93.48")
+        result = check(ROW, other)
+        self.assertEqual(result["matches"], 2)
+        self.assertEqual([x["marketUsdCents"] for x in result["products"]], [31, 9348])
+        self.assertTrue(result["products"][1]["preview"].endswith("product=543928"))
+        self.assertEqual(check(ROW, number="MST1")["matches"], 0)
+        double = "WTR001 // WTR003"
+        self.assertEqual(check(ROW.replace("MST001", double), number=double)["matches"], 1)
+
+    def test_exclusions(self):
+        for row, status in [(ROW.replace("market", "low_ask"), "not_market"),
+                            (ROW.replace("Normal", ""), "unknown_finish"),
+                            (ROW.replace("12-22", "12-21"), "too_old"),
+                            (ROW.replace("0.31,market,2026-12-22", ",,"), "missing")]:
+            product = check(row)["products"][0]
+            self.assertEqual(product["status"], status)
+            self.assertIsNone(product["marketUsdCents"])
+
+    def test_bad_inputs(self):
+        for rows in [[], [ROW, ROW], [ROW.replace("0.31", "NaN")],
+                     [ROW.replace("12-22", "12-30")], [ROW.replace("mst-23476", "other")]]:
+            with self.assertRaises(ValueError):
+                check(*rows)
+
+    @patch("http.client.HTTPSConnection")
+    def test_fixed_request(self, make):
+        conn = make.return_value
+        response = conn.getresponse.return_value
+        response.status = 200
+        response.headers.get_content_type.return_value = "text/csv"
+        data = (p.HEADER + "\n" + ROW + "\n").encode()
+        response.read.return_value = data
+        response.length = len(data)
+        p.lookup(EDITION, "MST001", today=date(2026, 12, 29))
+        self.assertEqual(conn.request.call_args.args, ("GET", "/prices/fab-part-the-mistveil.csv"))
+        self.assertEqual(set(conn.request.call_args.kwargs["headers"]), {"Accept", "User-Agent"})
+        response.length += 1
+        with self.assertRaises(ValueError):
+            p.download(EDITION)
+        response.status = 302
+        with self.assertRaises(ValueError):
+            p.download(EDITION)
+        with self.assertRaises(ValueError):
+            p.download("../../dashboard")
+        self.assertEqual(make.call_count, 3)

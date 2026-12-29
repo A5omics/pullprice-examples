@@ -1,12 +1,33 @@
 # PullPrice card price API examples for Python, Node.js and Google Sheets
 
-[Search for a card by name in Python](#find-a-card-by-name-and-get-its-price-in-python), [refresh up to 100 confirmed cards in one Python call](#refresh-trading-card-prices-in-one-python-request), chart price history, [compare inventory exports](#compare-two-inventory-exports-offline) or check a price target in Google Sheets. [Build a local SQLite price database](#import-card-prices-and-history-into-sqlite) for apps and agents.
+[Try six sets without a key](#look-up-a-card-price-without-an-api-key), [search for a card by name in Python](#find-a-card-by-name-and-get-its-price-in-python), [refresh up to 100 confirmed cards in one Python call](#refresh-trading-card-prices-in-one-python-request), chart price history, [compare inventory exports](#compare-two-inventory-exports-offline) or check a price target in Google Sheets. [Build a local SQLite price database](#import-card-prices-and-history-into-sqlite) for apps and agents.
 
 **[Try two cards without signing up](https://api.pull-price.com/try?via=github)** · [Get a free key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Coverage and status](https://api.pull-price.com/v1/status)
 
 [Compare market price coverage across 54 games](quote-coverage.md) · [Download the December 28, 2026 CSV](quote-coverage-2026-12-28.csv). The seven-day market filter covered 96.38% of Pokémon product IDs, 94.85% of Magic and 83.57% of Flesh and Blood in that snapshot.
 
 [Compare two printings with Node.js](compare-printings.md) using tested pairs for Charizard ex, Gardevoir ex, Cloud, Llanowar Elves, Nuu and Welcome to Rathe. See how many days have an observed price before you chart a trend.
+
+## Look up a card price without an API key
+
+Run [public_prices.py](public_prices.py) with Python 3.10 or later. It needs no packages. Each command downloads one public set CSV and matches the collector number locally. Try one of these six sets.
+
+```sh
+python3 public_prices.py pokemon-151 199/165
+python3 public_prices.py pokemon-scarlet-violet 086/198
+python3 public_prices.py mtg-final-fantasy 10
+python3 public_prices.py mtg-foundations 227
+python3 public_prices.py fab-part-the-mistveil MST001
+python3 public_prices.py fab-welcome-to-rathe WTR000
+```
+
+**Check every match.** Final Fantasy #10 includes both Cloud and a game code card. MST001 includes Nuu and the Marvel treatment. Match the name, artwork and printing to your copy. Keep leading zeros and quote numbers with spaces, such as `"WTR001 // WTR003"`. Unnumbered products require [name search](https://api.pull-price.com/find).
+
+For an agent, ask “Run the MST001 example. Show all products with their card links, printing, date and market USD. Ask me which copy I own before calculating anything.”
+
+Use `marketUsdCents` only for `quoted` results. Divide by 100 for USD. The guide shows one finish per product. Asking prices, unknown finishes, missing prices and market quotes older than seven days return null. A successful lookup with zero matches differs from a failed download, which exits with an error.
+
+Open the matching `preview` link for a history example. For other sets or scheduled refreshes, [get a free key](https://api.pull-price.com/signup?via=github) and [batch your confirmed product IDs](#refresh-trading-card-prices-in-one-python-request). Use the public guides for occasional lookups.
 
 ## Use PullPrice with a coding agent
 
