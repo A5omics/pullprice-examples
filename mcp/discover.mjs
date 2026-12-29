@@ -1,0 +1,48 @@
+import {readFileSync} from 'node:fs'
+import {fileURLToPath} from 'node:url'
+
+// This directory contains identities only. Always check the live set before quoting.
+const rows = JSON.parse(readFileSync(new URL('public-directory.json',import.meta.url),'utf8'))
+const normalize = s => s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
+  .replace(/[’']/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+const names = rows.map(row=>normalize(row[3]))
+
+export function discover({by,value,page=1}) {
+  if (typeof value!=='string' || /\p{C}/u.test(value) || value.length>160 ||
+      !Number.isSafeInteger(page) || page<1) throw Error('Check the search term and page.')
+  value=value.trim()
+  let matches
+  if (by==='name') {
+    const term=normalize(value)
+    if ([...term.replaceAll(' ','')].length<3) throw Error('Enter at least three letters or digits.')
+    matches=rows.filter((_,i)=>names[i].includes(term))
+  } else if (by==='product' && /^[1-9][0-9]{0,8}$/.test(value)) {
+    matches=rows.filter(row=>String(row[1])===value)
+  } else if (by==='number' && /^[A-Za-z0-9][A-Za-z0-9./ -]{0,49}$/.test(value)) {
+    matches=rows.filter(row=>row[2].toLowerCase()===value.toLowerCase())
+  } else throw Error('Use name, number or product with a valid value.')
+  const offset=(page-1)*10
+  if (page>1 && offset>=matches.length) throw Error('Page outside results. Start at page 1.')
+  return {
+    directoryUTC:'2026-12-29',sets:7,matches:matches.length,page,
+    nextPage:offset+10<matches.length?page+1:null,
+    next:matches.length ? 'Confirm the printing before using lookupPublicCard with lookup. Verify the returned identity and date.' :
+      'No match in this snapshot. Check the full catalog at https://api.pull-price.com/find',
+    candidates:matches.slice(offset,offset+10).map(([edition,tcgplayerProductId,collectorNumber,name])=>({
+      name,collectorNumber,edition,tcgplayerProductId,
+      source:'https://api.pull-price.com/prices/'+edition+'#product-'+tcgplayerProductId,
+      lookup:{edition,by:'product',value:String(tcgplayerProductId)}
+    }))
+  }
+}
+
+if (process.argv[1]===fileURLToPath(import.meta.url)) {
+  const [by,value,page='1',extra]=process.argv.slice(2)
+  try {
+    if (extra!==undefined || !/^[1-9]\d*$/.test(page)) throw Error('Usage: node discover.mjs name|number|product VALUE [PAGE]')
+    console.log(JSON.stringify(discover({by,value,page:Number(page)}),null,2))
+  } catch (error) {
+    console.error(error.message)
+    process.exitCode=1
+  }
+}

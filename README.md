@@ -1,5 +1,7 @@
 # PullPrice card price API examples for Python, Node.js and Google Sheets
 
+**Know the card but not the set?** Run `node mcp/discover.mjs number 086/198` from this folder with Node.js 22.12+ alone. [Find the right printing across seven sets](mcp/#find-the-set-before-checking-a-price) by name, collector number or TCGplayer ID, then check its price. The search runs offline.
+
 [Try the free MCP card lookup](mcp/#look-up-real-card-prices-without-a-key) for Pokémon, Magic and Flesh and Blood. Ask for Charizard ex by collector number, compare two versions of Nuu or find Cloud by name. No signup required.
 
 [Search long and split card names with MCP](mcp/#match-a-long-or-split-card-title) using an API key. Check a double-sided Magic token or a Star Wars Unlimited foil by full title and collector number before requesting a price.

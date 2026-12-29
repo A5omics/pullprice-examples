@@ -12,7 +12,7 @@ async function connect(t,read) {
   await Promise.all([server.connect(a),client.connect(b)])
   t.after(async()=>{await client.close();await server.close()})
   const {tools} = await client.listTools()
-  assert.deepEqual(tools.map(tool=>tool.name),['lookupPublicCard'])
+  assert.deepEqual(tools.map(tool=>tool.name),['lookupPublicCard','discoverPublicCard'])
   assert.equal(tools[0].annotations.readOnlyHint,true)
   return params=>client.callTool({name:'lookupPublicCard',arguments:{...query,...params}})
 }
@@ -107,4 +107,57 @@ test('Prize Pack Series preserves the exact number and edition',async t=>{
   })
   const r=await call({edition:'pokemon-prize-pack-series',value:'019/189'})
   assert.equal(r.structuredContent.products[0].tcgplayerProductId,475982)
+})
+
+import {discover} from './discover.mjs'
+import {readFileSync} from 'node:fs'
+
+test('the offline directory preserves every product and returns no prices',()=>{
+  const rows=JSON.parse(readFileSync(new URL('public-directory.json',import.meta.url)))
+  assert.equal(new Set(rows.map(row=>row[1])).size,3387)
+  assert.equal(new Set(rows.map(row=>row[0])).size,7)
+  for(const [edition,id,number,name] of rows) {
+    const r=discover({by:'product',value:String(id)})
+    assert.equal(r.matches,1)
+    const [p]=r.candidates
+    assert.deepEqual(p.lookup,{edition,by:'product',value:String(id)})
+    assert.equal(p.name,name)
+    assert.equal(p.collectorNumber,number)
+    assert.ok(!('marketUsdCents' in p))
+  }
+})
+test('search paginates, preserves leading zeros and handles misses and malformed input',()=>{
+  const q={by:'name',value:'CHARIZARD'}
+  const a=discover(q), b=discover({...q,page:a.nextPage})
+  assert.equal(a.matches,12)
+  assert.equal(b.nextPage,null)
+  assert.equal(new Set([...a.candidates,...b.candidates].map(r=>r.tcgplayerProductId)).size,12)
+  assert.equal(discover({by:'number',value:'86/198'}).matches,0)
+  assert.equal(discover({by:'number',value:'mst001'}).matches,2)
+  assert.equal(discover({by:'name',value:'Cloud Midgar Mercenary'}).matches>=2,true)
+  for (const args of [{page:3},{page:0},{value:'***'},{value:'a\nbc'},{by:'product',value:'01'},{by:'number',value:'--help'}]) assert.throws(()=>discover({...q,...args}))
+})
+test('unknown edition can be resolved offline, then either exact product checked',async t=>{
+  const reads=[]
+  const server=publicServer(async args=>{
+    reads.push(args)
+    return {matches:1,products:[{tcgplayerProductId:Number(args.value)}]}
+  })
+  const client=new Client({name:'discovery',version:'1'})
+  const [a,b]=InMemoryTransport.createLinkedPair()
+  await Promise.all([server.connect(a),client.connect(b)])
+  t.after(async()=>{await client.close();await server.close()})
+  const search=args=>client.callTool({name:'discoverPublicCard',arguments:args})
+  const result=await search({by:'number',value:'086/198'})
+  assert.deepEqual(JSON.parse(result.content[0].text),result.structuredContent)
+  const {candidates}=result.structuredContent
+  assert.deepEqual(candidates.map(p=>p.tcgplayerProductId),[518689,487951])
+  assert.equal((await search({by:'name',value:'ab'})).isError,true)
+  assert.equal((await search(query)).isError,true)
+  assert.deepEqual(reads,[])
+  for (const p of candidates) {
+    const quote=await client.callTool({name:'lookupPublicCard',arguments:p.lookup})
+    assert.equal(quote.structuredContent.products[0].tcgplayerProductId,p.tcgplayerProductId)
+  }
+  assert.deepEqual(reads.map(r=>r.edition),['pokemon-prize-pack-series','pokemon-scarlet-violet'])
 })

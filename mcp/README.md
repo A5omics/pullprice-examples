@@ -2,6 +2,28 @@
 
 Connect a local Model Context Protocol client to PullPrice over stdio. Estimate your batch history costs without creating an account. Then [search for your own card](#search-your-own-catalog) and confirm a printing before asking for its USD market price.
 
+## Find the set before checking a price
+
+From the repository root, try these offline searches with Node.js 22.12+ alone. No API key or package installation is needed for this step.
+
+```sh
+node mcp/discover.mjs number 086/198
+node mcp/discover.mjs name Charizard
+node mcp/discover.mjs name Charizard 2
+node mcp/discover.mjs product 518689
+```
+
+Gardevoir ex **086/198** appears twice. Compare the set logo with your card before checking a price.
+
+| Set | TCGplayer ID | Live checklist |
+|---|---:|---|
+| Pokémon Prize Pack Series | 518689 | [Check Prize Pack](https://api.pull-price.com/prices/pokemon-prize-pack-series#product-518689) |
+| Pokémon Scarlet & Violet | 487951 | [Check Scarlet & Violet](https://api.pull-price.com/prices/pokemon-scarlet-violet#product-487951) |
+
+The Dec 29, 2026 directory lists 3,387 products across seven sets. It contains no prices. Keep leading zeros. For a miss, try [the full catalog](https://api.pull-price.com/find).
+
+With [the public server connected](#connect-an-agent-over-stdio), ask your agent to call `discoverPublicCard` with `{"by":"number","value":"086/198"}`. Follow `nextPage` using the same query and the returned page number as `page`. Ask the collector to confirm the printing. Pass the chosen candidate’s `lookup` unchanged to `lookupPublicCard`. Verify the ID, name, number and finish against the live result. If the identity changed or the price is unavailable, leave it blank.
+
 ## Look up real card prices without a key
 
 Use Node.js 22.12+, npm and Python 3.10+ on macOS or Linux. Clone the repository so the server can use [the public CSV reader](../public_prices.py). From the repository root run
