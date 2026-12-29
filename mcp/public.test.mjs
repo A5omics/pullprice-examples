@@ -244,6 +244,9 @@ test('public batch validates every input before reading and passes only unique n
   const ok=await call(['https://www.tcgplayer.com/product/517045?ref=private','id:630870'])
   assert.deepEqual(reads,[{edition:'pokemon-151',ids:['517045','630870']}])
   assert.deepEqual(ok.structuredContent.missingProductIds,[630870])
+  assert.equal(ok.structuredContent.catalogChecks[0].candidate.edition,'mtg-final-fantasy')
+  assert.equal(ok.structuredContent.catalogChecks[0].tcgplayerProductId,630870)
+  assert.ok(!ok.structuredContent.comparisonPreview)
   assert.deepEqual(JSON.parse(ok.content[0].text),ok.structuredContent)
   const fail=await call(['1'])
   assert.equal(fail.isError,true)
@@ -309,4 +312,28 @@ test('comparison preview keeps both normalized IDs and never picks a partial pai
   assert.equal(await call(['https://www.tcgplayer.com/product/543928?tracking=private','id:551458']),
     'https://api.pull-price.com/try?via=github&product=543928&compare=551458')
   for(const values of [['1'],['1','9'],['1','2','3'],['1','2','9']])assert.equal(await call(values),undefined)
+})
+
+test('snapshot misses retain only the normalized ID in the full catalog handoff',()=>{
+  const missing=discover({by:'product',value:'https://www.tcgplayer.com/product/8989/foo?ref=private'})
+  assert.equal(missing.matches,0)
+  assert.deepEqual(missing.candidates,[])
+  assert.deepEqual(missing.catalogChecks,[{tcgplayerProductId:8989,preview:'https://api.pull-price.com/try?via=github&product=8989'}])
+  assert.ok(!JSON.stringify(missing).includes('private'))
+  for(const [by,value] of [['name','Black Lotus'],['number','8989'],['product','517045']])
+    assert.ok(!('catalogChecks' in discover({by,value})))
+})
+
+test('single misses suggest the exact other edition without another download or a price',async t=>{
+  let reads=0
+  const call=await connect(t,async()=>{reads++;return {matches:0,products:[]}})
+  const miss=(await call({by:'product',value:'id:630870'})).structuredContent
+  assert.equal(miss.matches,0)
+  assert.deepEqual(miss.products,[])
+  assert.deepEqual(miss.catalogChecks[0].candidate,discover({by:'product',value:'630870'}).candidates[0])
+  assert.ok(!JSON.stringify(miss).includes('marketUsdCents'))
+  assert.equal(reads,1)
+  const same=(await call({by:'product',value:'517045'})).structuredContent
+  assert.ok(!same.catalogChecks[0].candidate)
+  assert.ok(!(await call({by:'name',value:'No match'})).structuredContent.catalogChecks)
 })

@@ -34,7 +34,13 @@ With [the public server connected](#connect-an-agent-over-stdio), ask your agent
 
 Ask the agent to call `discoverPublicCard` with `{"by":"product","value":"https://www.tcgplayer.com/product/517045"}`. The local directory identifies Charizard ex, 199/165 from Pokémon 151. Confirm that printing, then pass its `lookup` object to `lookupPublicCard`. Check the returned product ID, finish, price basis and date. A missing quote means the price is unavailable.
 
-Both tools accept a decimal ID, `id:517045` or a direct TCGplayer product link up to 512 characters. The tools extract the ID locally and never open the pasted URL. Use clean links because your chat client or shell may retain inputs. If the product is outside the seven sets, paste the link into the [full catalog finder](https://api.pull-price.com/find) and choose **Use in API** on the matching result.
+Both tools accept a decimal ID, `id:517045` or a direct TCGplayer product link up to 512 characters. The tools extract the ID locally and never open the pasted URL. Use clean links because your chat client or shell may retain inputs. For names and collector numbers outside the sample, use the [full catalog finder](https://api.pull-price.com/find).
+
+### When the set does not contain the product
+
+Try `node discover.mjs product 8989`. Black Lotus from Unlimited Edition is outside the seven sample sets. The result keeps zero matches and offers [a full catalog preview for product 8989](https://api.pull-price.com/try?via=github&product=8989). Choose **Show prices** and confirm the card and printing. If the product is unknown or has no recorded history, leave the price unavailable.
+
+For an exact ID missing from a sample, read `catalogChecks` in the result. Each entry includes the numeric `tcgplayerProductId` and a `preview` link. When another sample set contains the same ID, inspect `candidate` and confirm the printing before passing its `lookup` to `lookupPublicCard`. These suggestions do not add prices to the response. A batch keeps the original `missingProductIds`. The server never opens a preview or changes sets automatically.
 
 ## Look up real card prices without a key
 

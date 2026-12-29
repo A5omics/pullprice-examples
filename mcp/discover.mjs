@@ -31,6 +31,25 @@ export function parseName(value) {
   return {term,number}
 }
 
+// A prefilled form gives the user a way to check an ID. It is never proof
+// that the product exists, has a price or has any history.
+export function catalogCheck(value,edition) {
+  const id=productId(value)
+  if (!id) throw Error('Use a TCGplayer product link or product ID.')
+  const check={tcgplayerProductId:Number(id),preview:'https://api.pull-price.com/try?via=github&product='+id}
+  if (edition) {
+    const row=rows.find(r=>String(r[1])===id && r[0]!==edition)
+    if (row) check.candidate=candidate(row)
+  }
+  return check
+}
+
+function candidate([edition,tcgplayerProductId,collectorNumber,name]) {
+  return {name,collectorNumber,edition,tcgplayerProductId,
+    source:'https://api.pull-price.com/prices/'+edition+'#product-'+tcgplayerProductId,
+    lookup:{edition,by:'product',value:String(tcgplayerProductId)}}
+}
+
 export function discover({by,value,page=1}) {
   if (typeof value!=='string' || /\p{C}/u.test(value) || value.length>(by==='product'?512:160) ||
       !Number.isSafeInteger(page) || page<1) throw Error('Check the search term and page.')
@@ -53,12 +72,10 @@ export function discover({by,value,page=1}) {
     directoryUTC:'2026-12-29',sets:7,matches:matches.length,page,
     nextPage:offset+10<matches.length?page+1:null,
     next:matches.length ? 'Confirm the printing before using lookupPublicCard with lookup. Verify the returned identity and date.' :
+      by==='product' ? 'No match in the seven-set snapshot. Offer the catalogChecks preview to check this ID. Verify the printing and availability before quoting.' :
       'No match in this snapshot. Check the full catalog at https://api.pull-price.com/find',
-    candidates:matches.slice(offset,offset+10).map(([edition,tcgplayerProductId,collectorNumber,name])=>({
-      name,collectorNumber,edition,tcgplayerProductId,
-      source:'https://api.pull-price.com/prices/'+edition+'#product-'+tcgplayerProductId,
-      lookup:{edition,by:'product',value:String(tcgplayerProductId)}
-    }))
+    ...(!matches.length && by==='product' ? {catalogChecks:[catalogCheck(value)]} : {}),
+    candidates:matches.slice(offset,offset+10).map(candidate)
   }
 }
 
