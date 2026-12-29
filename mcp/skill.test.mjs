@@ -1,0 +1,50 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {execute} from '../skills/pullprice/scripts/pullprice.mjs'
+const id='68c81f5d-d6ae-465b-930a-6d7f7bc9baf2'
+const pin='551458:'+id
+const key='fake-secret'
+function mock(t,request) {
+  const prev=process.env.PULLPRICE_KEY
+  process.env.PULLPRICE_KEY=key
+  t.after(()=>{if(prev===undefined) delete process.env.PULLPRICE_KEY; else process.env.PULLPRICE_KEY=prev})
+  return t.mock.method(globalThis,'fetch',async (url,options)=>{
+    assert.equal(new URL(url).origin,'https://api.pull-price.com')
+    assert.equal(options.redirect,'error')
+    assert.equal(url.includes(key),false)
+    return request(new URL(url),options.headers)
+  })
+}
+test('estimate does not send a configured key',async t=>{
+  mock(t,(url,headers)=>{
+    assert.equal(headers.Authorization,undefined)
+    assert.equal(url.pathname,'/v1/estimate')
+    return Response.json({currency:'USD',input:{products:10,refreshes:30,days:90},plans:[{id:'test',name:'Test',fits:true,monthlyCalls:60,priceCents:799}],recommended:'test'})
+  })
+  assert.equal((await execute(['estimate','10','30','90'])).monthlyCalls,60)
+})
+test('reject credentials, URL queries and duplicate IDs before network',async t=>{
+  const fetch=mock(t,()=>assert.fail())
+  for (const q of [key,'https://example.org','pp_live_test']) await assert.rejects(execute(['search',q,'--game','magic']))
+  await assert.rejects(execute(['watch',pin,pin]))
+  assert.equal(fetch.mock.callCount(),0)
+})
+test('respects a rate limit without retries',async t=>{
+  const fetch=mock(t,()=>new Response(null,{status:429,headers:{'Retry-After':'17'}}))
+  await assert.rejects(execute(['watch',pin]),/Wait 17 seconds/)
+  assert.equal(fetch.mock.callCount(),1)
+})
+test('exclude carried days and nulls from capped windows',async t=>{
+  const day=i=>new Date(Date.now()-i*86400000).toISOString().slice(0,10)
+  const history=[{date:day(0),observed:false,avg:2},{date:day(1),observed:true,avg:null}]
+  mock(t,(url,headers)=>{
+    assert.equal(headers.Authorization,'Bearer '+key)
+    return Response.json({currency:'USD',source:'tcgcsv_tcgplayer',missing:[],lane:'raw',days:30,data:[{id,tcgplayerProductId:551458,history}]})
+  })
+  for (let n=0;n<=2;n++){
+    const result=await execute(['watch',pin,'--days','90'])
+    assert.equal(result.windowLimited,true)
+    assert.deepEqual(result.data[0].coverage,{observedDays:n,daysWithoutObservedAverage:30-n,comparison:n<2?'insufficient_observations':'partial_window'})
+    history.push({date:day(2+n),observed:true,avg:1})
+  }
+})

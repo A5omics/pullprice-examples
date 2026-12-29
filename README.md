@@ -8,7 +8,14 @@
 
 ## Use PullPrice with a coding agent
 
-[Read the PullPrice skill](skills/pullprice/SKILL.md) for Pokémon, Magic and Flesh and Blood price lookups. It pairs the exact printing with its TCGplayer product ID and keeps missing prices out of totals. For a project that uses Codex, copy the [pullprice folder](skills/pullprice) into the project's `.agents/skills/` directory. The skill contains instructions only.
+[Read the PullPrice skill](skills/pullprice/SKILL.md) for Pokémon, Magic and Flesh and Blood price lookups. It pairs the exact printing with its TCGplayer product ID and keeps missing prices out of totals. For a project that uses Codex, copy the [pullprice folder](skills/pullprice) into the project's `.agents/skills/` directory. The [bundled Node.js command](skills/pullprice/scripts/pullprice.mjs) runs on Node.js 22.12+ without npm packages or an MCP server.
+
+From this repository, estimate usage without signing in. With PULLPRICE_KEY configured locally, the second command lists both Nuu printings so you can choose one before requesting prices.
+
+```sh
+node skills/pullprice/scripts/pullprice.mjs estimate 10 30 90
+node skills/pullprice/scripts/pullprice.mjs search Nuu --game flesh-blood-tcg --set mst-23476 --number MST001
+```
 
 Try this without an API key in a session with web access.
 
