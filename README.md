@@ -1,6 +1,6 @@
 # PullPrice card price API examples for Python, Node.js and Google Sheets
 
-[Search for a card by name in Python](#find-a-card-by-name-and-get-its-price-in-python), look up current USD prices by TCGplayer product ID, chart price history, update an inventory CSV or check a price target in Google Sheets. [Build a local SQLite price database](#import-card-prices-and-history-into-sqlite) for apps and agents.
+[Search for a card by name in Python](#find-a-card-by-name-and-get-its-price-in-python), look up current USD prices by TCGplayer product ID, chart price history, [compare inventory exports](#compare-two-inventory-exports-offline) or check a price target in Google Sheets. [Build a local SQLite price database](#import-card-prices-and-history-into-sqlite) for apps and agents.
 
 **[Try two cards without signing up](https://api.pull-price.com/try?via=github)** · [Get a free key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Coverage and status](https://api.pull-price.com/v1/status)
 
@@ -304,6 +304,25 @@ python3 watchlist.py watchlist.csv --days 30 -o prices.csv
 The default history report keeps the 15 columns in the [dated example](https://api.pull-price.com/examples/prices-2026-12-26.csv). Inspect `basis`, `as_of` and `status` before using history values. They can include older prices, listing asks or unspecified quotes. Use `--inventory` for a market subtotal. See [batch history](https://api.pull-price.com/docs#batch-history) for plan limits.
 
 Run `python3 -m unittest test_watchlist` for offline checks.
+
+## Compare two inventory exports offline
+
+Did the market move, or did a card lose its quote? Put [compare_inventory.py](compare_inventory.py) beside [watchlist.py](watchlist.py) and use Python 3.10 or later. From this repository’s root, compare the two included [sample exports](snapshots) without a key or network access.
+
+~~~sh
+python3 compare_inventory.py 2026-12-28 snapshots/inventory-2026-12-28.csv 2026-12-29 snapshots/inventory-2026-12-29.csv
+~~~
+
+The 14 comparable copies fell by **$2.88**. Three Charizard ex cards fell by $1 each, two Clouds gained $0.06 each and both Nuu versions held steady. Fireball had only a euro reference. The quoted subtotal went from $1,060.55 to $1,057.67.
+
+For your own [inventory exports](#reprice-a-csv-with-python), pass each file’s UTC export date followed by its filename, earlier export first. Keep the original headers and values. Each quoted observation must be within seven days of its export date. The report compares saved snapshots and makes no claim about prices today.
+
+- Read the JSON field `summary.price_change_cents` for movement in integer USD cents. A null value means there were no comparable copies. Zero means the comparable copies had no net change.
+- Rows match by product ID and requested finish. The tool checks the returned card name, game, set, collector number and printing, and excludes observations that moved backward in time. It uses the smaller quantity for the price comparison.
+- `other_subtotal_changes_cents` explains changes to the quoted subtotal from added or removed copies, lost or newly available quotes and changes in identity or date. A negative `quote_lost` removes an old amount from the subtotal. The missing price stays null.
+- Inspect `rows` for each pair of statuses and dates. A changed requested finish appears as a removed line and an added line. This report cannot infer buys, sales or realized gains.
+
+Run `python3 -m unittest test_compare_inventory` for the offline comparison tests.
 
 ## Watch targets in Google Sheets
 
