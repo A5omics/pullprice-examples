@@ -11,7 +11,15 @@ CODE = r"[a-zA-Z0-9][a-zA-Z0-9-]{0,63}"
 UUID = r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
 
 
-def search(name, game, *, set_code=None, number=None, page=1, key=None):
+def valid_number(number):
+    """Allow literal catalog punctuation, never URLs, credentials or controls."""
+    return (isinstance(number, str) and number.strip() == number
+            and bool(re.fullmatch(r"[A-Za-z0-9 ./+*()\[\]|_:-]{1,50}", number))
+            and bool(re.search(r"[A-Za-z0-9]", number))
+            and not re.search(r"pp_(live|test)_|bearer |://|www\.|\S//\S", number, re.I))
+
+
+def search(name, game, *, set_code=None, number=None, page=1, key=None, exact_title=None):
     """Fetch one page of candidates, preserving separate cards with a shared product."""
     if (not isinstance(name, str) or not 3 <= len(name) <= 80 or name.strip() != name
             or not name.isprintable() or not 1 <= len(name.split()) <= 6
@@ -23,9 +31,12 @@ def search(name, game, *, set_code=None, number=None, page=1, key=None):
             raise ValueError("Use the game and set codes from PullPrice.")
     if type(page) is not int or not 1 <= page <= 20:
         raise ValueError("Use a page from 1 to 20.")
-    if number is not None and (not isinstance(number, str) or number.strip() != number
-            or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ./-]{0,49}", number)):
+    if number is not None and not valid_number(number):
         raise ValueError("Provide the collector number as text, keeping leading zeros.")
+    if exact_title is not None and (not isinstance(exact_title, str)
+            or not 1 <= len(exact_title) <= 300 or not exact_title.isprintable()
+            or not exact_title.strip()):
+        raise ValueError("Use the full printed catalog title.")
     params = dict(q=name, game=game, limit=5, page=page, fields=FIELDS)
     if set_code is not None:
         params["set"] = set_code
@@ -66,8 +77,12 @@ def search(name, game, *, set_code=None, number=None, page=1, key=None):
         cards.append(dict(id=uid, game=game, name=row["name"], setCode=code,
                           setName=row["set"]["name"], collectorNumber=num, rarity=row.get("rarity"),
                           tcgplayerProductId=pid, url=url))
-    return dict(total=total, page=page, nextPage=page + 1 if page < 20 and 5 * page < total else None,
-                data=cards)
+    next_page = page + 1 if page < 20 and 5 * page < total else None
+    if exact_title is not None:
+        return dict(candidateTotal=total, page=page, nextPage=next_page,
+                    moreCandidates=5 * page < total,
+                    data=[c for c in cards if c["name"] == exact_title])
+    return dict(total=total, page=page, nextPage=next_page, data=cards)
 
 
 def lookup(name, game, *, card_id=None, days=None, key=None, **filters):
@@ -112,6 +127,7 @@ if __name__ == "__main__":
     parser.add_argument("--game", required=True)
     parser.add_argument("--set", dest="set_code")
     parser.add_argument("--number")
+    parser.add_argument("--exact-title", help="Keep only this exact catalog title on the requested page.")
     parser.add_argument("--page", type=int, default=1)
     parser.add_argument("--id", dest="card_id")
     parser.add_argument("--days", type=int, choices=[30, 90])

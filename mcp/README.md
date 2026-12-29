@@ -170,10 +170,12 @@ After setup, use `title` with your key in the environment when the printed catal
 ```sh
 node client.mjs title "Zombie (0019) // Goblin Double-Sided Token" --game magic --set cmm-23020 --number "19 // 27"
 node client.mjs title "Millennium Falcon - Get Out And Push (Hyperspace Foil)" --game star-wars-unlimited --set jtl-23956 --number 983
+node client.mjs title "Alice of Light // Alice of Shadow" --game force-of-will --set bfa-1781 --number 'BFA-076/*'
+node client.mjs title "Amagase Muyu, Code 2434" --game wixoss --set wxdi-cp01-23371 --number 'WXDi-CP01-045[EN]'
 node client.mjs title "Goro*" --game universus --set mkx-2272 --number 37
 ```
 
-The client sends up to six words and your filters to `searchCards`. It checks the full title and supplied filters locally on one page of five candidates. `candidateTotal` counts all candidates before that check. An empty page can have additional matches. Follow `nextPage` with `--page 2` and narrow by set or number if you reach page 20. For unsupported collector symbols, omit the number and check it yourself on the returned cards. For partial names, use `search` below.
+The client sends up to six words and your filters to `searchCards`. It checks the full title and supplied filters locally on one page of five candidates. `candidateTotal` counts all candidates before that check. An empty page can have additional matches. Follow `nextPage` with `--page 2` and narrow by set or number if you reach page 20. For numbers with brackets, plus signs, pipes, parentheses, underscores, colons or asterisks, the command checks the entire number locally after retrieving the page. Check `numberFilter` for `local`, `server` or `none`. Include the set to narrow the results. Unsupported characters cause an error before search. For partial names, use `search` below.
 
 Confirm the printing, number and product ID. Repeat the same command and page with `--id CARD_UUID` to request a market quote, or add `--days 30` for history. The client checks the title again before requesting either. A listing alone can yield `not_market` with a blank price. Never include private text or credentials in card arguments.
 

@@ -46,3 +46,27 @@ test('reject unsafe inputs locally',async()=>{
    assert.equal(calls,0)
  }
 })
+
+test('extended numbers only admit literal matches across otherwise identical titles',async()=>{
+ for (const number of ['WXDi-CP01-045[EN]','1/116 | 2BET','ESD04-005+','V-MB01/028EN_B','/99','BFA-076/*','ST2-011 (AxO)','G-BT08/Re:01EN']) {
+   const selection=[...args.slice(0,-1),number]
+   const search=async(name,q)=>{
+     assert.equal(name,'searchCards')
+     assert.ok(!Object.hasOwn(q,'collector_number'))
+     assert.equal(q.set,'cmm-23020')
+     return {...page,data:[{...card,collectorNumber:number},{...card,id:'wrong',collectorNumber:number+'A'}]}
+   }
+   const r=await byTitle(search,selection)
+   assert.equal(r.numberFilter,'local')
+   assert.deepEqual(r.data.map(c=>c.id),['good'])
+   await assert.rejects(byTitle(search,[...selection,'--id','wrong']),/Choose a listed/)
+ }
+})
+
+test('invalid numbers cannot widen a title search', async()=>{
+ for(const value of ['','pp_live_1234','https://example.org','1\tR',' 4','+','A'.repeat(51),'04\n']){
+   let count=0
+   await assert.rejects(byTitle(async()=>{count++},[...args.slice(0,-1),value]))
+   assert.equal(count,0)
+ }
+})

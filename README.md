@@ -99,7 +99,19 @@ def quote_nuu(confirmed_id):
     return lookup("Nuu", "flesh-blood-tcg", number="MST001", card_id=confirmed_id)
 ~~~
 
-Run `python3 -m unittest test_find_card` for offline checks.
+### Match special collector numbers and alternate art
+
+Quote the number in your shell. The Python client sends literal punctuation in the number to PullPrice. The optional `--exact-title` filter runs locally on each page before it accepts a card ID.
+
+```sh
+python3 find_card.py "Godzilla(1995)" --game godzilla-card-game --set esd04-24950 --number 'ESD04-005+'
+python3 find_card.py "Alice of Light" --game force-of-will --set bfa-1781 --number 'BFA-076/*'
+python3 find_card.py "Alice of Light" --game force-of-will --set bfa-1781 --number 'BFA-076/*' --exact-title "Alice of Light // Alice of Shadow"
+```
+
+The last two commands use a number shared by the standard and Full Art printings. With `--exact-title`, `candidateTotal` counts results before title filtering. Follow `nextPage` even if the current page is empty. Keep the same filters and page when confirming a UUID with `--id`.
+
+Run `python3 -m unittest test_find_card test_extended_numbers` for offline checks.
 
 ## Refresh trading card prices in one Python request
 
