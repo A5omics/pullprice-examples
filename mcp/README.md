@@ -46,12 +46,15 @@ Use Node.js 22.12+, npm and Python 3.10+ on macOS or Linux. Clone the repository
 cd mcp
 npm ci --ignore-scripts
 node public-client.mjs pokemon-151 number 199/165
+node public-client.mjs mtg-final-fantasy name "Cloud Midgar Mercenary"
 node public-client.mjs mtg-final-fantasy name "Cloud #10"
 node public-client.mjs fab-part-the-mistveil name "Nuu #MST001"
 node public-client.mjs pokemon-151 product "https://www.tcgplayer.com/product/517045"
 node public-client.mjs mtg-final-fantasy name Cloud
 node public-client.mjs fab-part-the-mistveil number MST001
 ```
+
+Names can omit punctuation and accents. A search for `Cloud Midgar Mercenary` includes several treatments. Add `#10` to narrow the result, then verify the printing before using the price.
 
 The two Pokémon 151 commands identify the same Charizard ex. The MST001 search can return both Nuu and Nuu (Marvel). Compare the card links and product IDs before choosing. For Pokémon Prize Pack Series, run `node public-client.mjs pokemon-prize-pack-series product 475982` for Charizard V 019/189. Check the number before quoting a price. Charizard V 017/172 is a different printing. The other set codes are `pokemon-scarlet-violet`, `mtg-foundations` and `fab-welcome-to-rathe`. A name needs at least three characters. Keep leading zeros on collector numbers.
 

@@ -61,6 +61,11 @@ def lookup(edition, number=None, *, name=None, product=None, read=download, toda
     if product is not None and (type(product) is not int or not 1 <= product <= 999999999):
         raise ValueError("Use a numeric TCGplayer product ID.")
     term = name.strip().casefold() if name is not None else None
+    # Keep literal matches, including short punctuation-heavy titles. Only
+    # broaden a name when at least three letters or digits remain.
+    folded = normalized_title(name) if name is not None else ""
+    if len(folded.replace(" ", "")) < 3:
+        folded = ""
     printed = None
     if name is not None and "#" in name:
         label, _, suffix = name.partition("#")
@@ -101,7 +106,8 @@ def lookup(edition, number=None, *, name=None, product=None, read=download, toda
                 status, cents = "quoted", value
         if ((number is not None and num.casefold() == number.casefold())
                 or (printed is not None and num.lower() == printed and term in normalized_title(title))
-                or (printed is None and term is not None and term in title.casefold())
+                or (printed is None and term is not None
+                    and (term in title.casefold() or (folded and folded in normalized_title(title))))
                 or product == int(pid)):
             matches.append(dict(tcgplayerProductId=int(pid), name=title, collectorNumber=num,
                                 printing=finish or None, status=status, marketUsdCents=cents,

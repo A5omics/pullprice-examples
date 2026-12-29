@@ -33,6 +33,21 @@ class PublicPrices(unittest.TestCase):
             with self.assertRaises(ValueError):
                 run(**case)
 
+    def test_name_only_matches_offline_punctuation_without_guessing_a_printing(self):
+        other = ROW.replace("551458", "543928").replace("Desire", "Desire (Marvel)")
+        def search(term, rows=(ROW, other)):
+            result = p.lookup(EDITION, name=term, today=date(2026, 12, 29),
+                              read=lambda _: "\n".join([p.HEADER, *rows]))
+            return [entry["tcgplayerProductId"] for entry in result["products"]]
+        for query in ("Nuu Alluring Desire", "Núu   Alluring", "Nuu, Alluring", "Nuu-Alluring"):
+            self.assertEqual(search(query), [551458, 543928])
+        self.assertEqual(search("Desire Marvel"), [543928])
+        self.assertEqual(search("Gardenias Vigor", [ROW.replace("Nuu, Alluring Desire", "Gardenia’s Vigor")]), [551458])
+        self.assertEqual(search("..."), [])
+        self.assertEqual(search("N.u"), [])
+        self.assertEqual(search("Nuu #MST1"), [])
+        self.assertEqual(search("Nuu Alluring #MST001"), [551458, 543928])
+
     def test_combined_name_and_exact_number(self):
         marvel = ROW.replace("551458", "543928").replace("Desire", "Desire (Marvel)")
         def run(value):
