@@ -5,7 +5,7 @@ import {run} from './workflow.mjs'
 
 const args = process.argv.slice(2)
 const usage = `node client.mjs estimate PRODUCTS REFRESHES_PER_MONTH DAYS
-node client.mjs watch PRODUCT_ID:CARD_UUID [...] [--days 1-90]
+node client.mjs watch PRODUCT_ID:CARD_UUID [...] [--max-age-days 0-7 | --days 1-90]
 node client.mjs search "Card name" --game CODE [--set CODE] [--number TEXT] [--page 1-20]
   [--id CARD_UUID [--days 30|90 [--view summary|observations]]]
 node client.mjs [charizard|cloud|nuu] [card-uuid] [30|90] [summary|observations]`

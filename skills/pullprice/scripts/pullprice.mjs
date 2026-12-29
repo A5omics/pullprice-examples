@@ -89,8 +89,10 @@ export async function run(call, args) {
 // Pin both identifiers. Two different catalog cards may share a product ID.
 async function watch(call, args) {
   const {values,positionals,tokens} = parseArgs({
-    args,options:{days:{type:'string'}},allowPositionals:true,tokens:true
+    args,options:{days:{type:'string'},'max-age-days':{type:'string'}},allowPositionals:true,tokens:true
   })
+  const age = values['max-age-days'] ?? '7'
+  if (!/^[0-7]$/.test(age)) throw new Error('Invalid selection')
   const days = values.days === undefined ? null : integer(values.days,90)
   if (tokens.filter(t=>t.kind==='option').length > 1 ||
       !positionals.length || positionals.length > (days ? 50 : 100))
@@ -105,14 +107,14 @@ async function watch(call, args) {
   const tcgplayer_ids = [...pins.keys()]
   const response = days
     ? await call('getBatchHistory',{tcgplayer_ids,days,view:'summary'})
-    : await call('getCurrentQuotes',{tcgplayer_ids,max_age_days:7})
+    : await call('getCurrentQuotes',{tcgplayer_ids,max_age_days:Number(age)})
   const {data,missing,...metadata} = response
   const rows = new Map(data.map(r=>[r.tcgplayerProductId,r]))
   const seen = [...rows.keys(),...missing]
   if (seen.length !== pins.size || rows.size !== data.length ||
       new Set(seen).size !== pins.size || seen.some(product=>!pins.has(product)))
     throw new Error('Unexpected response')
-  return {...metadata,data:tcgplayer_ids.map(product=>{
+  const ordered = tcgplayer_ids.map(product=>{
     const pin = {tcgplayerProductId:product,id:pins.get(product)}
     const row = rows.get(product)
     if (!row || row.id !== pin.id) {
@@ -120,7 +122,24 @@ async function watch(call, args) {
     }
     if (days) return {...row,status:row.summary.observedCount?'observed':'no_observations'}
     return {...row,price:row.status==='quoted'?row.price:null}
-  })}
+  })
+  if (days) return {...metadata,data:ordered}
+  // One copy per confirmed product. Never turn an unavailable value into zero.
+  const quoted = ordered.filter(row=>row.status==='quoted')
+  let cents = 0
+  for (const {price} of quoted) {
+    const amount = Math.round(price * 100)
+    if (metadata.currency !== 'USD' || !Number.isSafeInteger(amount) || amount <= 0 ||
+        amount / 100 !== price || !Number.isSafeInteger(cents + amount))
+      throw new Error('Unexpected response')
+    cents += amount
+  }
+  const valuation = {
+    requested:ordered.length, priced:quoted.length, excluded:ordered.length-quoted.length,
+    coverage:!quoted.length?'unpriced':quoted.length===ordered.length?'complete':'partial',
+    subtotalUsdCents:quoted.length ? cents : null
+  }
+  return {...metadata,valuation,data:ordered}
 }
 
 const origin = 'https://api.pull-price.com'
@@ -326,7 +345,7 @@ export async function execute(args) {
 class ToolError extends Error {}
 const usage=`node pullprice.mjs estimate PRODUCTS REFRESHES_PER_MONTH DAYS
 node pullprice.mjs search "Card name" --game CODE [--set CODE] [--number TEXT] [--page 1-20]
-node pullprice.mjs watch PRODUCT_ID:CARD_UUID [...] [--days 1-90]`
+node pullprice.mjs watch PRODUCT_ID:CARD_UUID [...] [--max-age-days 0-7 | --days 1-90]`
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   const args=process.argv.slice(2)
   if (!args.length || args[0]==='--help') console.log(usage)

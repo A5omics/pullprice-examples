@@ -27,7 +27,7 @@ export async function execute(args) {
 class ToolError extends Error {}
 const usage=`node pullprice.mjs estimate PRODUCTS REFRESHES_PER_MONTH DAYS
 node pullprice.mjs search "Card name" --game CODE [--set CODE] [--number TEXT] [--page 1-20]
-node pullprice.mjs watch PRODUCT_ID:CARD_UUID [...] [--days 1-90]`
+node pullprice.mjs watch PRODUCT_ID:CARD_UUID [...] [--max-age-days 0-7 | --days 1-90]`
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   const args=process.argv.slice(2)
   if (!args.length || args[0]==='--help') console.log(usage)

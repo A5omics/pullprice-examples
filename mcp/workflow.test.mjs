@@ -132,7 +132,7 @@ test('watch refreshes two confirmed printings in one call, preserving requested 
     return {source:'fixture',currency:'USD',data:[second,first],missing:[]}
   },pins)
   assert.deepEqual(calls,[['getCurrentQuotes',{tcgplayer_ids:[517045,551458],max_age_days:7}]])
-  assert.deepEqual(result,{source:'fixture',currency:'USD',data:[first,second]})
+  assert.deepEqual(result,{source:'fixture',currency:'USD',valuation:{requested:2,priced:1,excluded:1,coverage:'partial',subtotalUsdCents:4200},data:[first,second]})
 })
 test('watch withholds a different printing and keeps missing products explicit',async()=>{
   const out=await run(async()=>({data:[{...first,id:b}],missing:[551458]}),pins)
@@ -183,5 +183,34 @@ test('watch enforces per-tool batch limits even with distinct pairs',async()=>{
     assert.equal(out.data.length,max)
     await assert.rejects(run(request,['watch',...entries.slice(0,max+1),...options]),/Invalid selection/)
     assert.equal(calls,1)
+  }
+})
+test('watch prices one of each in integer cents with a same-day cutoff',async()=>{
+  const out=await run(async(name,input)=>{
+    assert.equal(name,'getCurrentQuotes')
+    assert.equal(input.max_age_days,0)
+    return {currency:'USD',missing:[],data:[{...first,price:0.1},{...second,status:'quoted',price:0.2}]}
+  },[...pins,'--max-age-days','0'])
+  assert.deepEqual(out.valuation,{requested:2,priced:2,excluded:0,coverage:'complete',subtotalUsdCents:30})
+})
+test('watch keeps an entirely unavailable subtotal null and history separate',async()=>{
+  const missing=async()=>({data:[],missing:[517045,551458]})
+  const mixed=async()=>({currency:'USD',data:[{...first,id:b},second],missing:[]})
+  for (const request of [missing,mixed]) {
+    assert.deepEqual((await run(request,pins)).valuation,
+      {requested:2,priced:0,excluded:2,coverage:'unpriced',subtotalUsdCents:null})
+  }
+  assert.ok(!('valuation' in await run(missing,[...pins,'--days','7'])))
+})
+test('watch refuses unsupported cutoffs and conflicting options before calling',async()=>{
+  let calls=0
+  for(const flags of [['8'],['-1'],['01'],['0','--days','1'],['1','--max-age-days','2']]){
+    await assert.rejects(run(async()=>{calls++},[...pins,'--max-age-days',...flags]))
+  }
+  assert.equal(calls,0)
+})
+test('watch rejects ambiguous currency, sub-cent or unsafe quotes',async()=>{
+  for(const [currency,price] of [['EUR',1],['USD',0.123],['USD',null],['USD',1e16],['USD',0]]){
+    await assert.rejects(run(async()=>({currency,data:[{...first,price},second],missing:[]}),pins),/Unexpected response/)
   }
 })

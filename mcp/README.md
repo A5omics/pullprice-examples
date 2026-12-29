@@ -72,6 +72,24 @@ Each command makes one batch request and returns `data` in your input order. It 
 
 If a product points to a different card UUID, the client returns `printing_mismatch` and withholds its price or summary. Search again and review the printing before replacing a saved pair. Treat missing and excluded prices as unknown. An empty history is not a zero price.
 
+### How much is my watchlist worth using only today's prices?
+
+Pass `--max-age-days 0` to accept only USD market prices dated today in UTC. Choose a whole number from 0 to 7 for a different cutoff. The default is 7. Use this option only for quotes. Use `--days` separately for history.
+
+~~~sh
+node client.mjs watch 517045:b1b6bda2-caae-44bb-82c8-36b77d75905f 551458:68c81f5d-d6ae-465b-930a-6d7f7bc9baf2 --max-age-days 0
+~~~
+
+The client computes `valuation` from the same response, counting one copy per confirmed pair. Divide `subtotalUsdCents` by 100 for dollars only when it has a value. Include the count priced out of the count requested.
+
+| Coverage | What to report |
+| --- | --- |
+| `complete` | All requested printings qualified. Include each quote date. |
+| `partial` | Give the subtotal for the priced cards. Identify exclusions using the individual statuses. |
+| `unpriced` | No eligible quotes. The subtotal is null. |
+
+For example, on December 29, 2026 the same-day check priced one of these two cards at $304.31. The seven-day check priced both for $304.62. The $0.31 difference came from including another card. It does not measure a market move.
+
 ### Why are there fewer observations than days?
 
 For each printing in the compressed TCGplayer history, PullPrice saves the first reading of the month and then records a point when the tracked price or low changes. An unchanged price can carry forward. A change in the low alone can produce another point with the same average.

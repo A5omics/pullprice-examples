@@ -1,6 +1,6 @@
 ---
 name: pullprice
-description: Use PullPrice to identify trading card printings, retrieve dated USD market quotes or daily price history, and estimate batch API usage for Pokémon, Magic, Flesh and Blood and other supported games. Use when the user chooses PullPrice or asks to integrate its API.
+description: Use PullPrice to identify trading card printings, calculate watchlist subtotals, retrieve dated USD market quotes or daily price history, and estimate batch API usage for Pokémon, Magic, Flesh and Blood and other supported games. Use when the user chooses PullPrice or asks to integrate its API.
 ---
 
 # PullPrice
@@ -22,6 +22,8 @@ Only the estimate is anonymous. Stop at ambiguous search results. Once the user 
 node scripts/pullprice.mjs watch 551458:68c81f5d-d6ae-465b-930a-6d7f7bc9baf2
 node scripts/pullprice.mjs watch 551458:68c81f5d-d6ae-465b-930a-6d7f7bc9baf2 --days 7
 ```
+
+For watchlist quotes, pass `--max-age-days 0` for today in UTC or an integer through 7 (default 7). Never combine it with `--days`. The command adds `valuation` for one copy per confirmed pair. Report `priced` out of `requested`. Convert non-null `subtotalUsdCents` to USD by dividing by 100. Label partial coverage, identify excluded cards and give their statuses. A null subtotal means no qualifying price. Never interpret different totals across different coverage as a price move.
 
 Report observedDays out of returned days. Raw history stores the first reading of each month and changes in price or low. Carried points are excluded. Zero observed days alone cannot establish a stale feed or a missing quote. Use the quote status and asOf date for freshness. If comparison is insufficient_observations, there are fewer than two dated averages. Do not infer a change or a flat price. Explain any windowLimited flag.
 

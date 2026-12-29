@@ -27,7 +27,7 @@ Try this without an API key in a session with web access.
 
 ## Try the trading card MCP client
 
-[Estimate your own batch history costs](mcp/#estimate-a-custom-workload) without a key. With a free key, [search by card name, game, set and collector number](mcp/#search-your-own-catalog), confirm a printing and get its dated USD market quote or up to 30 days of price history. [Refresh a watchlist in one request](mcp/#refresh-a-watchlist-in-one-request) after confirming the cards. The Node.js MCP example runs locally without an AI subscription.
+[Estimate your own batch history costs](mcp/#estimate-a-custom-workload) without a key. With a free key, [search by card name, game, set and collector number](mcp/#search-your-own-catalog), confirm a printing and get its dated USD market quote or up to 30 days of price history. [Refresh a watchlist in one request](mcp/#refresh-a-watchlist-in-one-request) after confirming the cards. [Calculate a same-day USD subtotal](mcp/#how-much-is-my-watchlist-worth-using-only-todays-prices) with explicit counts for excluded cards. The Node.js MCP example runs locally without an AI subscription.
 
 ## Find a card by name and get its price in Python
 

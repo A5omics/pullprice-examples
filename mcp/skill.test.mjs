@@ -48,3 +48,16 @@ test('exclude carried days and nulls from capped windows',async t=>{
     history.push({date:day(2+n),observed:true,avg:1})
   }
 })
+test('same-day watch forwards zero and never counts a stale quote',async t=>{
+  const row={id,tcgplayerProductId:551458,status:'stale',price:null,asOf:new Date(Date.now()-86400000).toISOString().slice(0,10)}
+  mock(t,url=>{
+    assert.equal(url.searchParams.get('max_age_days'),'0')
+    return Response.json({currency:'USD',source:'tcgcsv_tcgplayer',marketOnly:true,maxAgeDays:0,missing:[],data:[row]})
+  })
+  const args=['watch',pin,'--max-age-days','0']
+  assert.equal((await execute(args)).valuation.subtotalUsdCents,null)
+  Object.assign(row,{status:'quoted',basis:'market',price:1.23})
+  await assert.rejects(execute(args),/could not verify/)
+  row.asOf=new Date().toISOString().slice(0,10)
+  assert.equal((await execute(args)).valuation.subtotalUsdCents,123)
+})
