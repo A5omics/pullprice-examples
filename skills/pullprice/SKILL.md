@@ -23,7 +23,7 @@ node scripts/pullprice.mjs watch 551458:68c81f5d-d6ae-465b-930a-6d7f7bc9baf2
 node scripts/pullprice.mjs watch 551458:68c81f5d-d6ae-465b-930a-6d7f7bc9baf2 --days 7
 ```
 
-Report observedDays out of returned days. If comparison is insufficient_observations, there are fewer than two dated averages. Do not infer a change or a flat price. Explain any windowLimited flag.
+Report observedDays out of returned days. Raw history stores the first reading of each month and changes in price or low. Carried points are excluded. Zero observed days alone cannot establish a stale feed or a missing quote. Use the quote status and asOf date for freshness. If comparison is insufficient_observations, there are fewer than two dated averages. Do not infer a change or a flat price. Explain any windowLimited flag.
 
 ## Estimate history costs without credentials
 

@@ -19,7 +19,13 @@ Choose a pair below. The first command requests both USD quotes in one call. The
 
 Each argument joins the TCGplayer product ID and PullPrice card UUID. Keep both together. A matching UUID confirms the catalog card. Compare the returned printing to your copy before using its price, especially for foil cards.
 
-Use price only when status is quoted. Report the asOf date. A missing or mismatched printing has no usable price. For history, compare first and last observation dates alongside their averages. The averages may include listings. Four observed days out of 30 leave 26 days without a measured average. Never fill them with zeros or infer a daily trend.
+Use price only when status is quoted. Report the asOf date. A missing or mismatched printing has no usable price. For history, compare first and last observation dates alongside their averages. The averages may include listings. Four observed days out of 30 means the summary found four stored averages. Never fill the remaining days with zeros or infer a daily trend.
+
+### Why can a current quote have zero observed days?
+
+PullPrice records the first raw reading each month and writes another when the price or low changes. The API can carry the last stored value forward with `observed: false`. The skill excludes those repeated points. A zero count alone tells you neither whether the feed ran nor whether a card is worthless.
+
+For example, [Blessing of Focus (Blue)](https://pull-price.com/cards/flesh-blood-tcg/dyn-17678/blessing-of-focus-blue-dyn161) had a $0.21 quote dated December 29, 2026. The last stored price was also $0.21 on December 8. The seven-day summary ending December 29 therefore showed zero observed days. Check the quote date for freshness. To find earlier observations, try a longer history window within your plan.
 
 [Check the cost of tracking more cards](https://api.pull-price.com/pricing/estimate) or [search for another printing](https://api.pull-price.com/agents#skill).
 
