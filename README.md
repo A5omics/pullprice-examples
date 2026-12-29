@@ -6,6 +6,16 @@
 
 [Compare market price coverage across 54 games](quote-coverage.md) · [Download the December 28, 2026 CSV](quote-coverage-2026-12-28.csv). The seven-day market filter covered 96.38% of Pokémon product IDs, 94.85% of Magic and 83.57% of Flesh and Blood in that snapshot.
 
+## Use PullPrice with a coding agent
+
+[Read the PullPrice skill](skills/pullprice/SKILL.md) for Pokémon, Magic and Flesh and Blood price lookups. It pairs the exact printing with its TCGplayer product ID and keeps missing prices out of totals. For a project that uses Codex, copy the [pullprice folder](skills/pullprice) into the project's `.agents/skills/` directory. The skill contains instructions only.
+
+Try this without an API key in a session with web access.
+
+> Use $pullprice to estimate the monthly cost of checking 10 cards 30 times a month with 90 days of price history.
+
+[Check the live estimate](https://api.pull-price.com/v1/estimate?products=10&refreshes=30&days=90) or [connect the read-only API](https://api.pull-price.com/agents). For a printing check, try “Use $pullprice to find Nuu MST001 in Flesh and Blood. Show me the variants before quoting a price.”
+
 ## Try the trading card MCP client
 
 [Estimate your own batch history costs](mcp/#estimate-a-custom-workload) without a key. With a free key, [search by card name, game, set and collector number](mcp/#search-your-own-catalog), confirm a printing and get its dated USD market quote or up to 30 days of price history. [Refresh a watchlist in one request](mcp/#refresh-a-watchlist-in-one-request) after confirming the cards. The Node.js MCP example runs locally without an AI subscription.

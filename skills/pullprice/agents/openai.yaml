@@ -1,0 +1,4 @@
+interface:
+  display_name: "PullPrice"
+  short_description: "Check trading card prices and price history"
+  default_prompt: "Use $pullprice to estimate the cost of refreshing 10 cards 30 times a month with 90 days of history."
