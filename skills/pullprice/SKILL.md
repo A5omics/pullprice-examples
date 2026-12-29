@@ -39,7 +39,7 @@ Match recommended to plans by id. Report monthlyCalls and priceCents divided by 
 
 ## Identify a printing
 
-For authenticated reads use a locally configured bearer credential (PULLPRICE_KEY) only on that HTTPS origin. Disable redirects. Never echo the key or put it in chat, arguments, URLs or files. If unavailable, show the [setup guide](https://api.pull-price.com/agents) and stop before authenticated calls.
+For authenticated reads use a locally configured bearer credential (PULLPRICE_KEY) only on that HTTPS origin. Disable redirects. Never echo the key or put it in chat, arguments, URLs or files. If unavailable, show the setup link from the command or the [free key form](https://api.pull-price.com/signup?via=agents) and stop before authenticated calls. The single-product link keeps the numeric product ID for preview and signup. Confirm the printing again after setup.
 
 1. For a name, call searchCards at /v1/search with q (at least three characters), limit=5 and fields=game,gameName,set,name,collectorNumber,rarity,url,tcgplayerProductId. URL-encode parameters. Send only card details. Narrow with game, set and collector_number when known.
 2. Check name, game, set, collector number and variant. For example, Nuu and its Marvel variant share MST001 in mst-23476. If ambiguous, show the choices with rarity and card links and ask which printing. Never choose by rank.

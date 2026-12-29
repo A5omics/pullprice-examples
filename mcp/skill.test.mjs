@@ -70,3 +70,17 @@ test('chart coverage uses observed averages and preserves gaps',async t=>{
   assert.deepEqual(out.data[0].observations,[{date:day(2),avg:2},{date:day(0),avg:3}])
   assert.equal(out.data[0].coverage.observedDays,2)
 })
+test('missing key keeps only a validated single product and makes no request',async t=>{
+  const fetch=mock(t,()=>assert.fail())
+  process.env.PULLPRICE_KEY='  '
+  await assert.rejects(execute(['watch',pin,'--days','14','--view','observations']),e=>
+    e.message.includes('https://api.pull-price.com/agents?product=551458#start-request') &&
+    e.message.includes('PULLPRICE_KEY') && !e.message.includes(id))
+  delete process.env.PULLPRICE_KEY
+  for(const args of [['search','Nuu','--game','flesh-blood-tcg'],['watch',pin,'543928:0c55c913-ca8e-4f1a-a552-fc1a89059cb0']]){
+    await assert.rejects(execute(args),e=>e.message.includes('https://api.pull-price.com/signup?via=agents') &&
+      !/Nuu|551458|543928|MST001/.test(e.message))
+  }
+  await assert.rejects(execute(['watch','invalid']),/Invalid selection/)
+  assert.equal(fetch.mock.callCount(),0)
+})

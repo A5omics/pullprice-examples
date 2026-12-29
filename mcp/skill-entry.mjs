@@ -10,6 +10,15 @@ export async function execute(args) {
       verify(input.q.length>=3 && input.q.length<=80 && input.q.split(' ').length<=6)
       verify(!/(?:\/\/|www\.|pp_(?:live|test)_)/i.test(input.q) && /^[\p{L}\p{M}\p{N} .,!?'’():+#&/–-]+$/u.test(input.q))
     }
+    if (name!=='estimateBatchHistory' && !process.env.PULLPRICE_KEY?.trim()) {
+      // Only a validated, single public product ID can go into a link.
+      const ids=input.tcgplayer_ids
+      const single=ids?.length===1 && Number.isSafeInteger(ids[0]) && ids[0]>0 && ids[0]<1e9
+      const setup=single
+        ? 'Preview this product or get a free key at https://api.pull-price.com/agents?product='+ids[0]+'#start-request'
+        : 'Get a free key at https://api.pull-price.com/signup?via=agents'
+      throw new ToolError(setup+'\nSet PULLPRICE_KEY in your local environment and rerun the command. Keep the key out of chat.')
+    }
     const response=await call(tools[name],input,new AbortController().signal)
     if (response.isError) throw new ToolError(response.content[0].text)
     return response.structuredContent
