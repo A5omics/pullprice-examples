@@ -10,7 +10,7 @@
 
 **[Try two cards without signing up](https://api.pull-price.com/try?via=github)** · [Get a free key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Coverage and status](https://api.pull-price.com/v1/status)
 
-[Compare market price coverage across 54 games](quote-coverage.md) · [Download the December 28, 2026 CSV](quote-coverage-2026-12-28.csv). The seven-day market filter covered 96.38% of Pokémon product IDs, 94.85% of Magic and 83.57% of Flesh and Blood in that snapshot.
+[Estimate price coverage for your game mix](quote-coverage.md#estimate-coverage-for-your-game-mix) offline with Python. [Download the December 29, 2026 CSV](quote-coverage-2026-12-29.csv) for all 54 games. The seven-day market filter covered 96.37% of Pokémon product IDs, 94.85% of Magic and 83.51% of Flesh and Blood. [Measure your actual inventory](quote-coverage.md#measure-a-priced-inventory) by game, printing status and copies.
 
 [Price a collection in Node.js](inventory.md) with quantities, exact finishes and an explicit count of copies excluded from the market subtotal. Try four Pokémon cards in one request.
 
