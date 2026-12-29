@@ -15,6 +15,9 @@ from typing import Iterable
 from urllib.parse import urlencode
 
 
+CONDITIONAL_JSON = True
+
+
 class PullPriceError(RuntimeError):
     """A complete set of results could not be verified."""
 
@@ -26,22 +29,34 @@ def _token(key):
     return token
 
 
-def _request(path, key):
+def _request(path, key, *, validator=None, raw=False):
     headers = {"Authorization": "Bearer " + key, "Accept": "application/json", "Accept-Encoding": "gzip",
                "User-Agent": "PullPrice-Python-Example/1.1"}
+    if validator is not None:
+        if not raw or not re.fullmatch(r'W/"[A-Za-z0-9+/]{43}="', validator):
+            raise ValueError("Invalid response validator.")
+        headers["If-None-Match"] = validator
     for attempt in range(3):
         conn = HTTPSConnection("api.pull-price.com", timeout=20)
         try:
             conn.request("GET", path, headers=headers)
             response = conn.getresponse()
             status = response.status
+            if status == 304 and validator is not None:
+                if response.getheader("ETag") != validator:
+                    raise PullPriceError("Unexpected validator on unchanged response.")
+                return None, validator
             if status == 200:
                 encoding = (response.getheader("Content-Encoding") or "identity").strip().lower()
                 if encoding == "gzip":
                     with gzip.GzipFile(fileobj=response, mode="rb") as body:
+                        if raw:
+                            return body.read(), response.getheader("ETag")
                         return json.load(body, parse_float=Decimal)
                 if encoding != "identity":
                     raise ValueError("Unsupported response encoding")
+                if raw:
+                    return response.read(), response.getheader("ETag")
                 return json.load(response, parse_float=Decimal)
             hint = response.getheader("Retry-After")
             burst = (status == 429 and hint is not None

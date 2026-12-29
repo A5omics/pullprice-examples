@@ -304,6 +304,19 @@ One [cards request](https://api.pull-price.com/docs#cards) handles up to 100 dis
 
 Read `status` before totaling. Prices stay blank for mismatched products, absent or ambiguous finishes, unverified market values and observations older than seven UTC days. The subtotal includes priced copies only. An asking price or another finish's price never fills a gap.
 
+### Refresh the same inventory with less data
+
+Download the latest [finish_prices.py](finish_prices.py) and [pullprice.py](pullprice.py) together. Choose a private cache directory on this computer. With `PULLPRICE_KEY` set, run these commands from the sample folder.
+
+~~~sh
+python3 finish_prices.py finishes.csv --cache-dir .finish-cache -o first.csv
+python3 finish_prices.py finishes.csv --cache-dir .finish-cache -o second.csv
+~~~
+
+Each run still makes one authorized request before retries and counts toward quota. If the card data is unchanged, PullPrice can return HTTP 304 with no response body. Reordering rows or changing quantities can reuse the same card data. The script checks finishes and recalculates price age and totals for every run. An expired market price drops out even if the server returned 304. A failed request stops the export.
+
+The optional directory stores card responses and validators. It reveals which cards you looked up. Keep it out of shared folders and version control. It contains no API key or inventory quantities. Delete it to start fresh, or omit `--cache-dir` to avoid writing a cache.
+
 ### Start with set codes and collector numbers
 
 Save [collector_import.py](collector_import.py) and [finish_numbers.csv](finish_numbers.csv) in the same folder. Use the sample headers, preserve leading zeros like `063/165` and enter one finish per row. Run these commands separately.

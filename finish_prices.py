@@ -1,5 +1,9 @@
 """Price exact finishes by confirmed PullPrice card and TCGplayer product IDs."""
 import argparse
+import base64
+import hashlib
+import os
+import tempfile
 import csv
 from datetime import datetime, timezone, date
 from decimal import Decimal
@@ -44,10 +48,58 @@ def load(stream):
     return rows
 
 
-def cards_for(rows):
+def _tag(body):
+    # PullPrice validators cover the final, decoded JSON bytes. Ignore any
+    # stored body whose tag no longer matches, including partial writes.
+    return 'W/"' + base64.b64encode(hashlib.sha256(body).digest()).decode("ascii") + '"'
+
+
+def _refresh(path, directory):
+    directory = Path(directory)
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    target = directory / ("cards-" + hashlib.sha256(path.encode()).hexdigest() + ".cache")
+    validator = None
+    if target.is_file():
+        stored, _, previous = target.read_bytes().partition(b"\n")
+        if previous and stored == _tag(previous).encode("ascii"):
+            validator = stored.decode("ascii")
+    body, tag = api._request(path, api._token(None), validator=validator, raw=True)
+    if body is None:
+        if not validator or tag != validator:
+            raise api.PullPriceError("Could not verify saved response.")
+        return json.loads(previous, parse_float=Decimal), None
+    reply = json.loads(body, parse_float=Decimal)
+    # If the server changes validator formats, keep serving fresh 200s.
+    if tag != _tag(body):
+        return reply, None
+    return reply, (target, tag.encode("ascii") + b"\n" + body)
+
+
+def _save(snapshot):
+    target, content = snapshot
+    tmp = tempfile.NamedTemporaryFile(dir=target.parent, delete=False)
+    name = Path(tmp.name)
+    try:
+        with tmp:
+            tmp.write(content)
+        os.replace(name, target)
+    finally:
+        name.unlink(missing_ok=True)
+
+
+def cards_for(rows, cache_dir=None):
     ids = list(dict.fromkeys(row[0] for row in rows))
+    if cache_dir is not None:
+        ids.sort()
     params = urlencode({"ids": ",".join(ids), "fields": FIELDS})
-    reply = api._request("/v1/cards?" + params, api._token(None))
+    path = "/v1/cards?" + params
+    snapshot = None
+    if cache_dir is None:
+        reply = api._request(path, api._token(None))
+    else:
+        if not getattr(api, "CONDITIONAL_JSON", False):
+            raise ValueError("Download the latest pullprice.py to use --cache-dir.")
+        reply, snapshot = _refresh(path, cache_dir)
     error = api.PullPriceError("Incomplete or unexpected card batch.")
     if not isinstance(reply, dict):
         raise error
@@ -70,6 +122,8 @@ def cards_for(rows):
         cards[uid] = None
     if len(cards) != len(ids):
         raise error
+    if snapshot is not None:
+        _save(snapshot)
     return cards
 
 
@@ -112,8 +166,8 @@ def safe(value):
     return "'" + text if text.startswith(("=", "+", "-", "@")) else text
 
 
-def report(rows):
-    cards = cards_for(rows)
+def report(rows, cache_dir=None):
+    cards = cards_for(rows, cache_dir)
     today = datetime.now(timezone.utc).date()
     buf = io.StringIO(newline="")
     writer = csv.writer(buf, lineterminator="\n")
@@ -181,7 +235,10 @@ def main():
     mode.add_argument("--check", action="store_true")
     mode.add_argument("-o", "--output", type=Path)
     mode.add_argument("--resolve", type=Path, help="Build an ID file from collector numbers.")
+    parser.add_argument("--cache-dir", type=Path, help="Revalidate saved card data before repricing.")
     args = parser.parse_args()
+    if args.cache_dir is not None and not args.output:
+        parser.error("--cache-dir requires -o")
     try:
         target = args.output or args.resolve
         if target and target.exists():
@@ -197,7 +254,7 @@ def main():
         if args.check:
             print(f"{len(rows)} rows, {len(set(r[0] for r in rows))} distinct cards. One request before retries.")
             return
-        data, summary = report(rows)
+        data, summary = report(rows, args.cache_dir)
         with args.output.open("x", encoding="utf-8", newline="") as out:
             out.write(data)
         print(summary)
