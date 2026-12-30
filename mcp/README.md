@@ -11,7 +11,7 @@ npm ci --ignore-scripts
 node public-config.mjs --verify
 ```
 
-The command starts a temporary stdio server, checks five tools and looks up Charizard ex, Cloud, Nuu and Dodrio using three public set checklists. It reports the number of available quotes on stderr. Only the configuration JSON goes to stdout. Run `node public-config.mjs` without the flag to check the connection offline after installing the dependencies.
+The command starts a temporary stdio server, checks five tools and looks up Charizard ex, Cloud, Nuu and Dodrio using three public set checklists. It writes a Markdown table to stderr with card links, set sources, finishes, market prices, individual quote dates and history previews. Only the configuration JSON goes to stdout. Run `node public-config.mjs` without the flag to check the connection offline after installing the dependencies.
 
 Merge the `pullprice-public` entry into your [client’s local MCP settings](#connect-an-agent-over-stdio). Keep your other servers. The command writes no settings and includes no API key. Keep the generated paths local and regenerate them after moving the checkout or changing runtimes.
 
@@ -20,6 +20,21 @@ Try asking “Use lookupPublicCards with edition auto and IDs 517045, 630870, 55
 Public batch lookup covers seven set checklists. For a product outside those sets or for daily observations, [preview a two-card history request](https://api.pull-price.com/try?via=github&product=517045&compare=516654#selected-api) and [connect the history server](#compare-two-pokémon-printings).
 
 Working with a local catalog? [Check TCGCSV product IDs and finishes or Lorcast IDs offline](../integrations.md#check-product-ids-and-printings-offline) before sending requests. This standalone Node.js command works without starting MCP.
+
+## Make a cited Pokémon, Magic and Flesh and Blood price report
+
+After installing the dependencies above, run either command from the mcp directory. No API key or agent settings are needed.
+
+```sh
+node public-client.mjs report 517045 630870 551458 516654
+node public-client.mjs report 543928 551458
+```
+
+The first command returns a Markdown table across three games. The second compares two versions of Nuu, Alluring Desire with collector number MST001. Check the card links for the artwork and verify the finish before using the [two-card history preview](https://api.pull-price.com/try?via=github&product=543928&compare=551458). To save a report, redirect stdout to a new Markdown file.
+
+Pass one to ten distinct TCGplayer product IDs or direct product links. The local client calls `lookupPublicCards` once with edition `auto`. Each row links to the set CSV and shows its own USD market date. The check date records when the checklist was read. Quotes can have different dates. Blank amounts include missing finishes, asking prices and observations older than seven days. A missing match only describes the seven public sets. The report keeps the original order and never totals an incomplete collection.
+
+For JSON instead, run `node public-client.mjs auto batch 543928 551458`. For a history export from a TCGCSV file, [try the offline Node.js example](../tcgcsv-history.md).
 
 ## Compare two Pokémon printings
 

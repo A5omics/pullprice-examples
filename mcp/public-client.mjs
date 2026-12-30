@@ -3,16 +3,19 @@ import {Client} from '@modelcontextprotocol/sdk/client/index.js'
 import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js'
 import {fileURLToPath} from 'node:url'
 
-const [edition,by,value,page='1',extra] = process.argv.slice(2)
+const args=process.argv.slice(2)
+const markdown=args[0]==='report'
+const [edition,by,value,page='1',extra] = markdown ? ['auto','batch',...args.slice(1)] : args
 const includeMarket=edition==='prices'
 const retail=edition==='retail'
 const links=edition==='links'||includeMarket||retail
 const batch=by==='batch'
-const values=process.argv.slice(4)
+const values=args.slice(markdown?1:2)
 if (links ? !by || process.argv.length>5 : !value || (batch ? values.length>10 : extra !== undefined || !/^[1-9][0-9]*$/.test(page))) {
   console.error('Usage: node public-client.mjs EDITION number|name|product VALUE [PAGE]')
   console.error('   or: node public-client.mjs EDITION batch PRODUCT_ID [PRODUCT_ID ...]')
   console.error('   or: node public-client.mjs links|prices|retail CARD_URL [CARD_URL]')
+  console.error('   or: node public-client.mjs report PRODUCT_ID [PRODUCT_ID ...]')
   process.exit(1)
 }
 const client = new Client({name:'pullprice-public-example',version:'1.0.0'})
@@ -28,7 +31,13 @@ try {
   if (result.isError || !result.structuredContent) {
     console.error(result.content[0]?.text || 'Lookup failed')
     process.exitCode = 1
+  } else if (markdown) {
+    const {report}=await import('./public-report.mjs')
+    console.log(report(values,result.structuredContent))
   } else console.log(JSON.stringify(result.structuredContent,null,2))
+} catch (error) {
+  console.error(error.message)
+  process.exitCode=1
 } finally {
   await client.close()
 }

@@ -30,8 +30,11 @@ async function config(live) {
       if (result.isError || products?.length !== values.length ||
           !values.every((v,i)=>String(products[i]?.tcgplayerProductId)===v))
         throw Error('Could not verify the four sample products. Check network access and public checklist availability.')
+      const {report}=await import('./public-report.mjs')
+      const sample=report(values,result.structuredContent)
       const quoted = products.filter(p=>p.status==='quoted' && Number.isSafeInteger(p.marketUsdCents)).length
       console.error('Verified 4 product IDs across 3 games. Market quotes available for '+quoted+' of 4.')
+      console.error(sample)
     }
     return {mcpServers:{'pullprice-public':entry}}
   } finally { await client.close() }
