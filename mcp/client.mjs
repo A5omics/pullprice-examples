@@ -4,6 +4,30 @@ import {fileURLToPath} from 'node:url'
 import {byTitle} from './title.mjs'
 import {run} from './workflow.mjs'
 
+// Only render local guidance. Never echo SDK validation details, tool text or arguments.
+function recovery(name, params, result) {
+  const message = result.isError && result.content?.length === 1 && result.content[0]?.type === 'text'
+    ? result.content[0].text : ''
+  if (typeof message !== 'string') return 'Check API status, key and request limits.'
+  if (message.startsWith('PullPrice HTTP 401.'))
+    return 'Check PULLPRICE_KEY in your local environment. Keep it out of chat.'
+  if (message.startsWith('PullPrice HTTP 403.')) {
+    if (name === 'getBatchHistory' && message.startsWith('PullPrice HTTP 403. Check your batch size.')) {
+      const count = new Set(params.tcgplayer_ids).size
+      return `Check batch size and history length. Free supports 2 cards and 30 days. See https://api.pull-price.com/agents#history-limits\nEstimate usage at 30 refreshes per month\nnode client.mjs estimate ${count} 30 ${params.days}`
+    }
+    return 'Check account access before trying again.'
+  }
+  if (message.startsWith('PullPrice HTTP 429.')) {
+    const wait = /^PullPrice HTTP 429\. Wait ([0-9]{1,7}) seconds\.$/.exec(message)
+    return wait ? `Wait at least ${Number(wait[1])} seconds before retrying. Check monthly usage.`
+      : 'Check monthly usage and rate limits before retrying.'
+  }
+  if (message.startsWith('PullPrice could not verify this response.'))
+    return 'Leave prices blank and check https://api.pull-price.com/v1/status.'
+  return 'Check API status, key and request limits.'
+}
+
 const args = process.argv.slice(2)
 const usage = `node client.mjs estimate PRODUCTS REFRESHES_PER_MONTH DAYS
 node client.mjs watch PRODUCT_ID:CARD_UUID [...] [--max-age-days 0-7 | --days 1-90 [--view summary|observations]]
@@ -32,7 +56,7 @@ try {
   const invoke = async (name, params) => {
     const result = await client.callTool({name, arguments:params})
     if (result.isError || !result.structuredContent) {
-      console.error(name + ' failed. Check API status, key and request limits.')
+      console.error(name + ' failed. ' + recovery(name, params, result))
       throw new Error('Tool failed')
     }
     return result.structuredContent

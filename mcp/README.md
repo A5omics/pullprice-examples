@@ -166,6 +166,15 @@ The client starts the local server, calls `estimateBatchHistory` twice and close
 
 [Estimate your own workload](https://api.pull-price.com/v1/estimate?products=10&refreshes=30&days=90) or [read the batch limits](https://api.pull-price.com/agents#history-limits). Running the example never starts a subscription.
 
+## Recover from a failed tool call
+
+The example client exits with a nonzero status on failure. Keep standard output for JSON and read the guidance on standard error. The client never retries automatically.
+
+- **Key rejected** — Check `PULLPRICE_KEY` in your local environment. Keep credentials out of prompts and logs.
+- **History batch too large** — Split the saved pairs to fit your [plan limits](https://api.pull-price.com/agents#history-limits). The suggested estimate command uses your card count and requested days. Replace the middle number, 30, with your expected refreshes per month.
+- **Usage limit** — Respect the minimum wait when shown. Check monthly usage before resuming. A depleted monthly quota requires waiting for the quota reset.
+- **Unverified response** — Keep prices blank and check [service status](https://api.pull-price.com/v1/status).
+
 ## Estimate a custom workload
 
 Pass the count of distinct TCGplayer product IDs (1–1,000,000), refreshes per calendar month (1–744) and days of history per refresh (1–90), in that order. No API key is required.
