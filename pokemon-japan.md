@@ -24,6 +24,44 @@ python3 japanese_singles.py Pikachu --exact
 
 The first search returns two candidates. The set filter narrows the second to one. The third returns three. An agent can read the JSON, show each candidate’s set and source URL, and ask which card matches. Only a two-result search returns `comparisonPreview`. A miss covers this sample alone. [Search the full catalog](https://api.pull-price.com/find) for other sets.
 
+## Which Japanese Pikachu is TCGplayer product 609120?
+
+**609120 is the DP2 deck Pikachu.** Entry Pack ’08 uses 609374 and World Hobby Fair uses 617301. Those three products have separate price histories. A name-only join can quietly put another card’s price in your inventory.
+
+In the December 30 sample, 148 of 367 cards share their exact name with another product. The 61 repeated names include these four. Follow a product ID to inspect its source page.
+
+| Card | Japanese release | TCGplayer ID |
+| --- | --- | ---: |
+| Pikachu | DP2: Bastiodon the Defender & Rampardos the Attacker Constructed Decks | [609120](https://pull-price.com/cards/pokemon-japan/dp2-25007/pikachu) |
+| Pikachu | Entry Pack '08 | [609374](https://pull-price.com/cards/pokemon-japan/dp-24041/pikachu) |
+| Pikachu | World Hobby Fair | [617301](https://pull-price.com/cards/pokemon-japan/world-hobby-fair-24200/pikachu) |
+| Switch | Dialga LV.X Constructed Standard Deck | [609131](https://pull-price.com/cards/pokemon-japan/dp3-24050/switch) |
+| Switch | Entry Pack '08 | [609370](https://pull-price.com/cards/pokemon-japan/dp-24041/switch) |
+| Switch | DP2: Bastiodon the Defender & Rampardos the Attacker Constructed Decks | [609097](https://pull-price.com/cards/pokemon-japan/dp2-25007/switch) |
+| Switch | Palkia LV.X Constructed Standard Deck | [609150](https://pull-price.com/cards/pokemon-japan/dp3-24051/switch) |
+| Switch | Magmortar vs Electivire Deck Kit | [609172](https://pull-price.com/cards/pokemon-japan/dp4-24052/switch) |
+| Switch | Heatran vs Regigigas Deck Kit | [609003](https://pull-price.com/cards/pokemon-japan/dp5-24039/switch) |
+| Eevee | Pokemon Card Fan Club | [617347](https://pull-price.com/cards/pokemon-japan/pokemon-card-fan-club-24204/eevee) |
+| Eevee | Neo Premium File 2 | [607848](https://pull-price.com/cards/pokemon-japan/npf2-24017/eevee) |
+| Charmander | 64 Mario Stadium Best Photo Contest | [617268](https://pull-price.com/cards/pokemon-japan/64-mario-stadium-best-photo-cont-24197/charmander) |
+| Charmander | Quick Starter Gift Set (Green Deck) | [672679](https://pull-price.com/cards/pokemon-japan/quick-starter-gift-set-green-dec-24597/charmander) |
+
+### Look up a Japanese Pokémon product ID with Python
+
+Use the same [script](japanese_singles.py) and [directory](japanese-singles-2026-12-30.csv) as the name search. This lookup works offline.
+
+```sh
+python3 japanese_singles.py --product 609120
+```
+
+For an agent importing a collection, keep the original ID with every row.
+
+1. Check that `match.tcgplayerProductId` equals `requestedId`. If `match` is null, leave the row unresolved and use the returned `finder` link to search beyond this sample.
+2. Cite `match.url` for the card identity. If the set disagrees with the inventory, ask the collector to confirm the printing. Never substitute a product from `sameName`.
+3. Open `match.preview` to check the history. [Try the DP2 Pikachu](https://api.pull-price.com/try?via=github&product=609120). Verify the finish, date and quote type before reporting any price. The offline result contains no prices.
+
+For recurring updates, [get a free key](https://api.pull-price.com/signup?via=github) and [refresh confirmed IDs in batches](README.md#refresh-trading-card-prices-in-one-python-request).
+
 ### Check a market price, an asking price and a missing quote
 
 From the repository root, set `PULLPRICE_KEY` in your environment using a [free key](https://api.pull-price.com/signup?via=github). Each command requests three IDs together.

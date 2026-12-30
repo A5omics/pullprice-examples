@@ -2,7 +2,7 @@ import csv
 import json
 import unittest
 from unittest.mock import patch
-from japanese_singles import DIRECTORY, search
+from japanese_singles import DIRECTORY, lookup_product, search
 
 
 class JapaneseSingles(unittest.TestCase):
@@ -47,3 +47,32 @@ class JapaneseSingles(unittest.TestCase):
                 search(name)
         with self.assertRaises(ValueError):
             search("Pikachu", "dp2")
+
+    @patch("socket.getaddrinfo", side_effect=AssertionError("offline"))
+    def test_product_is_never_replaced_by_a_namesake(self, _):
+        with DIRECTORY.open(encoding="utf-8", newline="") as source:
+            rows = list(csv.DictReader(source))
+        collisions = set()
+        count = 0
+        for row in rows:
+            result = lookup_product(row["tcgplayer_id"])
+            self.assertEqual(result["match"]["tcgplayerProductId"], result["requestedId"])
+            self.assertEqual(result["match"]["url"], row["card_url"])
+            self.assertEqual([c["tcgplayerProductId"] for c in result["sameName"]],
+                             [int(r["tcgplayer_id"]) for r in rows
+                              if r["name"] == row["name"] and r != row])
+            if result["sameName"]:
+                collisions.add(row["name"])
+                count += 1
+            self.assertNotIn('"price"', json.dumps(result))
+        self.assertEqual((len(collisions), count), (61, 148))
+
+    def test_unknown_and_invalid_ids(self):
+        miss = lookup_product("999999999")
+        self.assertIsNone(miss["match"])
+        self.assertEqual(miss["sameName"], [])
+        self.assertIn("finder", miss)
+        for value in ("", "0", "0609120", "609120\n", "６０９１２０", "1e6",
+                      "1234567890", "https://example.com/609120", None):
+            with self.assertRaises(ValueError):
+                lookup_product(value)
