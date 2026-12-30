@@ -12,6 +12,38 @@ Two Japanese cards named Dunsparce have different TCGplayer IDs. The [DP2 deck c
 
 [Compare both price histories without a key](https://api.pull-price.com/try?via=github&product=609124&compare=617272). Check both IDs and submit the form. A card can have no observed prices.
 
+### Check Japanese Pokémon market prices and archived listings with Python
+
+A listing is the amount a seller asks. A past market price tells you what was reported on its own date. Keep both separate from the current value of your collection.
+
+From the repository root, use Python 3.10+ and set `PULLPRICE_KEY` locally. [Preview both Dunsparce cards and get a free key](https://api.pull-price.com/try?via=github&product=609124&compare=617272#selected-api). Keep the key out of chat and shell arguments. First confirm the sets with the offline search, then request prices.
+
+```sh
+python3 japanese_singles.py Dunsparce --exact
+python3 japanese_quotes.py 609124 617272
+```
+
+[The report](japanese_quotes.py) uses [the Python API client](pullprice.py) to check up to 100 distinct IDs from this directory in one batch. The client may retry a temporary failure. Each card includes a link to verify the set and printing. Look at the individual observation’s `asOf` date, which can differ from `checkedUTC`.
+
+| JSON field | When to use it |
+| --- | --- |
+| `currentMarket` | Only a `quoted` market price up to seven UTC days old. Confirm the finish before valuing your card. |
+| `currentAsk` | A recent low or mid listing with status `not_market`. It does not establish a completed sale. |
+| `archive` | A historical reference with status `reference_only`. Check `basis` for `market` or `low_ask`. |
+| All three are null | Keep this item unpriced. Read `status` and review the card link. |
+
+Amounts are in `usdCents`. Divide by 100 for dollars. If the set or name no longer matches the directory, the script stops so you can check the identity. For products outside the sample, use [the full card finder](https://api.pull-price.com/find).
+
+#### How do I tell a historical market price from an asking price?
+
+Try two cards from the Quick Starter Gift Set (Red Deck).
+
+```sh
+python3 japanese_quotes.py 672710 672711
+```
+
+On December 30, 2026, [Magnemite](https://pull-price.com/cards/pokemon-japan/quick-starter-gift-set-red-deck-24598/magnemite) had an archived market price of $10.00. [Magneton](https://pull-price.com/cards/pokemon-japan/quick-starter-gift-set-red-deck-24598/magneton) had an archived low ask of $12.00. Both observations came from the December 23 snapshot. Both returned `reference_only`, so neither amount belonged in a current market subtotal. Check the latest result in case a new price has arrived.
+
 ### Search offline with Python
 
 [Download the December 30 directory](japanese-singles-2026-12-30.csv) and [the Python script](japanese_singles.py) into the same folder, or use the repository root. This sample covers 367 Japanese singles from 24 sets whose TCGplayer feed records lacked a collector number. Some physical cards still have a printed number. Compare the artwork and set before choosing a product ID. It contains product IDs, names, set codes and source links. Prices change, so the file leaves them out.
