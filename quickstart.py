@@ -44,11 +44,12 @@ class OutsideSample(ValueError):
             return
         products = " ".join(map(str, ids))
         api.update(prices="python3 pullprice.py " + products,
+                   inventory="python3 product_inventory.py --save cards.json " + products,
                    history="python3 pullprice.py --history 30 --observed-only " + products,
                    setup="Open api.signup and set PULLPRICE_KEY locally. Only IDs are used. Verify the set "
                          "and printing before using prices. Daily averages can include listings.")
         self.report["next"] = ("No sample prices returned. Use api.prices or api.history to check all requested "
-                               "IDs in order. For three or more IDs the signup form opens without a selection.")
+                               "IDs in order. Use api.inventory to create a new local cards.json after reviewing the IDs. For three or more IDs the signup form opens without a selection.")
 
 
 @lru_cache(maxsize=1)

@@ -208,7 +208,7 @@ Check each row’s `edition`, printing, `source`, `checkedUTC` and `asOf`. Obser
 
 When `edition=auto` misses an ID, offer `fullCatalog.signup` to check the entire list. A one or two card link keeps the selection. Larger lists open signup without a selection. Both `fullCatalog.prices` and `fullCatalog.history` keep all requested IDs in order. Run them from the repository root with Python 3.10+ and `PULLPRICE_KEY` set locally. Never paste a key into chat. Check each set and finish before using prices. Never total partial results.
 
-Try `node public-client.mjs auto batch 517045 724662 630870` from the mcp directory. The public tool checks two products in the sample and leaves 724662 unresolved. The full catalog commands include all three.
+Try `node public-client.mjs auto batch 517045 724662 630870` from the mcp directory. The public tool checks two products in the sample and leaves 724662 unresolved. The full catalog commands include all three. For repeat lookups, [save the exact printings to a local inventory](../product-inventory.md) with `python3 product_inventory.py --save cards.json 517045 724662 630870` from the repository root.
 
 For a history preview, request exactly two products. Try this from `mcp/`.
 
