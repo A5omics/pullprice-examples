@@ -6,6 +6,8 @@
 
 [Identify a card from a PullPrice search result with MCP](mcp/README.md#identify-a-card-from-a-pullprice-search-result) or [estimate market coverage by game](quote-coverage.md#estimate-coverage-for-your-game-mix) without an API key.
 
+For other sets, [turn a card link into a quote or history request](mcp/README.md#get-a-market-quote-or-price-history-from-a-card-link). Try two Yu-Gi-Oh! cards without a key, then use one authenticated request for the pair.
+
 ## Get a market price from a PullPrice card link
 
 Paste one or two card URLs into [quickstart.py](quickstart.py) from the repository root. Python 3.10+ uses only the standard library. No account or API key is needed for this check.

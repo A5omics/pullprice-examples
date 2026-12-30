@@ -195,18 +195,32 @@ export function publicServer(read = lookup, batch = lookupBatch) {
     }
   })
   server.registerTool('resolvePublicCardLinks',{
-    description:'Identify one or two HTTPS pull-price.com/cards links without a key. Sends only canonical paths to PullPrice. Returns IDs and history preview links, no prices. Confirm the set, number and finish before passing lookup to lookupPublicCard or comparisonLookup to lookupPublicCards. Only seven sets support these checklist lookups. Never substitute a related product.',
+    description:'Identify one or two HTTPS pull-price.com/cards links without a key. Sends only canonical paths to PullPrice. Returns IDs and history preview links, no prices. Confirm the set, number and finish before using lookup or comparisonLookup for seven-set checklist prices. For history or other sets, offer apiWatch commands after confirmation. Each requires a local key and spends one API request. Never request credentials in chat or substitute a related product.',
     inputSchema:z.strictObject({urls:z.array(z.string().min(1).max(2048)).min(1).max(2)}),
     annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:true}
   },async ({urls})=>{
     try {
       const data=await cardLinks(urls)
+      const pins=[]
       for (const card of data.cards) {
         if (!card.preview || !card.printing || !card.number) continue
         const result=discover({by:'product',value:String(card.productId)})
         const [match]=result.candidates
-        if (result.matches===1 && match.tcgplayerProductId===card.productId &&
-            match.collectorNumber===card.number) card.lookup=match.lookup
+        if (result.matches) {
+          if (result.matches!==1 || match.tcgplayerProductId!==card.productId ||
+              match.collectorNumber!==card.number || match.card!==card.url) continue
+          card.lookup=match.lookup
+        } else if (discover({by:'card',value:card.url}).matches) continue
+        // Only the validated integer and UUID enter the shell command.
+        pins.push(card.productId+':'+card.cardId)
+      }
+      if (pins.length===data.cards.length) {
+        const quotes='node client.mjs watch '+pins.join(' ')
+        data.apiWatch={
+          instructions:'Confirm every set, number and printing first. From mcp/ with setup complete and PULLPRICE_KEY set locally, choose one command. Each uses one request. Check the returned printing before citing prices.',
+          signup:(data.comparisonPreview??data.cards[0].preview)+'#selected-api',
+          quotes,history:quotes+' --days 30'
+        }
       }
       if (data.cards.length===2 && data.cards.every(c=>c.lookup)) {
         data.comparisonLookup={edition:'auto',values:data.cards.map(c=>String(c.productId))}

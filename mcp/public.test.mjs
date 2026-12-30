@@ -513,6 +513,7 @@ test('resolve same-number printings in input order and withhold unverified price
     const result=(await call(links)).structuredContent
     assert.equal(result.cards[1].lookup,undefined)
     assert.equal(result.comparisonLookup,undefined)
+    assert.equal(result.apiWatch,undefined)
   }
 })
 
@@ -546,4 +547,53 @@ test('public MCP guide provides parseable server settings and exact Dodrio tool 
   })
   assert.deepEqual(examples.find(x=>x.urls),{urls:links})
   assert.ok(guide.includes('node public-client.mjs links '+links.join(' ')))
+})
+
+test('public links prepare one authenticated watch request for cards beyond the snapshot',async t=>{
+  const {run}=await import('./workflow.mjs')
+  const call=await linkTool(t)
+  const outside='https://pull-price.com/cards/yugioh/ioc-237/dark-magician-of-chaos-ioc-065'
+  const inside=links[1]
+  const ids=[23152,516654]
+  const pins=['77cb4949-987a-48c4-bff3-f56164fbc437','9f0a1519-ce0d-4b76-bfa0-49b5cfa1feb6']
+  const seen=[]
+  const prop=(name,value)=>({'@type':'PropertyValue',name,value})
+  let skip='',related=false
+  t.mock.method(globalThis,'fetch',async url=>{
+    seen.push(url)
+    const i=[outside,inside].indexOf(url)
+    assert.notEqual(i,-1)
+    const product={'@type':'Product',url,'@id':url+'#card',name:'Do not copy $(private)',
+      identifier:[prop('TCGplayer product ID',String(ids[i])),prop('PullPrice card ID',pins[i])],
+      additionalProperty:[prop('Set','Example'),prop('Collector number',i?'085/165':'IOC-065'),
+        prop('Headline printing',i?'Holofoil':'Unlimited')].filter(x=>i||x.name!==skip)}
+    if(related&&!i)product.isRelatedTo={}
+    return new Response('<link rel="canonical" href="'+url+'"><script type="application/ld+json">'+JSON.stringify(product)+'</script>',{headers:{'content-type':'text/html'}})
+  })
+  const result=(await call([outside+'?private=1',inside])).structuredContent
+  assert.deepEqual(seen,[outside,inside])
+  assert.equal(result.comparisonLookup,undefined)
+  assert.equal(result.cards[0].lookup,undefined)
+  const command='node client.mjs watch '+ids.map((id,i)=>id+':'+pins[i]).join(' ')
+  assert.equal(result.apiWatch.quotes,command)
+  assert.equal(result.apiWatch.history,command+' --days 30')
+  assert.equal(result.apiWatch.signup,'https://api.pull-price.com/try?via=github&product=23152&compare=516654#selected-api')
+  for(const key of ['quotes','history']){
+    const calls=[]
+    const out=await run(async(name,args)=>{
+      calls.push([name,args])
+      return {data:[{tcgplayerProductId:23152,id:pins[1],price:99}],missing:[516654]}
+    },result.apiWatch[key].split(' ').slice(2))
+    assert.deepEqual(calls,[key==='quotes'?['getCurrentQuotes',{tcgplayer_ids:ids,max_age_days:7}]:
+      ['getBatchHistory',{tcgplayer_ids:ids,days:30,view:'summary'}]])
+    assert.deepEqual(out.data.map(x=>x.status),['printing_mismatch','missing'])
+    assert.ok(out.data.every(x=>x.price==null))
+  }
+  const single=(await call([outside])).structuredContent.apiWatch
+  assert.equal(single.quotes,command.split(' ').slice(0,4).join(' '))
+  assert.equal(single.signup,'https://api.pull-price.com/try?via=github&product=23152#selected-api')
+  for(skip of ['Headline printing','Collector number'])assert.equal((await call([outside,inside])).structuredContent.apiWatch,undefined)
+  skip=''
+  related=true
+  assert.equal((await call([outside])).structuredContent.apiWatch,undefined)
 })

@@ -345,4 +345,23 @@ The server reads each public card page once, dropping query strings and fragment
 
 For this pair, confirm Prize Pack Series Cards (565454) and Scarlet & Violet 151 (516654). Pass the returned `comparisonLookup` to `lookupPublicCards` or run `node public-client.mjs auto batch 565454 516654`. For a single card, pass its `lookup` to `lookupPublicCard`. Match the returned product ID and finish before reporting any dated USD price. A null price is unavailable.
 
-Links can identify cards outside the seven checklists. If lookup arguments are missing, keep the exact IDs and [check the inventory workflow](../card-link.md) or review the card manually.
+## Get a market quote or price history from a card link
+
+Found a card in search outside the seven free checklists? From the `mcp` directory after installing dependencies, try these two Yu-Gi-Oh! cards from Invasion of Chaos.
+
+```sh
+node public-client.mjs links \
+  https://pull-price.com/cards/yugioh/ioc-237/dark-magician-of-chaos-ioc-065 \
+  https://pull-price.com/cards/yugioh/ioc-237/chaos-emperor-dragon-envoy-of-the-end-ioc-000
+```
+
+The public server checks the links without a key. Confirm Dark Magician of Chaos (IOC-065, product 23152) and Chaos Emperor Dragon (IOC-000, product 23087) in that order. Check each headline finish against your copy. Open `comparisonPreview` to [try both histories in a browser](https://api.pull-price.com/try?via=github&product=23152&compare=23087).
+
+For your own integration, [set up the authenticated server](#try-without-a-key), use the returned `apiWatch.signup` link to [get a free key for the selected cards](https://api.pull-price.com/try?via=github&product=23152&compare=23087#selected-api) and set `PULLPRICE_KEY` locally. Never paste a key into chat. After confirming the cards, choose **one** command from the returned `apiWatch` object. Each uses one API call for the pair.
+
+| Field | What you get |
+| --- | --- |
+| `apiWatch.quotes` | A USD market quote for each qualifying product up to seven days old. Only count rows marked `quoted`. |
+| `apiWatch.history` | A 30-day summary of recorded prices. Daily averages can include listings. Check the observed count and dates before reporting a trend. |
+
+Each command pairs the TCGplayer product ID with the PullPrice card UUID. A different UUID yields `printing_mismatch`. Verify the returned finish too, since a headline finish can change. Leave missing prices blank. If `apiWatch` is absent, check the [card finder](https://api.pull-price.com/find) manually before requesting prices.
