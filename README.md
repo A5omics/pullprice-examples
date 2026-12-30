@@ -87,6 +87,8 @@ Open the matching `preview` link for a history example. For other sets or schedu
 
 [Estimate price coverage for your game mix](quote-coverage.md#estimate-coverage-for-your-game-mix) offline with Python. [Download the December 29, 2026 CSV](quote-coverage-2026-12-29.csv) for all 54 games. The seven-day market filter covered 96.37% of Pokémon product IDs, 94.85% of Magic and 83.51% of Flesh and Blood. [Measure your actual inventory](quote-coverage.md#measure-a-priced-inventory) by game, printing status and copies.
 
+[Compare 14 Riftbound Radiance Signature and Overnumbered pairs](riftbound-radiance.md). Check the star on Yone and Kayn, resolve duplicate numbers and fetch both histories in one request.
+
 [Find One Piece card variants by number](one-piece.md) offline. Match Luffy OP05-119 and Nami OP01-016 to the right artwork, then refresh the selected prices in one request.
 
 [Turn a PullPrice link into a TCGplayer ID](card-link.md) and compare two Dodrio 085/165 printings in Node.js. [Resolve both links in an MCP agent](mcp/#identify-a-card-from-a-pullprice-link) without a key. Save the exact IDs and refresh both market prices in one API call.
