@@ -80,6 +80,25 @@ Read `retailReference.prices` with `retailReference.asOf`. For store references 
 
 Use `status` to interpret the current quote. Even if the current USD price is missing, a matching headline printing can still have earlier `points`. When the finish cannot be confirmed, `check_printing` returns no points or prices. Check the ID and finish before importing. Never count store or archive values as current market prices.
 
+### Flag older Magic store prices before importing
+
+The TCGCSV adapter adds `retailFreshness` only when a store quote matches the requested finish. It counts UTC calendar days since `retailReference.asOf`. An age over two days sets `reviewRequired` to true. A future date stops the import. The adapter recalculates age on each call, including HTTP 304 responses. The original price and date remain available for review.
+
+```js
+import { readFile } from 'node:fs/promises'
+import { joinHistory } from './join.mjs'
+
+const rows = JSON.parse(await readFile('./catalog-finishes.json', 'utf8'))
+const cards = await joinHistory('tcgcsv', 'magic', rows)
+for (const card of cards) {
+  if (!card.retailFreshness?.reviewRequired) continue
+  console.log(card.tcgplayerProductId, card.printing,
+    card.retailReference.asOf, card.retailFreshness.ageDays)
+}
+```
+
+For example, a December 27 reference reaches three days on December 30 UTC. Check the store, finish and condition before relying on it. An empty review list does not establish stock. This field belongs to `join.mjs` and leaves the API response unchanged.
+
 ### Refresh a cached catalog
 
 Create one join function per account in a long-running Node process. This example makes two requests before retries. Each checks authorization and counts toward quota. An unchanged second response can return HTTP 304 with no body. The adapter reapplies the local finish checks even then.

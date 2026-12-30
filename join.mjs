@@ -42,6 +42,8 @@ export function createCatalogJoin(key = process.env.PULLPRICE_KEY) {
     if (!Number.isInteger(days) || days < 1 || days > 90) throw Error('Choose 1 to 90 days.')
     if (ids.length) read ??= createTracker(key)
     const data = ids.length ? await read(ids, days) : []
+    // A 304 can reuse a dated store reference across UTC midnight.
+    const checkedUTC = new Date(Date.now()).toISOString().slice(0,10)
     const byProduct = new Map(data.map(card => [card.tcgplayerProductId, card]))
     return records.map(({index, id, printing, issue}) => {
       if (issue) return {index, tcgplayerProductId:id, status:issue, points:[]}
@@ -70,8 +72,13 @@ export function createCatalogJoin(key = process.env.PULLPRICE_KEY) {
       }
       if (!exactArchive) out.referenceQuote = null
       if (!regional) delete out.regionalQuote
-      if (prices?.length) out.retailReference.prices = structuredClone(prices)
-      else delete out.retailReference
+      if (prices?.length) {
+        const ageDays = (Date.parse(checkedUTC) - Date.parse(card.retailReference.asOf)) / 86400000
+        if (!Number.isSafeInteger(ageDays) || ageDays < 0)
+          throw Error('Retail date is ahead of the current UTC day. Check the system clock and source date.')
+        out.retailReference.prices = structuredClone(prices)
+        out.retailFreshness = {checkedUTC, ageDays, reviewRequired:ageDays > 2}
+      } else delete out.retailReference
       out.status = out.market.price != null ? 'quoted' : exactArchive ? 'reference_only' :
         regional ? 'regional_only' : prices?.length ? 'retail_only' : 'no_quote'
       return out

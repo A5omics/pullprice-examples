@@ -130,3 +130,36 @@ test('command checks a cached file without credentials and rejects misspelled fl
     distinctProducts:2,reusedRows:1,planLookup:false,issues:[]})
   assert.match(run('--chek').stderr,/Only --check is supported/)
 })
+
+test('a cached store reference ages at UTC midnight without changing asOf or price',async t=>{
+  const cached=batch([card(1,{retailReference})])
+  let now=Date.parse('2026-12-30T23:59:59.999Z')
+  t.mock.method(Date,'now',()=>now)
+  let count=0
+  t.mock.method(globalThis,'fetch',async(url,{headers})=>{
+    if(!count++)return cached
+    assert.equal(headers['If-None-Match'],'"v1"')
+    return new Response(null,{status:304,headers:{etag:'"v1"'}})
+  })
+  const join=createCatalogJoin('test')
+  const rows=[select(1,'Foil'),select(1,'Holofoil')]
+  const [a,wrong]=await join('tcgcsv','magic',rows)
+  assert.deepEqual(a.retailFreshness,{checkedUTC:'2026-12-30',ageDays:2,reviewRequired:false})
+  assert.ok(!wrong.retailFreshness && !wrong.retailReference)
+  now++
+  const [b]=await join('tcgcsv','magic',rows)
+  assert.deepEqual(b.retailFreshness,{checkedUTC:'2026-12-31',ageDays:3,reviewRequired:true})
+  assert.deepEqual(b.retailReference,a.retailReference)
+  assert.equal(b.market.price,null)
+  assert.equal(count,2)
+})
+
+test('same day store quotes start at zero and future store dates stop the import',async t=>{
+  let now=Date.parse('2026-12-28T08:00:00Z')
+  t.mock.method(Date,'now',()=>now)
+  t.mock.method(globalThis,'fetch',async()=>batch([card(1,{retailReference})]))
+  const [r]=await joinHistory('tcgcsv','magic',[select(1)],30,'test')
+  assert.deepEqual(r.retailFreshness,{checkedUTC:'2026-12-28',ageDays:0,reviewRequired:false})
+  now-=86400000
+  await assert.rejects(joinHistory('tcgcsv','magic',[select(1)],30,'test'),/ahead/)
+})
