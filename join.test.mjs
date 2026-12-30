@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {joinHistory,createCatalogJoin} from './join.mjs'
+import {joinHistory,createCatalogJoin,checkCatalog} from './join.mjs'
 
 const select = (productId,subTypeName='Normal') => ({productId,subTypeName})
 const card = (id,extra={}) => ({
@@ -89,4 +89,44 @@ test('Lorcast uses headline printing and keeps independent results per input',as
   assert.equal(a.printing,'Holofoil')
   a.points[0].usd=999
   assert.equal(b.points[0].usd,4)
+})
+
+test('offline plan agrees with a single live batch and skips unusable rows',async t=>{
+  const calls=[]
+  t.mock.method(globalThis,'fetch',async url=>{
+    calls.push(url)
+    return batch([card(1),card(2)])
+  })
+  const rows=[select(1),select(2),select(3,'  '),select(1,'Foil'),{},select(1,null)]
+  const plan=checkCatalog('tcgcsv','magic',rows)
+  assert.deepEqual(plan,{source:'tcgcsv',game:'magic',rows:6,ready:3,distinctProducts:2,
+    reusedRows:1,planLookup:false,issues:[{index:2,status:'check_printing'},
+    {index:4,status:'missing_id'},{index:5,status:'check_printing'}]})
+  assert.equal(calls.length,0)
+  const result=await joinHistory('tcgcsv','magic',rows,30,'test')
+  assert.equal(calls.length,1)
+  assert.match(calls[0],/history\?tcgplayer_ids=1,2&days=30$/)
+  for (const {index,status} of plan.issues) {
+    assert.deepEqual(result[index],{index,status,tcgplayerProductId:rows[index].productId??null,points:[]})
+  }
+})
+test('all invalid rows need no key and Lorcast needs no finish',async t=>{
+  t.mock.method(globalThis,'fetch',()=>assert.fail('unexpected request'))
+  const result=await joinHistory('tcgcsv','magic',[select(3,42),{productId:5},null],30,'')
+  assert.deepEqual(result.map(r=>r.status),['check_printing','check_printing','missing_id'])
+  const p=checkCatalog('lorcast','lorcana-tcg',[1,2,3,'3'].map(tcgplayer_id=>({tcgplayer_id})))
+  assert.equal(p.planLookup,true)
+  assert.equal(p.ready,4)
+  assert.equal(p.distinctProducts,3)
+})
+
+test('command checks a cached file without credentials and rejects misspelled flags',async()=>{
+  const {spawnSync}=await import('node:child_process')
+  const run=flag=>spawnSync(process.execPath,['join.mjs','tcgcsv','magic','catalog-finishes.json',flag],
+    {cwd:new URL('.',import.meta.url),encoding:'utf8',env:{}})
+  const ok=run('--check')
+  assert.equal(ok.status,0,ok.stderr)
+  assert.deepEqual(JSON.parse(ok.stdout),{source:'tcgcsv',game:'magic',rows:3,ready:3,
+    distinctProducts:2,reusedRows:1,planLookup:false,issues:[]})
+  assert.match(run('--chek').stderr,/Only --check is supported/)
 })

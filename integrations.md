@@ -1,4 +1,39 @@
-# Test a collection tracker
+# Add trading card price history to TCGCSV and Lorcast imports
+
+## Check product IDs and printings offline
+
+How many products will PullPrice look up for a file with multiple finishes? Run this with Node.js 20+ from the [examples repository](README.md). No key, network connection or package install is needed for the check.
+
+```sh
+node join.mjs tcgcsv magic catalog-finishes.json --check
+```
+
+```json
+{"source":"tcgcsv","game":"magic","rows":3,"ready":3,"distinctProducts":2,"reusedRows":1,"planLookup":false,"issues":[]}
+```
+
+The [Magic sample](catalog-finishes.json) has three rows. The Normal and Foil rows for product 189034 share one lookup. The adapter checks each finish separately when results arrive. **Ready means eligible to look up.** It doesn't confirm the game, printing, price or available history.
+
+For your own file, save the cached JSON locally and run the matching command.
+
+```sh
+node join.mjs tcgcsv pokemon prices.json --check
+node join.mjs lorcast lorcana-tcg cards.json --check
+```
+
+| Output | What to do |
+|---|---|
+| `issues[].index` | Locate the row by its zero-based position in the input array. |
+| `missing_id` | Verify the TCGplayer product ID against the source. Never substitute a collector number. |
+| `check_printing` | Restore the missing or blank TCGCSV `subTypeName` from the source. Never assume Normal. |
+| `distinctProducts` | Zero needs no request. One or two fit in one history request before retries. |
+| `planLookup` | Above two products the live adapter first checks the account for batch size and remaining requests. |
+
+**For an agent handling a private catalog**, run only the offline check first. Report counts and issue indexes. Leave the file and key on the user's machine. If authorized to fetch history, [connect the catalog](#connect-a-cached-catalog) and keep unmatched rows out of totals. A missing ID takes precedence over a missing printing. The adapter skips both before contacting PullPrice, even if another row uses the same ID.
+
+To try the data before connecting a catalog, [compare two Pokémon cards in the browser](https://api.pull-price.com/try?via=github&product=517045&compare=516654) or [get a free API key](https://api.pull-price.com/signup?via=github).
+
+<a id="test-a-collection-tracker"></a>
 
 ## Connect a cached catalog
 

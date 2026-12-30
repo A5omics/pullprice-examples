@@ -1,5 +1,7 @@
 # PullPrice trading card price history MCP server and Node.js client
 
+Working with a local catalog? [Check TCGCSV product IDs and finishes or Lorcast IDs offline](../integrations.md#check-product-ids-and-printings-offline) before sending requests. This standalone Node.js command works without starting MCP.
+
 ## Compare two Pokémon printings
 
 Which **Dodrio 085/165** has more observed price history? [Preview both cards](https://api.pull-price.com/try?via=github&product=565454&compare=516654) without a key. The [dated Python CSV](../snapshots/dodrio-2026-12-30.csv) has 20 daily averages for Prize Pack Cosmos Holo and 26 for Scarlet & Violet 151 over the 30 days ending December 30, 2026.
