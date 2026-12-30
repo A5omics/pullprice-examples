@@ -1,0 +1,117 @@
+{
+  "data": [
+    {
+      "id": "68c81f5d-d6ae-465b-930a-6d7f7bc9baf2",
+      "tcgplayerProductId": 551458,
+      "name": "Nuu, Alluring Desire",
+      "setName": "Part the Mistveil",
+      "game": "flesh-blood-tcg",
+      "printing": "Normal",
+      "market": {
+        "asOf": "2026-12-30",
+        "basis": "market",
+        "price": 0.31,
+        "currency": "USD",
+        "printing": "Normal"
+      },
+      "referenceQuote": null,
+      "history": [
+        {
+          "avg": 0.31,
+          "min": 0.05,
+          "date": "2026-12-25",
+          "observed": true
+        },
+        {
+          "avg": 0.28,
+          "min": 0.05,
+          "date": "2026-12-14",
+          "observed": true
+        },
+        {
+          "avg": 0.29,
+          "min": 0.05,
+          "date": "2026-12-10",
+          "observed": true
+        },
+        {
+          "avg": 0.31,
+          "min": 0.05,
+          "date": "2026-12-01",
+          "observed": true
+        }
+      ]
+    },
+    {
+      "id": "0c55c913-ca8e-4f1a-a552-fc1a89059cb0",
+      "tcgplayerProductId": 543928,
+      "name": "Nuu, Alluring Desire (Marvel)",
+      "setName": "Part the Mistveil",
+      "game": "flesh-blood-tcg",
+      "printing": "Cold Foil",
+      "market": {
+        "asOf": "2026-12-30",
+        "basis": "market",
+        "price": 93.48,
+        "currency": "USD",
+        "printing": "Cold Foil"
+      },
+      "referenceQuote": null,
+      "history": [
+        {
+          "avg": 93.48,
+          "min": 91.95,
+          "date": "2026-12-30",
+          "observed": true
+        },
+        {
+          "avg": 93.48,
+          "min": 93.23,
+          "date": "2026-12-27",
+          "observed": true
+        },
+        {
+          "avg": 93.6,
+          "min": 93.23,
+          "date": "2026-12-17",
+          "observed": true
+        },
+        {
+          "avg": 93.24,
+          "min": 93.23,
+          "date": "2026-12-15",
+          "observed": true
+        },
+        {
+          "avg": 92.93,
+          "min": 93.23,
+          "date": "2026-12-11",
+          "observed": true
+        },
+        {
+          "avg": 92.68,
+          "min": 93.23,
+          "date": "2026-12-09",
+          "observed": true
+        },
+        {
+          "avg": 92.37,
+          "min": 93.23,
+          "date": "2026-12-05",
+          "observed": true
+        },
+        {
+          "avg": 91.96,
+          "min": 93.23,
+          "date": "2026-12-01",
+          "observed": true
+        }
+      ]
+    }
+  ],
+  "missing": [],
+  "days": 30,
+  "currency": "USD",
+  "lane": "raw",
+  "source": "tcgcsv_tcgplayer"
+}

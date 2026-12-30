@@ -79,6 +79,10 @@ This starts the local stdio server and calls `getBatchHistory` once. The client 
 
 Count entries in each matching card’s `observations`. Report the dates, printing, product link and USD averages. These can include listings. Never substitute carried days or zeroes for missing observations. To reproduce a chart with gaps, [use the Python CSV exporter](../uuid-history.md#pokémon-tcg-batch-price-history-in-python).
 
+## Find Flesh and Blood Marvel pairs
+
+[Resolve 133 Normal and Marvel Cold Foil pairs offline](../flesh-and-blood-history.md) with Python 3.10+. From this directory run `python3 ../fab_marvel.py MST001`. Check both product links before using the returned IDs. From the repository root, run the returned Node.js command locally with PULLPRICE_KEY to get observed history. Keep credentials out of agent prompts.
+
 ## Match Japanese Pokémon Cardmarket IDs to TCGplayer IDs
 
 The public MCP tool `matchJapanesePokemonIds` uses an offline directory of 421 Japanese cards across 116 sets. It makes no network requests. [Try the browser lookup](https://api.pull-price.com/japanese-pokemon-ids) or run these equivalent commands from the mcp directory after setup.
