@@ -12,6 +12,8 @@
 
 [Estimate price coverage for your game mix](quote-coverage.md#estimate-coverage-for-your-game-mix) offline with Python. [Download the December 29, 2026 CSV](quote-coverage-2026-12-29.csv) for all 54 games. The seven-day market filter covered 96.37% of Pokémon product IDs, 94.85% of Magic and 83.51% of Flesh and Blood. [Measure your actual inventory](quote-coverage.md#measure-a-priced-inventory) by game, printing status and copies.
 
+[Turn a PullPrice link into a TCGplayer ID](card-link.md) and compare two Dodrio 085/165 printings in Node.js. Save the exact IDs and refresh both market prices in one API call.
+
 [Price a collection in Node.js](inventory.md) with quantities, exact finishes and an explicit count of copies excluded from the market subtotal. Try four Pokémon cards in one request.
 
 **Missing a Japanese Pokémon collector number?** [Search 367 singles across 24 sets by name](pokemon-japan.md#find-japanese-pokémon-cards-without-a-collector-number) offline. [Identify Japanese Pikachu, Eevee, Charmander and Switch by TCGplayer ID](pokemon-japan.md#which-japanese-pikachu-is-tcgplayer-product-609120). Try `python3 japanese_singles.py Dunsparce --exact` or [compare the two Dunsparce histories](https://api.pull-price.com/try?via=github&product=609124&compare=617272).

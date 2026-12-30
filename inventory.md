@@ -24,6 +24,8 @@ The result was `subtotalCents: 21969`, `quotedCopies: 3`, `excludedCopies: 1` an
 
 ## Use your own data
 
+Starting with a card page? [Import one or two PullPrice links](card-link.md) to fill the product ID, game, headline finish and card UUID. Confirm your copies before pricing them.
+
 Supply a JSON array with one entry per inventory line. [Find the correct product](https://api.pull-price.com/find) and confirm the printing before you import it.
 
 | Field | Value |
