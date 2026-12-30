@@ -4,11 +4,12 @@
 
 Which **Dodrio 085/165** has more observed price history? [Preview both cards](https://api.pull-price.com/try?via=github&product=565454&compare=516654) without a key. The [dated Python CSV](../snapshots/dodrio-2026-12-30.csv) has 20 daily averages for Prize Pack Cosmos Holo and 26 for Scarlet & Violet 151 over the 30 days ending December 30, 2026.
 
-For a fresh comparison, use Node.js 22.12+ from the repository root. Set a [free key](https://api.pull-price.com/signup?via=github) locally in `PULLPRICE_KEY`. Keep credentials out of agent prompts. Install once, then run the client.
+For a fresh comparison, use Node.js 22.12+ from the repository root. Set a [free key](https://api.pull-price.com/signup?via=github) locally in `PULLPRICE_KEY`. Keep credentials out of agent prompts. On a fresh checkout, install dependencies and run setup once. Setup verifies the server download against the pinned SHA-256 digest. For later refreshes, run only the watch command from the mcp directory.
 
 ```sh
 cd mcp
 npm ci --ignore-scripts
+node setup.mjs
 node client.mjs watch 565454:77946dc2-4d7c-4b7d-8b11-e3a1ce36c316:f-SG9sb2ZvaWw 516654:9f0a1519-ce0d-4b76-bfa0-49b5cfa1feb6:f-SG9sb2ZvaWw --days 30 --view observations
 ```
 
