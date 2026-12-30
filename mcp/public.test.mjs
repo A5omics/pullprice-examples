@@ -337,3 +337,39 @@ test('single misses suggest the exact other edition without another download or 
   assert.ok(!same.catalogChecks[0].candidate)
   assert.ok(!(await call({by:'name',value:'No match'})).structuredContent.catalogChecks)
 })
+
+test('auto checks a pair by exact ID across public sets and fails closed on download error',async t=>{
+  const reads=[]
+  let offline=false
+  const server=publicServer(undefined,async (edition,ids)=>{
+    reads.push([edition,ids])
+    if(offline && edition==='pokemon-151') throw Error('private details')
+    const products=ids.map(id=>({tcgplayerProductId:Number(id),marketUsdCents:null}))
+    return {source:'feed/'+edition,checkedUTC:'2026-12-30',matches:ids.length,products,missingProductIds:[]}
+  })
+  const client=new Client({name:'compare',version:'1'})
+  const [a,b]=InMemoryTransport.createLinkedPair()
+  await Promise.all([server.connect(a),client.connect(b)])
+  t.after(async()=>{await client.close();await server.close()})
+  const call=(...values)=>client.callTool({name:'lookupPublicCards',arguments:{edition:'auto',values}})
+  for(const values of [['1'],['1','2','3'],['1','id:1'],['1','https://example.org/product/2']])
+    assert.equal((await call(...values)).isError,true)
+  assert.deepEqual(reads,[])
+  const pair=(await call('https://tcgplayer.com/product/630870?q=private','517045')).structuredContent
+  assert.deepEqual(reads,[['mtg-final-fantasy',['630870']],['pokemon-151',['517045']]])
+  assert.deepEqual(pair.products.map(p=>[p.tcgplayerProductId,p.source,p.marketUsdCents]),
+    [[630870,'feed/mtg-final-fantasy',null],[517045,'feed/pokemon-151',null]])
+  assert.match(pair.comparisonPreview,/product=630870&compare=517045$/)
+  await call('543928','551458')
+  assert.equal(reads.length,3)
+  assert.deepEqual(reads[2],['fab-part-the-mistveil',['543928','551458']])
+  const partial=(await call('1','517045')).structuredContent
+  assert.deepEqual(partial.unresolvedProductIds,[1])
+  assert.deepEqual(partial.missingProductIds,[1])
+  assert.equal(partial.catalogChecks[0].tcgplayerProductId,1)
+  assert.ok(!partial.comparisonPreview)
+  offline=true
+  const failed=await call('630870','517045')
+  assert.ok(failed.isError && !failed.structuredContent)
+  assert.ok(!JSON.stringify(failed).includes('private'))
+})

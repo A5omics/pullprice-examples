@@ -64,6 +64,18 @@ Names can omit punctuation and accents. A search for `Cloud Midgar Mercenary` in
 
 The two Pokémon 151 commands identify the same Charizard ex. The MST001 search can return both Nuu and Nuu (Marvel). Compare the card links and product IDs before choosing. For Pokémon Prize Pack Series, run `node public-client.mjs pokemon-prize-pack-series product 475982` for Charizard V 019/189. Check the number before quoting a price. Charizard V 017/172 is a different printing. The other set codes are `pokemon-scarlet-violet`, `mtg-foundations` and `fab-welcome-to-rathe`. A name needs at least three characters. Keep leading zeros on collector numbers.
 
+### Compare Pokémon, Magic and Flesh and Blood prices without a key
+
+Have two TCGplayer IDs or product links and no set names? From `mcp/`, compare Charizard ex and Cloud in one MCP call.
+
+```sh
+node public-client.mjs auto batch 517045 630870
+```
+
+Agents can call `lookupPublicCards` with `{"edition":"auto","values":["517045","630870"]}`. This checks exactly two distinct IDs against the seven-set directory and downloads each matched checklist once. Read each row’s `edition`, `source`, `checkedUTC`, printing and price date before quoting. The two feeds can have different observation dates. [Preview both histories](https://api.pull-price.com/try?via=github&product=517045&compare=630870).
+
+`missingProductIds` lists every ID without a returned row. The subset in `unresolvedProductIds` could not be routed to a unique set. Use `catalogChecks` to check those manually. A missing ID says nothing about full catalog availability. If a feed fails, retry the pair before comparing.
+
 ### Compare multiple printings in one download
 
 With the same setup, run these commands from `mcp/`. Each command downloads one live checklist, even for ten products.
@@ -78,7 +90,7 @@ For an agent, call `lookupPublicCards` with `{"edition":"fab-part-the-mistveil",
 
 When both IDs in a two-product request match, open `comparisonPreview` and choose **Show prices** for both histories. [Try both Nuu printings](https://api.pull-price.com/try?via=github&product=543928&compare=551458). For a larger list, confirm two products and request that pair separately. A preview link does not guarantee history is available.
 
-Matched rows retain request order. Join by `tcgplayerProductId` because IDs absent from this set appear only in `missingProductIds`. A matched row with `marketUsdCents: null` has no qualifying price. Never count it as zero. If the checklist fails validation, discard the entire batch. For mixed sets or larger lists, [price a collection](../inventory.md) with the authenticated API.
+Matched rows retain request order. Join by `tcgplayerProductId` because IDs absent from this set appear only in `missingProductIds`. A matched row with `marketUsdCents: null` has no qualifying price. Never count it as zero. If the checklist fails validation, discard the entire batch. For larger mixed lists or other sets, [price a collection](../inventory.md) with the authenticated API.
 
 ### Connect an agent over stdio
 
