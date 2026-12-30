@@ -12,7 +12,7 @@ Two Japanese cards named Dunsparce have different TCGplayer IDs. The [DP2 deck c
 
 ### Search offline with Python
 
-[Download the December 30 directory](japanese-singles-2026-12-30.csv) and [the Python script](japanese_singles.py) into the same folder, or use the repository root. This sample covers 367 unnumbered Japanese singles from 24 sets. It contains product IDs, names, set codes and source links. Prices change, so the file leaves them out.
+[Download the December 30 directory](japanese-singles-2026-12-30.csv) and [the Python script](japanese_singles.py) into the same folder, or use the repository root. This sample covers 367 Japanese singles from 24 sets whose TCGplayer feed records lacked a collector number. Some physical cards still have a printed number. Compare the artwork and set before choosing a product ID. It contains product IDs, names, set codes and source links. Prices change, so the file leaves them out.
 
 Run with Python 3.10 or newer. No packages, API key or network connection are needed for the search.
 

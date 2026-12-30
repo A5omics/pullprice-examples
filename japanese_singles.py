@@ -1,4 +1,4 @@
-"""Offline lookup for 367 unnumbered Japanese Pokémon singles. No API key."""
+"""Find 367 Japanese Pokémon singles by name when the feed lacks a number. No API key."""
 import argparse
 import csv
 import json

@@ -14,7 +14,7 @@
 
 [Price a collection in Node.js](inventory.md) with quantities, exact finishes and an explicit count of copies excluded from the market subtotal. Try four Pokémon cards in one request.
 
-**Japanese Pokémon card without a collector number?** [Search 367 unnumbered singles across 24 sets](pokemon-japan.md#find-japanese-pokémon-cards-without-a-collector-number) offline. Try `python3 japanese_singles.py Dunsparce --exact` or [compare the two Dunsparce histories](https://api.pull-price.com/try?via=github&product=609124&compare=617272).
+**Missing a Japanese Pokémon collector number?** [Search 367 singles across 24 sets by name](pokemon-japan.md#find-japanese-pokémon-cards-without-a-collector-number) offline. Try `python3 japanese_singles.py Dunsparce --exact` or [compare the two Dunsparce histories](https://api.pull-price.com/try?via=github&product=609124&compare=617272).
 
 [Compare Japanese Pokémon prices for Hoopa, Pikachu and Latias](pokemon-japan.md) when similar catalog records have different product IDs. Run the market and history checks and see why a stale price stays blank.
 
