@@ -165,6 +165,8 @@ Both Nuu cards above have number MST001. On December 29, 2026 the Normal card re
 
 ## Get card price history with Python
 
+Already store PullPrice card UUIDs? [Batch card history by UUID](uuid-history.md) in Python. Refresh ten cards in six requests on Free or two on Hobby, including the plan check. Import a saved inventory to catch changed finishes.
+
 Save [pullprice.py](https://api.pull-price.com/examples/pullprice.py) and set `PULLPRICE_KEY` on your server. Use Python 3.10 or later. The [examples page](https://api.pull-price.com/examples#python) lets you preview Charizard ex and Cloud without a key.
 
 ```sh

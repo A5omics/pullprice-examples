@@ -55,3 +55,5 @@ console.table(report.data.filter(row => row.status !== 'quoted'))
 Choose 0 for today's UTC prices only, up to the default of 7 days. The client uses [market-only quotes](https://api.pull-price.com/docs#quotes) and checks the dates again after the last batch. History clients can return older headline prices and asking prices for analysis.
 
 Each refresh costs one request per 100 distinct products, rounded up. For example, 1,250 products refreshed daily for 30 days use 390 requests before retries. [Check plan limits](https://api.pull-price.com/pricing) before scheduling larger jobs. If any batch fails, the command exits unsuccessfully without printing a subtotal. Keep your last successful report labeled with its original time.
+
+[Chart the same inventory in Python](uuid-history.md#get-history-for-two-dodrio-printings) using the saved card UUIDs and expected finishes.
