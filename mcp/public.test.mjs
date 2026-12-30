@@ -452,8 +452,15 @@ test('every numbered directory printing can be found or suggested with a space b
     if(!code)continue
     const value=name+' '+code
     const data=discover({by:'name',value})
-    if(data.matches)assert.ok(!data.numberSuggestions)
-    const choices=data.matches?data.candidates:data.numberSuggestions
+    const choices=[...data.candidates,...(data.numberSuggestions??[])]
     assert.ok(choices?.some(c=>c.tcgplayerProductId===id),value+' '+id)
   }
+})
+
+test('a literal title hit cannot hide an alternate printing with the same number',()=>{
+  const r=discover({by:'name',value:'Dodrio 085/165'})
+  assert.equal(r.matches,1)
+  assert.deepEqual(r.candidates.map(c=>c.tcgplayerProductId),[565454])
+  assert.deepEqual(r.numberSuggestions.map(c=>c.tcgplayerProductId),[516654])
+  assert.ok(!r.comparisonLookup)
 })

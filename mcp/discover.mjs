@@ -53,7 +53,8 @@ function candidate([edition,tcgplayerProductId,collectorNumber,name]) {
 
 // A missing leading zero can hide multiple printings. Only offer directory
 // identities on an exact miss. Never turn a suggestion into a quoted row.
-export function numberHelp({by,value,edition}) {
+export function numberHelp({by,value,edition},matched=[]) {
+  if (matched.length && (by!=='name' || value.includes('#'))) return {}
   let term,number,inferred=false
   if (by==='number') number=value
   else if (by==='name' && value.includes('#')) {
@@ -61,7 +62,7 @@ export function numberHelp({by,value,edition}) {
     term=parsed.term
     number=parsed.number
   } else if (by==='name') {
-    // Only on a miss, try a trailing collector code as a separate clue.
+    // Try a trailing collector code as a separate clue.
     // A number can be part of the title. Never promote a guess to a match.
     const clue=/^(.+?)\s+([a-z]{0,6}\d{1,6} ?\/\/ ?[a-z]{0,6}\d{1,6}|[a-z]{0,6}\d{1,6}(?:-?[a-z])?|\d{1,4}\/\d{1,4})$/i.exec(value.trim())
     if (!clue) return {}
@@ -72,12 +73,14 @@ export function numberHelp({by,value,edition}) {
   } else return {}
   const eligible=([set],i)=>(!edition || edition===set) && (!term || names[i].includes(term))
   if (inferred) {
-    const exact=rows.filter((row,i)=>row[2].toLowerCase()===number && eligible(row,i))
+    const exact=rows.filter((row,i)=>row[2].toLowerCase()===number && eligible(row,i) && !matched.includes(row))
     if (exact.length) return {
       numberSuggestions:exact.map(candidate),
-      next:'No title match. Could the last word be a collector number? Confirm the set, number and printing before using a suggested lookup. Verify the live identity and date before quoting.'
+      next:matched.length ? 'Other printings share this collector number. Check numberSuggestions and confirm the set and finish before choosing a product.' :
+        'No title match. Could the last word be a collector number? Confirm the set, number and printing before using a suggested lookup. Verify the live identity and date before quoting.'
     }
   }
+  if (matched.length) return {}
   const parts=/^([0-9]{1,3})\/([0-9]{1,4})$/.exec(number)
   if (!parts) return {}
   const options=new Set()
@@ -124,7 +127,7 @@ export function discover({by,value,page=1}) {
       by==='product' ? 'No match in the seven-set snapshot. Offer the catalogChecks preview to check this ID. Verify the printing and availability before quoting.' :
       'No match in this snapshot. Check the full catalog at https://api.pull-price.com/find',
     ...(!matches.length && by==='product' ? {catalogChecks:[catalogCheck(value)]} : {}),
-    ...(!matches.length ? numberHelp({by,value}) : {}),
+    ...numberHelp({by,value},matches),
     candidates
   }
 }
