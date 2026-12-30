@@ -770,3 +770,31 @@ test('edition filter precedes pagination and pair selection',()=>{
   assert.throws(()=>discover({...q,edition:'other'}))
   assert.throws(()=>discover({...q,by:'card'}))
 })
+
+test('automatic batches keep all IDs in order for local full catalog checks on a miss',async t=>{
+  const reads=[]
+  const server=publicServer(undefined,async (edition,ids)=>{
+    reads.push(edition)
+    return {source:'feed',checkedUTC:'2026-12-30',matches:ids.length,missingProductIds:[],
+      products:ids.map(id=>({tcgplayerProductId:Number(id),marketUsdCents:null}))}
+  })
+  const [a,b]=InMemoryTransport.createLinkedPair()
+  const client=new Client({name:'recovery-test',version:'1'})
+  await server.connect(b)
+  await client.connect(a)
+  t.after(async()=>{await client.close();await server.close()})
+  const call=values=>client.callTool({name:'lookupPublicCards',arguments:{edition:'auto',values}})
+  for(const ids of [['724662'],['724662','517045'],['517045','724662','630870'],Array.from({length:10},(_,i)=>String(900000000+i))]){
+    const result=await call(ids.map(id=>'https://tcgplayer.com/product/'+id+'?private=secret'))
+    assert.ok(!JSON.stringify(result).includes('secret'))
+    const data=result.structuredContent
+    assert.equal(data.comparisonPreview,undefined)
+    assert.deepEqual(JSON.parse(result.content[0].text),data)
+    assert.deepEqual(data.fullCatalog.productIds,ids.map(Number))
+    assert.equal(data.fullCatalog.signup,ids.length<=2?'https://api.pull-price.com/try?via=github&product='+ids.join('&compare=')+'#selected-api':'https://api.pull-price.com/signup?via=github')
+    assert.equal(data.fullCatalog.prices,'python3 pullprice.py '+ids.join(' '))
+    assert.equal(data.fullCatalog.history,'python3 pullprice.py --history 30 --observed-only '+ids.join(' '))
+  }
+  assert.equal(reads.length,3)
+  assert.equal((await call(['517045','630870'])).structuredContent.fullCatalog,undefined)
+})

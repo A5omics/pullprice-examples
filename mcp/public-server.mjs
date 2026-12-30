@@ -220,7 +220,7 @@ export function publicServer(read = lookup, batch = lookupBatch) {
     }
   })
   server.registerTool('lookupPublicCards',{
-    description:'Use edition=auto for 1 to 10 distinct TCGplayer IDs or links across seven public sets, including different games. Downloads each matched set once. Check each row’s source, edition and checkedUTC. unresolvedProductIds have no unique directory match. Or compare 1 to 10 distinct TCGplayer IDs or product links from one public set in one checklist download. Matched products retain input order. missingProductIds are absent from this set. A null marketUsdCents means no qualifying price. Keep printings and dates separate. For a fully matched two-ID request, offer comparisonPreview for both price histories. Each row also has a preview link. A single product lookup can reuse the matching row for up to 60 seconds.',
+    description:'Use edition=auto for 1 to 10 distinct TCGplayer IDs or links across seven public sets, including different games. Downloads each matched set once. Check each row’s source, edition and checkedUTC. unresolvedProductIds have no unique directory match. For incomplete auto results, offer fullCatalog.signup and local commands for all IDs. Never ask for a key in chat or total a partial list. Or compare 1 to 10 distinct TCGplayer IDs or product links from one public set in one checklist download. Matched products retain input order. missingProductIds are absent from this set. A null marketUsdCents means no qualifying price. Keep printings and dates separate. For a fully matched two-ID request, offer comparisonPreview for both price histories. Each row also has a preview link. A single product lookup can reuse the matching row for up to 60 seconds.',
     inputSchema:z.strictObject({edition:z.union([edition,z.literal('auto')]),values:z.array(z.string().min(1).max(512)).min(1).max(10)}),
     annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:true}
   },async ({edition,values})=>{
@@ -237,6 +237,20 @@ export function publicServer(read = lookup, batch = lookupBatch) {
       } : pair ? {...result,
         comparisonPreview:'https://api.pull-price.com/try?via=github&product='+ids[0]+'&compare='+ids[1]
       } : result
+      if (edition==='auto' && result.missingProductIds.length) {
+        // Preserve the request even when none of the seven checklists covers it.
+        // Only normalized decimal IDs enter commands. Never read a key here.
+        const all=ids.join(' ')
+        data.fullCatalog={
+          productIds:ids.map(Number),
+          signup:ids.length<=2
+            ? 'https://api.pull-price.com/try?via=github&product='+ids.join('&compare=')+'#selected-api'
+            : 'https://api.pull-price.com/signup?via=github',
+          prices:'python3 pullprice.py '+all,
+          history:'python3 pullprice.py --history 30 --observed-only '+all,
+          setup:'From the repository root with Python 3.10+, set PULLPRICE_KEY locally. Keep keys out of chat. Only IDs are used. Verify each set and printing. Never total a partial list. History can include listings.'
+        }
+      }
       return {structuredContent:data,content:[{type:'text',text:JSON.stringify(data)}]}
     } catch {
       return {isError:true,content:[{type:'text',text:'Could not verify the complete checklist. No batch returned.'}]}
