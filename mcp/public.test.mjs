@@ -836,3 +836,60 @@ test('a live short number miss never fetches a suggestion on its own',async t=>{
   assert.deepEqual(result.numberSuggestions.map(c=>c.lookup),[{edition:'pokemon-151',by:'product',value:'516654'}])
   assert.equal(n,1)
 })
+
+test('overlapping automatic selections share only identical outstanding set reads',async()=>{
+  const reads=[]
+  const day='2026-12-30'
+  let clock=Date.parse(day)
+  const get=sessionLookup(async()=>{throw Error('not cached')},()=>clock,(edition,ids)=>new Promise((resolve,reject)=>{
+    reads.push({resolve:cents=>resolve({source:edition,checkedUTC:day,matches:ids.length,
+      products:ids.map(id=>({tcgplayerProductId:Number(id),marketUsdCents:cents}))}),reject})
+  }))
+  const edition='pokemon-151',ids=['517045','516654'],a=[],b=[]
+  const first=get.batch(edition,ids,a),second=get.batch(edition,[...ids],b)
+  await Promise.resolve()
+  assert.equal(reads.length,1)
+  reads[0].resolve(100)
+  const [left,right]=await Promise.all([first,second])
+  assert.deepEqual(left,right)
+  left.products[0].marketUsdCents=999
+  assert.equal(right.products[0].marketUsdCents,100)
+  const args={edition,by:'product',value:ids[0]}
+  await assert.rejects(get(args),/not cached/)
+  b[0]()
+  assert.equal((await get(args)).products[0].marketUsdCents,100)
+  const fresh=get.batch(edition,ids,[])
+  const reversed=get.batch(edition,[...ids].reverse(),[])
+  const other=get.batch('mtg-foundations',ids,[])
+  clock+=86400000
+  const tomorrow=get.batch(edition,ids,[])
+  await Promise.resolve()
+  assert.equal(reads.length,5)
+  for(const read of reads.slice(1))read.resolve(200)
+  await Promise.all([fresh,reversed,other,tomorrow])
+})
+
+test('shared failures clear immediately and a newer direct batch wins over delayed commits',async()=>{
+  const day='2026-12-30',edition='pokemon-151',ids=['517045']
+  const reads=[]
+  const get=sessionLookup(async()=>{throw Error('expected cached')},()=>Date.parse(day),()=>new Promise((resolve,reject)=>{
+    reads.push({resolve:cents=>resolve({source:edition,checkedUTC:day,matches:1,
+      products:[{tcgplayerProductId:517045,marketUsdCents:cents}]}),reject})
+  }))
+  const pair=Promise.allSettled([get.batch(edition,ids,[]),get.batch(edition,ids,[])])
+  await Promise.resolve()
+  assert.equal(reads.length,1)
+  reads[0].reject(Error('unavailable'))
+  assert.deepEqual((await pair).map(x=>x.status),['rejected','rejected'])
+  const staged=[]
+  const retry=get.batch(edition,ids,staged)
+  await Promise.resolve()
+  const explicit=get.batch(edition,ids)
+  await Promise.resolve()
+  reads[2].resolve(250)
+  await explicit
+  reads[1].resolve(125)
+  await retry
+  staged[0]()
+  assert.equal((await get({edition,by:'product',value:ids[0]})).products[0].marketUsdCents,250)
+})

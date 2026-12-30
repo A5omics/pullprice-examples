@@ -66,12 +66,26 @@ export function sessionLookup(read, now = Date.now, batch = lookupBatch) {
     pending.set(token,task)
     return task
   }
-  // Always download the whole batch. A later successful comparison supersedes
-  // older searches for this edition, even when an earlier read finishes late.
+  // Automatic comparisons stage their cache writes until every set passes.
+  // Share only the outstanding read. Each caller still validates and commits
+  // independently, with the original start time and request order.
+  const comparisons = new Map()
   get.batch = async (edition, ids, staged) => {
-    const start = now()
-    const order = ++sequence
-    const result = await batch(edition,ids)
+    const time = now()
+    const token = staged && JSON.stringify([edition,ids,new Date(time).toISOString().slice(0,10),revisions.get(edition)])
+    let flight = token && comparisons.get(token)
+    if (!flight) {
+      flight = {start:time,order:++sequence,task:Promise.resolve().then(()=>batch(edition,ids))}
+      if (token) comparisons.set(token,flight)
+    }
+    const {start,order,task} = flight
+    let result
+    try {
+      const data = await task
+      result = staged ? structuredClone(data) : data
+    } finally {
+      if (token && comparisons.get(token)===flight) comparisons.delete(token)
+    }
     const commit = () => {
       if (order > (revisions.get(edition) ?? 0)) {
         revisions.set(edition,order)

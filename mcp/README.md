@@ -269,6 +269,8 @@ Tool arguments for this lookup are `{"edition":"fab-part-the-mistveil","by":"num
 
 Ask the connected agent to search for `Charizard` by name in `pokemon-151`, then look up product `517045` in that set. The public server can answer the second lookup from the validated search results. Confirm the printed number, finish and date before quoting the price.
 
+Within one running server, overlapping automatic comparisons can share a checklist download for the same set and ordered product IDs on the same UTC date. Each comparison validates its own results. A later batch starts a new download once that read finishes. Explicit single-set batches always request a fresh checklist.
+
 For single-card searches the public server keeps up to six successful, nonempty results in local memory for up to 60 seconds or until the UTC date changes. Repeat searches, pagination and exact product IDs already in a matching set can reuse those rows. A product missing from a prior search still gets a fresh lookup. Restarting the server clears all results. Each standalone `node public-client.mjs` command starts its own session.
 
 Divide `marketUsdCents` by 100 for USD. A null amount means the row lacked a qualifying market price with a known printing dated within seven days. Keep the price date (`asOf`) separate from the lookup date (`checkedUTC`). A feed failure returns an error, while a successful search can have zero matches.
