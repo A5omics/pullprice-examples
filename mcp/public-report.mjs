@@ -56,9 +56,13 @@ export function report(values,data) {
   if (ids.length<=2) {
     const url='https://api.pull-price.com/try?via=github&product='+ids.join('&compare=')
     lines.push('['+(missing.length?'Check the requested IDs in the full catalog':'Preview price history')+']('+url+')')
-  } else if (missing.length) {
-    lines.push('Check all IDs from the repository root with a [local key](https://api.pull-price.com/signup?via=github).',
-      '', '`python3 pullprice.py '+ids.join(' ')+'`')
+  } else {
+    lines.push('### Get 30 days of history for all '+ids.length+' IDs','',
+      '[Estimate API calls](https://api.pull-price.com/v1/estimate?products='+ids.length+'&refreshes=1&days=30) · [Get a free key](https://api.pull-price.com/signup?via=github)','',
+      'From the repository root with Python 3.10+, set PULLPRICE_KEY locally. Keep it out of chat. The command uses your API quota.','',
+      '```sh','python3 pullprice.py --history 30 --observed-only '+ids.join(' '),'```','',
+      'Check each printing. Daily observations may include asks. Leave gaps blank.')
+    if (missing.length) lines.push('','Check current coverage for all IDs with `python3 pullprice.py '+ids.join(' ')+'`.')
   }
   return lines.join('\n').trimEnd()
 }

@@ -34,7 +34,19 @@ The first command returns a Markdown table across three games. The second compar
 
 Pass one to ten distinct TCGplayer product IDs or direct product links. The local client calls `lookupPublicCards` once with edition `auto`. Each row links to the set CSV and shows its own USD market date. The check date records when the checklist was read. Quotes can have different dates. Blank amounts include missing finishes, asking prices and observations older than seven days. A missing match only describes the seven public sets. The report keeps the original order and never totals an incomplete collection.
 
-For JSON instead, run `node public-client.mjs auto batch 543928 551458`. For a history export from a TCGCSV file, [try the offline Node.js example](../tcgcsv-history.md).
+### Export the same cards to 30 days of price history
+
+For three to ten IDs, the report now includes a request estimate and one command for the entire list. In an MCP client, ask “Show the estimate and history command for these IDs in order. Do not run it.” Look for `fullCatalog.estimate`, `fullCatalog.signup` and `fullCatalog.history` in the result of `lookupPublicCards`. Opening signup leaves the selection in your local command.
+
+For the four-card example, [check the call count](https://api.pull-price.com/v1/estimate?products=4&refreshes=1&days=30) and [get a free key](https://api.pull-price.com/signup?via=github). With Python 3.10+ and `PULLPRICE_KEY` set locally through your secret manager, run from the repository root. Keep credentials out of prompts.
+
+```sh
+python3 pullprice.py --history 30 --observed-only 517045 630870 551458 516654
+```
+
+Free uses one plan check and two history requests before retries. Read one JSON object per product in input order. Verify the printing and dates. Observations may include asking prices. Leave missing dates blank.
+
+For the original public prices as JSON, from the mcp directory run `node public-client.mjs auto batch 543928 551458`. For a history export from a TCGCSV file, [try the offline Node.js example](../tcgcsv-history.md).
 
 ## Compare two Pokémon printings
 

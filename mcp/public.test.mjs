@@ -797,6 +797,19 @@ test('automatic batches keep all IDs in order for local full catalog checks on a
   }
   assert.equal(reads.length,3)
   assert.equal((await call(['517045','630870'])).structuredContent.fullCatalog,undefined)
+  for(const edition of ['auto','pokemon-151']){
+    const ids=edition==='auto'?['630870','517045','551458','516654']:['517045','516654','517044']
+    const values=ids.map(id=>'https://tcgplayer.com/product/'+id+'?private=hidden')
+    const r=await client.callTool({name:'lookupPublicCards',arguments:{edition,values}})
+    const data=r.structuredContent
+    assert.deepEqual(data.missingProductIds,[])
+    assert.deepEqual(JSON.parse(r.content[0].text),data)
+    assert.deepEqual(data.fullCatalog.productIds,ids.map(Number))
+    assert.equal(data.fullCatalog.history,'python3 pullprice.py --history 30 --observed-only '+ids.join(' '))
+    assert.equal(data.fullCatalog.estimate,'https://api.pull-price.com/v1/estimate?products='+ids.length+'&refreshes=1&days=30')
+    assert.equal(data.fullCatalog.signup,'https://api.pull-price.com/signup?via=github')
+    assert.doesNotMatch(JSON.stringify(r),/hidden|compare=/)
+  }
 })
 
 test('short named Pokémon numbers suggest all eligible printings without quoting',()=>{

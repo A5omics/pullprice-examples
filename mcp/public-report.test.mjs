@@ -48,3 +48,15 @@ test('unresolved IDs keep their place and never turn a partial batch into a pair
   assert.doesNotMatch(text,/compare=/)
   assert.match(report(['999999999'],{matches:0,products:[],missingProductIds:[999999999]}),/product=999999999/)
 })
+
+test('a successful multi-game report carries the full selection into observed history',()=>{
+  const data=sample()
+  const row=discover({by:'product',value:'551458'}).candidates[0]
+  data.products.push({...data.products[0],...row,source:'https://api.pull-price.com/prices/'+row.edition+'.csv'})
+  data.matches++
+  const text=report([...ids,'https://tcgplayer.com/product/551458?private=hidden'],data)
+  assert.ok(text.includes('python3 pullprice.py --history 30 --observed-only 517045 630870 551458'))
+  assert.ok(text.includes('estimate?products=3&refreshes=1&days=30'))
+  assert.ok(text.includes('/signup?via=github'))
+  assert.doesNotMatch(text,/hidden|compare=/)
+})
