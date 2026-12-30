@@ -12,7 +12,7 @@ async function connect(t,read) {
   await Promise.all([server.connect(a),client.connect(b)])
   t.after(async()=>{await client.close();await server.close()})
   const {tools} = await client.listTools()
-  assert.deepEqual(tools.map(tool=>tool.name),['lookupPublicCard','discoverPublicCard','lookupPublicCards','resolvePublicCardLinks'])
+  assert.deepEqual(tools.map(tool=>tool.name),['lookupPublicCard','discoverPublicCard','lookupPublicCards','resolvePublicCardLinks','lookupMagicRetail'])
   assert.equal(tools[0].annotations.readOnlyHint,true)
   return params=>client.callTool({name:'lookupPublicCard',arguments:{...query,...params}})
 }
@@ -654,5 +654,23 @@ test('opt-in card link prices join only verified checklist identities and preser
     assert.equal(market.marketUsdCents,null)
     assert.equal(calls.length,before+(mode==='related'?0:1))
     assert.doesNotMatch(JSON.stringify(result),/private problem/)
+  }
+})
+
+test('Magic retail refuses non-card paths and mixed inputs without exposing link data',async t=>{
+  const server=publicServer()
+  const client=new Client({name:'test',version:'1'})
+  const [a,b]=InMemoryTransport.createLinkedPair()
+  await Promise.all([server.connect(a),client.connect(b)])
+  t.after(async()=>{await client.close();await server.close()})
+  const {tools}=await client.listTools()
+  const tool=tools.find(x=>x.name==='lookupMagicRetail')
+  assert.equal(tool.annotations.readOnlyHint,true)
+  assert.match(tool.description,/Never treat these as market prices/)
+  for(const urls of [['--history'],['https://other.invalid/cards/magic/abc/def?private'],[
+    'https://pull-price.com/cards/magic/abc/def?private','https://pull-price.com/cards/pokemon/abc/def']]){
+    const result=await client.callTool({name:tool.name,arguments:{urls}})
+    assert.equal(result.isError,true)
+    assert.doesNotMatch(JSON.stringify(result),/private|other.invalid/)
   }
 })

@@ -53,6 +53,20 @@ python3 uuid_history.py --inventory yone.json --days 7 --observed-only
 
 Use `priceUSD` only when the [price check](uuid-prices.md) returns `quoted`. Keep missing days blank. The [history client](uuid-history.md) reports daily averages that may include listing prices. Reuse the file for subsequent refreshes to avoid rereading card pages.
 
+## Compare Magic retail prices by language and finish
+
+[Spanish Gala Greeters #460](https://pull-price.com/cards/magic/ump-1163/gala-greeters-spanish-460) and [Korean Gala Greeters #457](https://pull-price.com/cards/magic/ump-1163/gala-greeters-korean-457) are different foil printings. On December 29, 2026, the Spanish page listed Card Kingdom at $17.99 and Mana Pool at $25.00. The Korean page listed Card Kingdom at $79.99. A missing store has no verified value for that printing.
+
+From the examples directory with Python 3.10+, check one or two public Magic pages without an account.
+
+```sh
+python3 card_links.py --retail https://pull-price.com/cards/magic/ump-1163/gala-greeters-spanish-460 https://pull-price.com/cards/magic/ump-1163/gala-greeters-korean-457
+```
+
+The script compares structured references with the visible table. For `retail_only`, read `retailReference.language`, `asOf` and each store’s finish. Divide `retailUsdCents` by 100 for USD. For `no_retail_reference`, leave values blank. Conflicting data stops the whole comparison. Only selected Magic printings have [reviewed retail coverage](https://api.pull-price.com/docs#retail).
+
+Keep dated store prices out of market charts, collection values and alerts. They do not establish stock, condition or completed sales. [Use the same check in MCP](mcp/README.md#compare-magic-retail-prices-by-language-and-finish).
+
 ## Identify one or two cards without an API key
 
 Save [card-link.mjs](card-link.mjs) and [inventory.mjs](inventory.mjs) to the same folder. Use Node.js 20 or newer. No packages are required. Run these commands in Bash or Zsh.

@@ -21,6 +21,19 @@ This starts the local stdio server and calls `getBatchHistory` once. The client 
 
 Count entries in each matching card’s `observations`. Report the dates, printing, product link and USD averages. These can include listings. Never substitute carried days or zeroes for missing observations. To reproduce a chart with gaps, [use the Python CSV exporter](../uuid-history.md#pokémon-tcg-batch-price-history-in-python).
 
+## Compare Magic retail prices by language and finish
+
+[Spanish Gala Greeters #460](https://pull-price.com/cards/magic/ump-1163/gala-greeters-spanish-460) and [Korean Gala Greeters #457](https://pull-price.com/cards/magic/ump-1163/gala-greeters-korean-457) are different foil printings. On December 29, 2026, the Spanish page listed Card Kingdom at $17.99 and Mana Pool at $25.00. The Korean page listed Card Kingdom at $79.99. A missing store has no verified value for that printing.
+
+In the `mcp` directory with Node.js 22.12+ and Python 3.10+ on your path, run the public client. Skip installation if dependencies are already installed. This lookup needs no API key.
+
+```sh
+npm ci --ignore-scripts
+node public-client.mjs retail https://pull-price.com/cards/magic/ump-1163/gala-greeters-spanish-460 https://pull-price.com/cards/magic/ump-1163/gala-greeters-korean-457
+```
+
+An agent can call `lookupMagicRetail` with one or two exact Magic card links in `urls`. Confirm the product ID, set, language, finish and collector number when present. Leave unnumbered cards unnumbered. Cite the page URL, store, MTGJSON and `asOf`. Convert `retailUsdCents` to dollars. A null reference is unknown. These are dated store prices only. Never report them as offers, stock, market prices, sales or portfolio values. [Python version and response fields](../card-link.md#compare-magic-retail-prices-by-language-and-finish).
+
 ## Start with a public lookup
 
 Connect a local Model Context Protocol client to PullPrice over stdio. Estimate your batch history costs without creating an account. Then [search for your own card](#search-your-own-catalog) and confirm a printing before asking for its USD market price.

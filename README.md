@@ -1,5 +1,7 @@
 # PullPrice card price API examples for Python, Node.js and Google Sheets
 
+[Compare Magic retail prices by language and finish](card-link.md#compare-magic-retail-prices-by-language-and-finish) with Python or [ask an MCP agent](mcp/README.md#compare-magic-retail-prices-by-language-and-finish) to check two printed versions without a key.
+
 [Export Pokémon TCG price history to CSV with Python](uuid-history.md#pokémon-tcg-batch-price-history-in-python) or [use the trading card price history MCP server](mcp/README.md#compare-two-pokémon-printings). Compare the same two Dodrio cards in one batch. [See the 60-row example](snapshots/dodrio-2026-12-30.csv) without a key.
 
 [Compare two Gardevoir ex cards in your browser](https://api.pull-price.com/try?via=github&product=518689&compare=487951) · [Get a free API key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Agent setup](#use-pullprice-with-a-coding-agent)

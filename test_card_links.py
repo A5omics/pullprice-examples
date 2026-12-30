@@ -232,3 +232,60 @@ class DirectRequests(unittest.TestCase):
     def test_failure_redacted(self):
         err, _, _ = self.run_cli(A, "--prices", reply=RuntimeError("private"), exit_code=1)
         self.assertIn("No verified result", err)
+
+
+class RetailLinks(unittest.TestCase):
+    link = "https://pull-price.com/cards/magic/war-2418/example"
+
+    def sample(self):
+        props = [prop("Set", "War"), prop("Collector number", "2"),
+                 prop("Retail source", "MTGJSON"), prop("Retail printing language", "Japanese"),
+                 prop("Retail date", "2026-12-27"), prop("Mana Pool Foil retail (USD) on 2026-12-27", "$8.25")]
+        return page(self.link, additionalProperty=props) + (
+            '<div class="note retail" id="retail"><b>Retail prices · Japanese</b>'
+            '<p>2026-12-27 · via <a href="https://mtgjson.com/">MTGJSON</a></p>'
+            '<table><tbody><tr><td>Mana Pool</td><td>Foil</td><td>$8.25</td></tr></tbody></table>'
+            '<p>Prices are excluded from market history.</p></div>')
+
+    def test_retail_separate_from_headline(self):
+        calls = []
+        def read(path):
+            calls.append(path)
+            return self.sample()
+        card, = c.resolve([self.link + "?secret"], read=read, retail=True)
+        self.assertEqual(calls, ["/cards/magic/war-2418/example"])
+        self.assertIsNone(card["printing"])
+        self.assertEqual(card["status"], "retail_only")
+        self.assertEqual(card["retailReference"]["prices"], [
+            dict(store="Mana Pool", finish="Foil", retailUsdCents=825)])
+        with self.assertRaises(ValueError):
+            c.inventory([card])
+        self.assertNotIn("retailReference", c.resolve([self.link], read=read)[0])
+
+    def test_invalid_reference_fails_closed(self):
+        for old, new in [("Foil retail", "Nonfoil retail"), ("$8.25", "$8.75"),
+                         ("Japanese", "German"), ("2026-12-27", "2026-02-31"),
+                         ("MTGJSON", "other"), ("<tbody>", "<tbody><tr></tr>"),
+                         ('"@type": "Product"', '"@type": "Product", "offers": {}'),
+                         ("Retail date", "Headline printing")]:
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                c.resolve([self.link], read=lambda _: self.sample().replace(old, new, 1), retail=True)
+        for old, new in [("2026-12-27", "2099-12-27"), ("$8.25", "$0.00"), ("$8.25", "$8.251")]:
+            with self.assertRaises(ValueError):
+                c.resolve([self.link], read=lambda _: self.sample().replace(old, new), retail=True)
+
+    def test_missing_and_wrong_game(self):
+        with self.assertRaises(ValueError):
+            c.resolve([self.link, A], read=lambda _: self.fail(), retail=True)
+        card, = c.resolve([self.link], read=lambda _: page(self.link), retail=True)
+        self.assertEqual(card["status"], "no_retail_reference")
+        self.assertIsNone(card["retailReference"])
+
+    def test_unnumbered_retail_still_requires_product_id(self):
+        html = self.sample().replace(json.dumps(prop("Collector number", "2")) + ", ", "")
+        card, = c.resolve([self.link], read=lambda _: html, retail=True)
+        self.assertIsNone(card["number"])
+        self.assertEqual(card["productId"], 516654)
+        self.assertEqual(card["status"], "retail_only")
+        with self.assertRaises(ValueError):
+            c.resolve([self.link], read=lambda _: html.replace("TCGplayer product ID", "Other"), retail=True)

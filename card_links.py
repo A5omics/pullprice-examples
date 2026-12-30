@@ -1,4 +1,4 @@
-"""Resolve one or two public PullPrice card links. Python 3.10+. Only prices and history need a key."""
+"""Resolve one or two public PullPrice card links. Python 3.10+. Market and history requests need a key."""
 import argparse
 from html.parser import HTMLParser
 from http.client import HTTPSConnection
@@ -90,11 +90,53 @@ def _field(items, label, optional=False):
     return _text(fields[0].get("value"))
 
 
-def _card(parts, read):
+def _retail(product, html):
+    from datetime import date, datetime, timezone
+    props = product["additionalProperty"]
+    labels = [_text(p.get("name")) for p in props]
+    sections = html.split('<div class="note retail" id="retail">')
+    if len(sections) == 1 and not any("retail" in k.lower() for k in labels):
+        return None
+    if (len(sections) != 2 or "offers" in product or "isRelatedTo" in product or
+            any(k.startswith(("Headline", "Archived", "TCGplayer ")) for k in labels)):
+        raise ValueError("Conflicting price data.")
+    language = _field(props, "Retail printing language")
+    stamp = _field(props, "Retail date")
+    day = date.fromisoformat(stamp)
+    if (day.isoformat() != stamp or day > datetime.now(timezone.utc).date() or
+            _field(props, "Retail source") != "MTGJSON" or language not in {
+                "Japanese", "Italian", "German", "Russian", "Spanish", "French", "Korean",
+                "Portuguese", "Simplified Chinese", "Traditional Chinese"}):
+        raise ValueError("Invalid retail reference.")
+    block = sections[1].split("</div>", 1)[0]
+    if (f"<b>Retail prices · {language}</b>" not in block or
+            f'<p>{stamp} · via <a href="https://mtgjson.com/">MTGJSON</a></p>' not in block or
+            "excluded from market history" not in block or block.count("<tbody>") != 1):
+        raise ValueError("Retail table differs.")
+    prices, rows, seen = [], [], set()
+    for label in labels:
+        if "retail" not in label.lower() or label in {"Retail printing language", "Retail date", "Retail source"}:
+            continue
+        match = re.fullmatch(r"(Card Kingdom|Mana Pool) (Foil|Nonfoil) retail \(USD\) on " + stamp, label)
+        value = _field(props, label)
+        if (not match or match.groups() in seen or not re.fullmatch(r"\$(?:0|[1-9][0-9]{0,7})\.[0-9]{2}", value)
+                or value == "$0.00"):
+            raise ValueError("Unverified store reference.")
+        store, finish = match.groups()
+        seen.add(match.groups())
+        rows.append(f"<tr><td>{store}</td><td>{finish}</td><td>{value}</td></tr>")
+        prices.append(dict(store=store, finish=finish, retailUsdCents=int(value[1:].replace(".", ""))))
+    if not rows or "<tbody>" + "".join(rows) + "</tbody>" not in block:
+        raise ValueError("Retail values differ.")
+    return dict(basis="retail", currency="USD", via="MTGJSON", language=language, asOf=stamp, prices=prices)
+
+
+def _card(parts, read, retail=False):
     path, game, edition = parts
     url = "https://" + HOST + path
     page = _Page()
-    page.feed(read(path))
+    html = read(path)
+    page.feed(html)
     page.close()
     if page.links != [url] or len(page.products) != 1 or page.script is not None:
         raise ValueError("Cannot verify a unique canonical card.")
@@ -112,24 +154,32 @@ def _card(parts, read):
     finish = None if related else _field(props, "Headline printing", True)
     reason = ("related_card" if related else "missing_product" if not pid else
               "missing_printing" if not finish else "identified")
-    return dict(url=url, game=game, setCode=edition, setName=_field(props, "Set"),
+    card = dict(url=url, game=game, setCode=edition, setName=_field(props, "Set"),
                 name=_text(product.get("name")), number=_field(props, "Collector number", True),
                 printing=finish, productId=int(pid) if pid else None, cardId=uid.lower(), status=reason)
+    if retail:
+        ref = _retail(product, html)
+        if ref and not pid:
+            raise ValueError("Missing retail identity.")
+        card.update(status="retail_only" if ref else "no_retail_reference", retailReference=ref)
+    return card
 
 
-def resolve(links, *, read=None):
-    """Return identities in input order. No prices or credentials are used."""
+def resolve(links, *, read=None, retail=False):
+    """Return identities in input order. No credentials. Store references require explicit opt-in."""
     if not isinstance(links, (list, tuple)) or not 1 <= len(links) <= 2:
         raise ValueError("Supply one or two links.")
     pages = [_path(link) for link in links]
+    if retail and any(page[1] != "magic" for page in pages):
+        raise ValueError("Use Magic card pages for retail.")
     if len(set(pages)) != len(pages):
         raise ValueError("Choose distinct pages.")
     if read is None and len(pages) == 2:
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(max_workers=2) as pool:
-            cards = list(pool.map(lambda page: _card(page, _download), pages))
+            cards = list(pool.map(lambda page: _card(page, _download, retail), pages))
     else:
-        cards = [_card(page, _download if read is None else read) for page in pages]
+        cards = [_card(page, _download if read is None else read, retail) for page in pages]
     for key in ("cardId", "productId"):
         ids = [card[key] for card in cards if card[key] is not None]
         if len(set(ids)) != len(ids):
@@ -148,13 +198,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("links", nargs="+")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--retail", action="store_true", help="Check dated Magic store references without a key")
     mode.add_argument("--prices", action="store_true", help="Request current USD prices with PULLPRICE_KEY")
     mode.add_argument("--history", type=int, choices=range(1, 91), metavar="DAYS",
                       help="Request 1–90 days of USD history with PULLPRICE_KEY")
     mode.add_argument("--save", metavar="NEW_FILE", help="Save all identified printings as inventory JSON")
     args = parser.parse_args()
     try:
-        cards = resolve(args.links)
+        cards = resolve(args.links, retail=args.retail)
         result = {"cards": cards}
         if all(c["status"] == "identified" for c in cards):
             result["preview"] = "https://api.pull-price.com/try?via=github&product=" + "&compare=".join(
@@ -184,6 +235,8 @@ def main():
     except FileExistsError:
         parser.exit(1, "Choose a new inventory filename. Existing file left unchanged.\n")
     except Exception:
+        if args.retail:
+            parser.exit(1, "Cannot verify dated retail data. Check the Magic links and try again.\n")
         parser.exit(1, "Check the card URLs, printing and output path. Try https://api.pull-price.com/find\n")
 
 
