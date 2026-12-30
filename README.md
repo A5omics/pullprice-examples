@@ -250,6 +250,8 @@ For other sets, [turn a card link into a quote or history request](mcp/README.md
 
 [Compare 14 Riftbound Radiance Signature and Overnumbered pairs](riftbound-radiance.md). Check the star on Yone and Kayn, resolve duplicate numbers and fetch both histories in one request.
 
+[Find unnumbered One Piece DON!! cards by name, event or TCGplayer ID](one-piece-don.md). Compare two Nami foil cards in Node.js without a key, inspect the observed price CSV, then refresh your own selection.
+
 [Find One Piece card variants by number](one-piece.md) offline. Match Luffy OP05-119 and Nami OP01-016 to the right artwork, then refresh the selected prices in one request.
 
 [Turn a PullPrice link into a TCGplayer ID](card-link.md) and compare two Dodrio 085/165 printings in Node.js. [Resolve both links in an MCP agent](mcp/#identify-a-card-from-a-pullprice-link) without a key. Save the exact IDs and refresh both market prices in one API call.

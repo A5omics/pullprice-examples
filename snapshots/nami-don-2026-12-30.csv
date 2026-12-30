@@ -1,0 +1,7 @@
+card_id,expected_printing,days_returned,window_limited,status,date_utc,observed,observed_avg_usd
+5fec2822-8c8f-4767-a323-2f1d5d0ced73,Foil,30,0,ok,2026-12-28,1,2.16
+5fec2822-8c8f-4767-a323-2f1d5d0ced73,Foil,30,0,ok,2026-12-29,1,2.15
+5fec2822-8c8f-4767-a323-2f1d5d0ced73,Foil,30,0,ok,2026-12-30,1,2.14
+cfedbec3-a3e5-4adf-a702-2246c209d341,Foil,30,0,ok,2026-12-28,1,6.45
+cfedbec3-a3e5-4adf-a702-2246c209d341,Foil,30,0,ok,2026-12-29,1,6.42
+cfedbec3-a3e5-4adf-a702-2246c209d341,Foil,30,0,ok,2026-12-30,1,6.42
