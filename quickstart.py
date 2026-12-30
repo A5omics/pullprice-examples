@@ -7,7 +7,10 @@ from functools import lru_cache
 from datetime import datetime, timezone
 from pathlib import Path
 
-from public_prices import SETS, HOST, download, lookup, normalized_title
+if __package__:
+    from .public_prices import SETS, HOST, download, lookup, normalized_title
+else:
+    from public_prices import SETS, HOST, download, lookup, normalized_title
 
 
 def product_id(text):
@@ -306,7 +309,10 @@ class UnconfirmedPrinting(ValueError):
 
 def compare_links(links, *, read=download, today=None, page_read=None):
     """Verify the public page and checklist agree before returning a quote."""
-    import card_links
+    if __package__:
+        from . import card_links
+    else:
+        import card_links
 
     cards = card_links.resolve(links, **({} if page_read is None else {"read": page_read}))
     if any(card["status"] != "identified" for card in cards):
