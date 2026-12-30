@@ -7,8 +7,12 @@ export async function execute(args) {
       const code=/^[a-zA-Z0-9][a-zA-Z0-9-]{0,63}$/
       verify(code.test(input.game) && (input.set===undefined || code.test(input.set)))
       numberMode(input.collector_number)
-      verify(input.q.length>=3 && input.q.length<=80 && input.q.split(' ').length<=6)
-      verify(!/(?:\/\/|www\.|pp_(?:live|test)_)/i.test(input.q) && /^[\p{L}\p{M}\p{N} .,!?'’():+#&/–-]+$/u.test(input.q))
+      if (input.exact_name!==undefined) {
+        verify(input.q===undefined && exactTitle.test(input.exact_name))
+      } else {
+        verify(input.q.length>=3 && input.q.length<=80 && input.q.split(' ').length<=6)
+        verify(!/(?:\/\/|www\.|pp_(?:live|test)_)/i.test(input.q) && /^[\p{L}\p{M}\p{N} .,!?'’():+#&/–-]+$/u.test(input.q))
+      }
     }
     if (name!=='estimateBatchHistory' && !process.env.PULLPRICE_KEY?.trim()) {
       // Only a validated, single public product ID can go into a link.
@@ -36,6 +40,7 @@ export async function execute(args) {
 }
 class ToolError extends Error {}
 const usage=`node pullprice.mjs estimate PRODUCTS REFRESHES_PER_MONTH DAYS
+node pullprice.mjs exact "Exact catalog title" --game CODE [--set CODE] [--number TEXT] [--page 1-20]
 node pullprice.mjs title "Exact catalog title" --game CODE [--set CODE] [--number TEXT] [--page 1-20]
 node pullprice.mjs search "Card name" --game CODE [--set CODE] [--number TEXT] [--page 1-20]
 node pullprice.mjs watch PRODUCT_ID:CARD_UUID [...] [--max-age-days 0-7 | --days 1-90 [--view summary|observations]]`

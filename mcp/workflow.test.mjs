@@ -297,3 +297,14 @@ test('bad and incomplete finish tokens fail before a request',async()=>{
     await assert.rejects(run(assert.fail,['watch',locked[1],pair]),/Invalid selection/)
   }
 })
+
+test('exact mode keeps a printed star and page without making a choice by rank',async()=>{
+ const cmd=['exact','Goro*','--game',card.game,'--page','2','--number','MST001']
+ const call=async(name,input)=>{
+   assert.equal(name,'searchCards')
+   assert.deepEqual(input,{exact_name:'Goro*',game:card.game,page:2,collector_number:'MST001'})
+   return {data:[{...card,name:'Goro*'}]}
+ }
+ assert.equal((await run(call,cmd)).data[0].id,card.id)
+ await assert.rejects(run(async()=>({data:[{...card,name:'Goro'}]}),[...cmd,'--id',card.id]),/Unconfirmed/)
+})

@@ -43,7 +43,14 @@ Match recommended to plans by id. Report monthlyCalls and priceCents divided by 
 
 ## Identify a printing
 
-For an exact title with punctuation or split faces, use the bundled title command. Keep the number in quotes. Use the full printed title including any variant suffix.
+For a known full title, use the bundled `exact` command. MCP v1.4.0 accepts `exact_name` instead of `q` in searchCards. This matches the whole name before pagination and ignores case. Confirm the set, number and finish. Keep the filters and page when adding `--id CARD_UUID` for a quote or `--id CARD_UUID --days 30` for history.
+
+```sh
+node scripts/pullprice.mjs exact X --game magic
+node scripts/pullprice.mjs exact "Fire // Ice" --game magic --set dmr-17670 --number 215
+```
+
+For an older connector or a case-sensitive check on a candidate page, use the bundled title command. Keep the number in quotes. Use the full printed title including any variant suffix.
 
 ```sh
 node scripts/pullprice.mjs title "Alice of Light // Alice of Shadow" --game force-of-will --set bfa-1781 --number "BFA-076/*"

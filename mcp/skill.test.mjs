@@ -110,3 +110,31 @@ test('private text in collector filters never reaches the network',async t=>{
  }
  assert.equal(fetch.mock.callCount(),0)
 })
+
+test('short and split titles use the exact HTTP filter, verify the reply and reject drift',async t=>{
+ let drift=false
+ const fetch=mock(t,url=>{
+   const p=url.searchParams
+   assert.equal(p.has('q'),false)
+   const name=p.get('exact_name')
+   assert.ok(['X','Fire // Ice'].includes(name))
+   const card={id,name:name+(drift?' (Foil)':''),game:'magic',gameName:'Magic',set:{code:'dmr-17670',name:'Dominaria Remastered'},collectorNumber:'215',rarity:null,tcgplayerProductId:457193,url:null}
+   return Response.json({page:1,limit:5,total:1,data:[card]})
+ })
+ for(const name of ['X','Fire // Ice']){
+   const result=await execute(['exact',name,'--game','magic'])
+   assert.equal(result.data[0].name,name)
+ }
+ drift=true
+ await assert.rejects(execute(['exact','X','--game','magic','--id',id]))
+ for(const name of ['pp_test_fake','https://example.com','www.example.org','me@example.org','x'.repeat(301)])
+   await assert.rejects(execute(['exact',name,'--game','magic']))
+ assert.equal(fetch.mock.callCount(),3)
+})
+test('a saved finish mismatch cannot return a price in the bundled skill',async t=>{
+ const card={id,tcgplayerProductId:551458,status:'quoted',basis:'market',price:1.23,printing:'Normal',asOf:new Date().toISOString().slice(0,10)}
+ mock(t,()=>Response.json({currency:'USD',source:'tcgcsv_tcgplayer',marketOnly:true,maxAgeDays:7,missing:[],data:[card]}))
+ const result=await execute(['watch',pin+':f-'+Buffer.from('Foil').toString('base64url')])
+ assert.equal(result.data[0].status,'finish_mismatch')
+ assert.equal(result.data[0].price,null)
+})

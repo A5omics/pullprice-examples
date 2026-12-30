@@ -11,16 +11,19 @@ function integer(value, max) {
   return Number(value)
 }
 
-function custom(args) {
+const exactTitle = new RegExp(String.raw`^(?! )(?!.* $)(?=.*[\p{L}\p{N}])(?!.*(?:[\p{C}@_]|:\/\/|[Ww]{3}\.|[Bb][Ee][Aa][Rr][Ee][Rr]\s|\S\/\/|\/\/\S))[\p{L}\p{N}\p{M} .,!?'"’():+#&/–*%$\[\]|-]+$`, 'u')
+function custom(args, exact) {
   const options = Object.fromEntries(['game','set','number','page','id','days','view'].map(k=>[k,{type:'string'}]))
   const {values:v, positionals, tokens} = parseArgs({args, options, allowPositionals:true, tokens:true})
   if (tokens.filter(t=>t.kind === 'option').length !== Object.keys(v).length ||
       positionals.length !== 1 || !positionals[0].trim() || !v.game ||
       Object.values(v).some(s=>!s.trim()) || (v.days && !v.id) || (v.view && !v.days))
     throw new Error('Invalid selection')
-  const query = {q:positionals[0].trim(), game:v.game}
+  const title=positionals[0].trim()
+  if (exact && (title.length>300 || !exactTitle.test(title))) throw new Error('Invalid title')
+  const query = exact ? {exact_name:title,game:v.game} : {q:title,game:v.game}
   // Keep literal stars out of the name field. Never drop one or guess a variant.
-  if (query.q.includes('*')) {
+  if (!exact && query.q.includes('*')) {
     const parts = /^([^#*\r\n]+) #([A-Za-z0-9][A-Za-z0-9/*-]{1,49})$/.exec(query.q)
     if (!parts || v.number || !/\d/.test(parts[2]) || parts[2].split('*').length !== 2 ||
         parts[2].includes('//') || parts[1].trim() !== parts[1] || parts[1].length < 3)
@@ -62,12 +65,17 @@ export async function run(call, args) {
     }
     return estimates
   }
-  const {query,confirmation,days,view} = name === 'search' ? custom(args.slice(1)) :
+  const lookup = name === 'search' || name === 'exact'
+  const {query,confirmation,days,view} = lookup ? custom(args.slice(1),name==='exact') :
     {query:cards.get(name),confirmation:args[1],days:args[2],view:args[3] ?? 'summary'}
-  if (!query || (name !== 'search' && (args.length > 4 || (args.length >= 2 && !confirmation))) ||
+  if (!query || (!lookup && (args.length > 4 || (args.length >= 2 && !confirmation))) ||
       !['summary','observations'].includes(view)) throw new Error('Invalid selection')
   if (days !== undefined) integer(days,90)
   const search = await call('searchCards', query)
+  if (name==='exact' && search.data.some(c=>c.name.toLowerCase()!==query.exact_name.toLowerCase() ||
+      c.game!==query.game || (query.set && c.set.code!==query.set) ||
+      (query.collector_number && c.collectorNumber?.toLowerCase()!==query.collector_number.toLowerCase())))
+    throw new Error('Unconfirmed printing')
   if (!confirmation) return search
   const card = search.data.find(c => c.id === confirmation)
   if (!card?.tcgplayerProductId) throw new Error('Choose a listed card with a product ID')
