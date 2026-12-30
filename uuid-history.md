@@ -1,5 +1,29 @@
 # Batch card price history by PullPrice UUID in Python
 
+## Pokémon TCG batch price history in Python
+
+Two Dodrio cards have the same number **085/165** and the same Holofoil finish. Which one has more price observations? In the 30 days ending December 30, 2026, [Prize Pack Cosmos Holo](https://pull-price.com/cards/pokemon/prize-pack-series-cards-22880/dodrio-085-165-cosmos-holo-085-165) had **20** observed daily averages. [Scarlet & Violet 151](https://pull-price.com/cards/pokemon/mew-23237/dodrio-085-165) had **26**. On December 30, the first card carried a previous value forward. Only the second had a new observation, **$0.28**.
+
+[Open the dated CSV](snapshots/dodrio-2026-12-30.csv) or [preview both histories](https://api.pull-price.com/try?via=github&product=565454&compare=516654) without a key. The CSV uses PullPrice’s TCGCSV / TCGplayer USD history. Averages may include listings. They do not establish completed sales.
+
+### Export daily averages to CSV
+
+From the repository root with Python 3.10+ and a [free key](https://api.pull-price.com/signup?via=github) set locally in `PULLPRICE_KEY`, run this command. It makes one batch request to `GET /v1/history` and creates a new file. Results move with the current UTC window.
+
+```sh
+python3 daily_history.py dodrio.json --days 30 --save prices.csv
+```
+
+[The exporter](daily_history.py) uses [uuid_history.py](uuid_history.py) and [pullprice.py](pullprice.py). It checks the game and printing in [dodrio.json](dodrio.json) for each UUID. To try your own cards, [save an inventory from card links](card-link.md#save-card-links-as-a-python-inventory) and replace `dodrio.json`. Omit `--save prices.csv` to stream CSV to standard output.
+
+- Group by `card_id` and sort by `date_utc`. Plot only nonblank `observed_avg_usd` cells. Keep gaps even when a previous value exists.
+- `observed=0` marks a carried day. An observed day can also lack an average. Empty, missing and mismatched series get one status row with a blank date and value.
+- `days_returned` is the API window size. Check `window_limited` for plan reductions. Count numeric averages separately.
+
+[Compare the same observations with MCP](mcp/README.md#compare-two-pokémon-printings).
+
+## Use an existing card database
+
 If you already save the `id` from `/v1/cards`, you can fetch daily history for several cards together. You do not need to convert them to TCGplayer product IDs. This example uses Python 3.10+ and the standard library.
 
 For a current USD market price, [check up to 100 card UUIDs in one request](uuid-prices.md). Both scripts accept the same sample inventory.

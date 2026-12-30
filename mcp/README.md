@@ -1,4 +1,26 @@
-# Trading card prices with MCP and Node.js
+# PullPrice trading card price history MCP server and Node.js client
+
+## Compare two Pokémon printings
+
+Which **Dodrio 085/165** has more observed price history? [Preview both cards](https://api.pull-price.com/try?via=github&product=565454&compare=516654) without a key. The [dated Python CSV](../snapshots/dodrio-2026-12-30.csv) has 20 daily averages for Prize Pack Cosmos Holo and 26 for Scarlet & Violet 151 over the 30 days ending December 30, 2026.
+
+For a fresh comparison, use Node.js 22.12+ from the repository root. Set a [free key](https://api.pull-price.com/signup?via=github) locally in `PULLPRICE_KEY`. Keep credentials out of agent prompts. Install once, then run the client.
+
+```sh
+cd mcp
+npm ci --ignore-scripts
+node client.mjs watch 565454:77946dc2-4d7c-4b7d-8b11-e3a1ce36c316:f-SG9sb2ZvaWw 516654:9f0a1519-ce0d-4b76-bfa0-49b5cfa1feb6:f-SG9sb2ZvaWw --days 30 --view observations
+```
+
+This starts the local stdio server and calls `getBatchHistory` once. The client checks both UUIDs and the Holofoil finish. For an agent with the server connected, use these tool arguments and verify each returned ID and printing against [the inventory](../dodrio.json) before reporting any amounts.
+
+```json
+{"tcgplayer_ids":[565454,516654],"days":30,"view":"observations"}
+```
+
+Count entries in each matching card’s `observations`. Report the dates, printing, product link and USD averages. These can include listings. Never substitute carried days or zeroes for missing observations. To reproduce a chart with gaps, [use the Python CSV exporter](../uuid-history.md#pokémon-tcg-batch-price-history-in-python).
+
+## Start with a public lookup
 
 Connect a local Model Context Protocol client to PullPrice over stdio. Estimate your batch history costs without creating an account. Then [search for your own card](#search-your-own-catalog) and confirm a printing before asking for its USD market price.
 
