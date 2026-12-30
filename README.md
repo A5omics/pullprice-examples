@@ -28,7 +28,9 @@ Both cards say **Dodrio 085/165**. The Prize Pack Cosmos Holo is product **56545
 
 For an agent, use the products in input order. Cite each `card` and `source` with `printing` and `asOf`. Divide `marketUsdCents` by 100 only for `status: quoted`. Leave missing values blank. If either page disagrees with the checklist on its URL, product, number or finish, the command stops without a partial comparison.
 
-This works for Pokémon Prize Pack Series, 151 and Scarlet & Violet, Magic Final Fantasy and Foundations, and Flesh and Blood Part the Mistveil and Welcome to Rathe. Try [Cloud](https://pull-price.com/cards/magic/fin-24219/cloud-midgar-mercenary-10) or [Nuu](https://pull-price.com/cards/flesh-blood-tcg/mst-23476/nuu-alluring-desire-mst001). For other sets, [identify the card and save an inventory](card-link.md#save-card-links-as-a-python-inventory). For ongoing tracking, [get a free key](https://api.pull-price.com/signup?via=github), set `PULLPRICE_KEY` locally and run the returned `history.command` for the confirmed products.
+Keyless checklist prices cover Pokémon Prize Pack Series, 151 and Scarlet & Violet, Magic Final Fantasy and Foundations, and Flesh and Blood Part the Mistveil and Welcome to Rathe. Try [Cloud](https://pull-price.com/cards/magic/fin-24219/cloud-midgar-mercenary-10) or [Nuu](https://pull-price.com/cards/flesh-blood-tcg/mst-23476/nuu-alluring-desire-mst001). For other sets, [keep both cards in the comparison](card-link.md#keep-both-cards-outside-the-sample-sets). If either is outside the sample, use `cards` to check identity and `preview` to see availability. The result contains no checklist prices for that pair.
+
+For ongoing tracking, open the returned `api.signup` link with your selection intact. Set `PULLPRICE_KEY` locally and run the command in `api.prices` or `api.history` for those exact printings.
 
 ## Check a card price by collector number
 

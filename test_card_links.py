@@ -289,3 +289,68 @@ class RetailLinks(unittest.TestCase):
         self.assertEqual(card["status"], "retail_only")
         with self.assertRaises(ValueError):
             c.resolve([self.link], read=lambda _: html.replace("TCGplayer product ID", "Other"), retail=True)
+
+
+class QuickstartSelection(unittest.TestCase):
+    def test_mixed_does_not_return_half_a_comparison(self):
+        from datetime import date
+        from quickstart import compare_links
+        from public_prices import HEADER
+        def read(path):
+            return page(B, OTHER, "710257", "Foil") if "OP-PR" in path else page()
+        csv = HEADER + f"\n516654,1,085/165,Dodrio,Holofoil,2.34,market,2026-12-30,{A}\n"
+        pair = [B + "?private", A + "#private"]
+        result = compare_links(pair, page_read=read, read=lambda _: csv, today=date(2026, 12, 30))
+        self.assertEqual(result["status"], "outside_sample")
+        self.assertEqual(result["outsideProductIds"], [710257])
+        self.assertEqual(result["products"], [])
+        self.assertNotIn("private", json.dumps(result))
+        self.assertEqual(result["preview"], "https://api.pull-price.com/try?via=github&product=710257&compare=516654")
+        self.assertEqual(result["api"]["signup"], result["preview"] + "#selected-api")
+        self.assertEqual([r["cardId"] for r in result["cards"]], [OTHER, UID])
+        with self.assertRaises(ValueError):
+            compare_links(pair, page_read=read, read=lambda _: csv.replace("Holofoil", "Normal"))
+
+    def test_outside_and_directory_conflicts(self):
+        from quickstart import compare_links
+        result = compare_links([B], page_read=lambda _: page(B, OTHER, "710257"), read=lambda _: self.fail())
+        self.assertEqual(result["preview"], "https://api.pull-price.com/try?via=github&product=710257")
+        for link, pid in [(A, "710257"), (B, "516654")]:
+            with self.assertRaises(ValueError):
+                compare_links([link], page_read=lambda _: page(link, OTHER, pid), read=lambda _: self.fail())
+
+    def test_generated_commands_preserve_finish_without_forwarding_shell_text(self):
+        from quickstart import compare_links
+        from test_uuid_history import batch
+        from test_uuid_prices import card, batch as prices
+        finish = 'Foil (日本語) $HOME; echo private'
+        result = compare_links([B], page_read=lambda _: page(B, OTHER, "710257", finish))
+        for kind in ("prices", "history"):
+            cmd = result["api"][kind]
+            self.assertRegex(cmd, r"^[a-z0-9 :_.-]+$")
+            self.assertNotIn("private", cmd)
+            history = batch(OTHER)
+            history["data"][0].update(game="onepiece", printing="Normal")
+            history["data"][0]["history"].pop()
+            payload = history if kind == "history" else prices(dict(card(OTHER), game="onepiece", tcgplayerProductId=710257))
+            out = io.StringIO()
+            with patch.object(c, "_download", side_effect=AssertionError("No page reads")) as download, \
+                    patch.dict(c.os.environ, {"PULLPRICE_KEY": "test"}), patch("sys.argv", cmd.split()[1:]), \
+                    patch.object(uuid_prices.api, "_request", return_value=payload) as req, redirect_stdout(out):
+                c.main()
+            download.assert_not_called()
+            req.assert_called_once()
+            row, = json.loads(out.getvalue())[kind]
+            self.assertEqual(row["status"], "printing_mismatch")
+            if kind == "history":
+                self.assertTrue(req.call_args.args[0].endswith("days=30&observed_only=true"))
+                self.assertEqual(row["points"], [])
+            else:
+                self.assertIsNone(row["priceUSD"])
+
+    def test_bad_pins_before_request(self):
+        pin = "710257:" + OTHER + ":onepiece:466f696c"
+        for args in [[pin, pin], [pin + "0"], [pin + "00"], [pin + ";"], [pin.replace("710257", "0")],
+                     [pin.replace("onepiece", "a/b")], [B], [pin, pin.replace("710257", "1")]]:
+            with self.assertRaises(ValueError):
+                c._pinned(args)

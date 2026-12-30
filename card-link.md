@@ -29,6 +29,22 @@ python3 card_links.py "$signature" "$showcase" --save yone.json
 
 The new file holds one copy per card in input order and works with both Python clients below. The command leaves existing files untouched. It sends only the card paths to pull-price.com, drops query strings and fragments and refuses redirects. If either card lacks its own confirmed finish or product ID, neither is saved. Omit `--save` to inspect `missing_product`, `missing_printing` or `related_card`. A related product has its own history.
 
+## Keep both cards outside the sample sets
+
+Run this from the repository root without a key to compare two Yu-Gi-Oh! Unlimited printings from Invasion of Chaos.
+
+```sh
+python3 quickstart.py --links \
+  https://pull-price.com/cards/yugioh/ioc-237/dark-magician-of-chaos-ioc-065 \
+  https://pull-price.com/cards/yugioh/ioc-237/chaos-emperor-dragon-envoy-of-the-end-ioc-000
+```
+
+Check `cards` for Dark Magician of Chaos (23152) and Chaos Emperor Dragon (23087), then [preview the pair](https://api.pull-price.com/try?via=github&product=23152&compare=23087#selected-api). When either card falls outside the seven checklists, `status` is `outside_sample`. Both identities are retained and `products` is empty. Treat prices as unknown.
+
+Open `api.signup` to get a key with those cards selected. Keep the key in your local environment as `PULLPRICE_KEY`, out of chat and URLs. Run the returned `api.prices` or `api.history` command unchanged. Each uses one authenticated batch without fetching the pages again. The command pins the selected printings and rejects a changed finish.
+
+Report USD prices with `asOf` only for `quoted`. The history command requests 30 days of observed daily averages. Use only `ok` results and leave gaps blank. Averages can include listings.
+
 ## Request prices or history directly from card URLs
 
 Have a PullPrice link from search? Use one or two full card URLs, even outside the seven free checklists. The commands below use the Yone links above. Skip the file save. Keep [card_links.py](card_links.py), [pullprice.py](pullprice.py), [uuid_prices.py](uuid_prices.py) and [uuid_history.py](uuid_history.py) together. Set `PULLPRICE_KEY` locally. Never paste a key into a chat or URL.

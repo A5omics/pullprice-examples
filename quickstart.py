@@ -161,14 +161,31 @@ def compare_links(links, *, read=download, today=None, page_read=None):
     import card_links
 
     cards = card_links.resolve(links, **({} if page_read is None else {"read": page_read}))
-    inventory = card_links.inventory(cards)
-    ids = [item["productId"] for item in inventory]
-    result = compare(products=ids, read=read, today=today)
-    for card, quote in zip(cards, result["products"], strict=True):
+    commands = card_links.api_commands(cards)
+    pages = json.loads((Path(__file__).with_name("mcp") / "public-pages.json").read_text(encoding="utf-8"))
+    paths = set(pages.values())
+    selected = []
+    for card in cards:
+        expected = pages.get(str(card["productId"]))
+        if expected is not None or card["url"] in paths:
+            if expected != card["url"]:
+                raise ValueError("The saved product and page disagree. Check the printing.")
+            selected.append(card)
+    # A mixed pair must still verify its in-directory printing. Never return
+    # half a comparison as a complete result or infer a price from page text.
+    result = compare(products=[c["productId"] for c in selected], read=read, today=today) if selected else None
+    for card, quote in zip(selected, result["products"] if result else [], strict=True):
         if (card["url"] != quote["card"] or card["printing"] != quote["printing"]
                 or card["number"] != quote["collectorNumber"] or card["productId"] != quote["tcgplayerProductId"]):
             raise ValueError("Card and checklist disagree. Verify the exact printing.")
         quote.update(cardId=card["cardId"], setName=card["setName"])
+    if len(selected) != len(cards):
+        result = dict(status="outside_sample", sampleSets=len(SETS), matches=0, products=[],
+                      outsideProductIds=[c["productId"] for c in cards if c not in selected],
+                      cards=cards, preview=card_links.preview(cards),
+                      next="This selection extends beyond the public checklists. Preview the full selection "
+                           "or use api.prices or api.history with a local key. No prices returned.")
+    result["api"] = commands
     return result
 
 
@@ -177,7 +194,7 @@ if __name__ == "__main__":
     parser.add_argument("number", nargs="?", help="Exact collector number, such as 086/198")
     parser.add_argument("--name", help="Optional part of the card name, such as Cloud")
     parser.add_argument("--products", nargs="+", help="1 to 10 confirmed TCGplayer IDs across sample sets")
-    parser.add_argument("--links", nargs="+", help="One or two PullPrice card URLs in the seven public sets")
+    parser.add_argument("--links", nargs="+", help="One or two PullPrice card URLs. Public quotes cover seven sets")
     parser.add_argument("--page", type=int, help="Name search page, starting at 1 (20 results each)")
     parser.add_argument("--set", dest="edition", choices=sorted(SETS), help="Limit a name search to one public set")
     args = parser.parse_args()

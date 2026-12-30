@@ -194,9 +194,57 @@ def inventory(cards):
                  printing=c["printing"], quantity=1) for c in cards]
 
 
+def preview(cards):
+    return "https://api.pull-price.com/try?via=github&product=" + "&compare=".join(
+        str(c["productId"]) for c in cards)
+
+
+def _pin(card):
+    # Keep free text, user-supplied URLs and credentials out of shell commands.
+    finish = _text(card["printing"]).encode("utf-8")
+    if len(finish) > 256:
+        raise ValueError("Printing is too long.")
+    return f'{card["productId"]}:{card["cardId"]}:{card["game"]}:{finish.hex()}'
+
+
+def _pinned(tokens):
+    if not 1 <= len(tokens) <= 2:
+        raise ValueError("Supply one or two selections.")
+    cards = []
+    for token in tokens:
+        if len(token) > 640:
+            raise ValueError("Invalid selection.")
+        pid, uid, game, encoded = token.split(":")
+        if (not re.fullmatch("[1-9][0-9]{0,8}", pid)
+                or not re.fullmatch("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", uid)
+                or not re.fullmatch("[a-z0-9][a-z0-9-]{0,63}", game)
+                or not re.fullmatch("[0-9a-f]{2,512}", encoded)):
+            raise ValueError("Invalid selection.")
+        cards.append(dict(productId=int(pid), cardId=uid, game=game, status="identified",
+                          printing=_text(bytes.fromhex(encoded).decode("utf-8"))))
+    if any(len({c[key] for c in cards}) != len(cards) for key in ("cardId", "productId")):
+        raise ValueError("Duplicate selection.")
+    return cards
+
+
+def api_commands(cards):
+    items = inventory(cards)
+    tokens = [_pin(c) for c in items]
+    _pinned(tokens)
+    pins = " ".join(tokens)
+    return dict(signup=preview(cards) + "#selected-api",
+                prices="python3 card_links.py --pinned --prices " + pins,
+                history="python3 card_links.py --pinned --history 30 --observed-only " + pins,
+                setup="Confirm game, set, number and printing. Set PULLPRICE_KEY locally. "
+                      "Each command makes one API request. Use only quoted prices and ok history. "
+                      "Daily averages can include listings.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("links", nargs="+")
+    parser.add_argument("--pinned", action="store_true", help="Reuse exact selections from quickstart.py")
+    parser.add_argument("--observed-only", action="store_true", help="Exclude carried days from history")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--retail", action="store_true", help="Check dated Magic store references without a key")
     mode.add_argument("--prices", action="store_true", help="Request current USD prices with PULLPRICE_KEY")
@@ -204,12 +252,15 @@ def main():
                       help="Request 1–90 days of USD history with PULLPRICE_KEY")
     mode.add_argument("--save", metavar="NEW_FILE", help="Save all identified printings as inventory JSON")
     args = parser.parse_args()
+    if args.pinned and not (args.prices or args.history):
+        parser.error("Use --pinned with --prices or --history.")
+    if args.observed_only and not args.history:
+        parser.error("Use --observed-only with --history.")
     try:
-        cards = resolve(args.links, retail=args.retail)
+        cards = _pinned(args.links) if args.pinned else resolve(args.links, retail=args.retail)
         result = {"cards": cards}
         if all(c["status"] == "identified" for c in cards):
-            result["preview"] = "https://api.pull-price.com/try?via=github&product=" + "&compare=".join(
-                str(c["productId"]) for c in cards)
+            result["preview"] = preview(cards)
         if args.save is not None:
             data = json.dumps(inventory(cards), indent=2) + "\n"
             with open(args.save, "x", encoding="utf-8") as file:
@@ -226,7 +277,7 @@ def main():
                     result["prices"] = prices(items)
                 else:
                     from uuid_history import history
-                    result["history"] = history(items, days=args.history)
+                    result["history"] = history(items, days=args.history, observed_only=args.observed_only)
             except ImportError:
                 parser.exit(1, "Keep pullprice.py, uuid_prices.py and uuid_history.py beside card_links.py.\n")
             except Exception:
@@ -235,6 +286,8 @@ def main():
     except FileExistsError:
         parser.exit(1, "Choose a new inventory filename. Existing file left unchanged.\n")
     except Exception:
+        if args.pinned:
+            parser.exit(1, "Check the selections. Copy the complete command from quickstart.py.\n")
         if args.retail:
             parser.exit(1, "Cannot verify dated retail data. Check the Magic links and try again.\n")
         parser.exit(1, "Check the card URLs, printing and output path. Try https://api.pull-price.com/find\n")
