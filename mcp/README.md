@@ -21,6 +21,10 @@ If you have both clues, use part of the name followed by `#` and the exact print
 
 If you entered `Gardevoir ex #86/198`, the exact match count stays at zero. Check `numberSuggestions` for **086/198**. Compare the set logo before choosing a printing. Use its `preview` to check price history or pass its `lookup` to `lookupPublicCard` for a current quote. Suggestions contain no prices. With a set selected, the agent only suggests cards in that set.
 
+To see both price histories, open the `comparisonPreview` URL in the search result. Try [both Gardevoir ex printings](https://api.pull-price.com/try?via=github&product=518689&compare=487951) or [both Nuu printings](https://api.pull-price.com/try?via=github&product=543928&compare=551458). Check the IDs and submit the form. Each candidate also has a single-card `preview`. The offline search sends no requests and a link alone cannot confirm price availability.
+
+For current prices, an agent can pass `comparisonLookup` directly to `lookupPublicCards`. For Gardevoir ex the arguments are `{"edition":"auto","values":["518689","487951"]}`. Both comparison fields appear only when the entire search has exactly two distinct matches. Check both live IDs, dates and finishes before quoting. Keep missing prices separate.
+
 Some cards still need a choice. **Nuu #MST001** has both a standard and a Marvel printing. Gardevoir ex **086/198** appears twice. Compare the set logo with your card before checking a price.
 
 | Set | TCGplayer ID | Live checklist |

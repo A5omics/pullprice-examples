@@ -46,6 +46,7 @@ export function catalogCheck(value,edition) {
 
 function candidate([edition,tcgplayerProductId,collectorNumber,name]) {
   return {name,collectorNumber,edition,tcgplayerProductId,
+    preview:catalogCheck(String(tcgplayerProductId)).preview,
     source:'https://api.pull-price.com/prices/'+edition+'#product-'+tcgplayerProductId,
     lookup:{edition,by:'product',value:String(tcgplayerProductId)}}
 }
@@ -64,7 +65,7 @@ export function numberHelp({by,value,edition}) {
     (!edition || edition===set) && (!term || names[i].includes(term)))
   if (!hits.length) return {}
   return {
-    numberSuggestions:hits.map(row=>({...candidate(row),preview:catalogCheck(String(row[1])).preview})),
+    numberSuggestions:hits.map(candidate),
     next:'No exact match. Check the printed leading zeros and set logo. Ask which printing the user has before running a suggested lookup. Verify the ID, number, finish and date before quoting.'
   }
 }
@@ -87,15 +88,23 @@ export function discover({by,value,page=1}) {
   } else throw Error('Use name, number or product with a valid value.')
   const offset=(page-1)*10
   if (page>1 && offset>=matches.length) throw Error('Page outside results. Start at page 1.')
+  // Count all matches. The last page of a larger search can also have two rows.
+  const pair=matches.length===2 && matches[0][1]!==matches[1][1]
+  const candidates=matches.slice(offset,offset+10).map(candidate)
   return {
     directoryUTC:'2026-12-29',sets:7,matches:matches.length,page,
     nextPage:offset+10<matches.length?page+1:null,
-    next:matches.length ? 'Confirm the printing before using lookupPublicCard with lookup. Verify the returned identity and date.' :
+    ...(pair ? {
+      comparisonLookup:{edition:'auto',values:candidates.map(c=>c.lookup.value)},
+      comparisonPreview:candidates[0].preview+'&compare='+candidates[1].tcgplayerProductId
+    } : {}),
+    next:pair ? 'Confirm the printing or compare both with lookupPublicCards using comparisonLookup. The history preview is a form. Verify each live identity, printing and date before quoting.' :
+      matches.length ? 'Confirm the printing before using lookupPublicCard with lookup. Verify the returned identity and date.' :
       by==='product' ? 'No match in the seven-set snapshot. Offer the catalogChecks preview to check this ID. Verify the printing and availability before quoting.' :
       'No match in this snapshot. Check the full catalog at https://api.pull-price.com/find',
     ...(!matches.length && by==='product' ? {catalogChecks:[catalogCheck(value)]} : {}),
     ...(!matches.length ? numberHelp({by,value}) : {}),
-    candidates:matches.slice(offset,offset+10).map(candidate)
+    candidates
   }
 }
 

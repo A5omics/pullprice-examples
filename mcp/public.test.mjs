@@ -121,6 +121,7 @@ test('the offline directory preserves every product and returns no prices',()=>{
     assert.equal(r.matches,1)
     const [p]=r.candidates
     assert.deepEqual(p.lookup,{edition,by:'product',value:String(id)})
+    assert.equal(p.preview,'https://api.pull-price.com/try?via=github&product='+id)
     assert.equal(p.name,name)
     assert.equal(p.collectorNumber,number)
     assert.ok(!('marketUsdCents' in p))
@@ -401,4 +402,16 @@ test('live miss only suggests within a selected set and never reads a second tim
     assert.deepEqual(data.numberSuggestions?.map(p=>p.tcgplayerProductId)??[],id?[id]:[])
   }
   assert.equal(n,3)
+})
+
+test('only a complete pair of directory candidates offers comparison arguments and a history form',()=>{
+  for(const [value,values] of [['Gardevoir ex #086/198',['518689','487951']],['Nuu #MST001',['543928','551458']]]){
+    const r=discover({by:'name',value})
+    assert.deepEqual(r.comparisonLookup,{edition:'auto',values})
+    assert.equal(r.comparisonPreview,'https://api.pull-price.com/try?via=github&product='+values[0]+'&compare='+values[1])
+  }
+  for(const [value,page] of [['Gardevoir ex #86/198',1],['Cloud #10',1],['Nuu',1],['Charizard',2]]){
+    const r=discover({by:'name',value,page})
+    assert.ok(!('comparisonLookup' in r || 'comparisonPreview' in r))
+  }
 })
