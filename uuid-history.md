@@ -2,6 +2,8 @@
 
 If you already save the `id` from `/v1/cards`, you can fetch daily history for several cards together. You do not need to convert them to TCGplayer product IDs. This example uses Python 3.10+ and the standard library.
 
+For a current USD market price, [check up to 100 card UUIDs in one request](uuid-prices.md). Both scripts accept the same sample inventory.
+
 ## How many calls does a ten-card refresh take?
 
 For ten distinct IDs and 30 days of history, the client first checks your plan and available requests. These counts assume successful requests with no retries.

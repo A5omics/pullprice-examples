@@ -103,6 +103,8 @@ Open the matching `preview` link for a history example. For other sets or schedu
 
 ## More examples by task
 
+[Get current prices by PullPrice UUID in Python](uuid-prices.md). Check up to 100 cards in one request and keep stale prices and listing asks out of your results.
+
 **[Try two cards without signing up](https://api.pull-price.com/try?via=github)** · [Get a free key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Coverage and status](https://api.pull-price.com/v1/status)
 
 **Know the card but not the set?** Run `node mcp/discover.mjs number 086/198` from this folder with Node.js 22.12+ alone. [Find the right printing across seven sets](mcp/#find-the-set-before-checking-a-price) by name, collector number or TCGplayer ID, then check its price. To narrow a search with both clues, try `node mcp/discover.mjs name "Cloud #10"`. The search runs offline. [See how agents handle Cloud 10, Nuu MST001 and Gardevoir ex 86/198](mcp/#search-without-a-number-sign). With exactly two matches, open the returned `comparisonPreview` to check both histories. [Try Gardevoir ex 086/198](https://api.pull-price.com/try?via=github&product=518689&compare=487951).
@@ -235,7 +237,7 @@ Both Nuu cards above have number MST001. On December 29, 2026 the Normal card re
 
 ## Get card price history with Python
 
-Already store PullPrice card UUIDs? [Batch card history by UUID](uuid-history.md) in Python. Refresh ten cards in six requests on Free or two on Hobby, including the plan check. Import a saved inventory to catch changed finishes.
+Already store PullPrice card UUIDs? [Check current prices](uuid-prices.md) or [batch card history by UUID](uuid-history.md) in Python. Refresh ten cards in six requests on Free or two on Hobby, including the plan check. Import a saved inventory to catch changed finishes.
 
 Save [pullprice.py](https://api.pull-price.com/examples/pullprice.py) and set `PULLPRICE_KEY` on your server. Use Python 3.10 or later. The [examples page](https://api.pull-price.com/examples#python) lets you preview Charizard ex and Cloud without a key.
 
