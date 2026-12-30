@@ -85,7 +85,19 @@ export function numberHelp({by,value,edition},matched=[]) {
   }
   if (matched.length) return {}
   const parts=/^([0-9]{1,3})\/([0-9]{1,4})$/.exec(number)
-  if (!parts) return {}
+  if (!parts) {
+    if (!term || !/^(?:[1-9][0-9]{0,3}|0[0-9]{1,3})$/.test(number)) return {}
+    const possible=rows.filter((row,i)=>{
+      if (!eligible(row,i) || !row[0].startsWith('pokemon-')) return false
+      const printed=/^([0-9]{1,4})\/[0-9]{1,4}$/.exec(row[2])?.[1]
+      return printed && (printed===number || printed.replace(/^0+/,'')===number)
+    })
+    if (!possible.length) return {}
+    return {
+      numberSuggestions:possible.map(candidate),
+      next:'No exact match. Ask the user to confirm the full collector number, set and artwork before using a suggested lookup. Verify the returned printing and date before quoting.'
+    }
+  }
   const options=new Set()
   for (let width=parts[1].length+1;width<=4;width++)
     options.add(parts[1].padStart(width,'0')+'/'+parts[2])

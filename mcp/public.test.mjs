@@ -798,3 +798,28 @@ test('automatic batches keep all IDs in order for local full catalog checks on a
   assert.equal(reads.length,3)
   assert.equal((await call(['517045','630870'])).structuredContent.fullCatalog,undefined)
 })
+
+test('short named Pokémon numbers suggest all eligible printings without quoting',()=>{
+  for(const value of ['Dodrio #85','Dodrio 85','Dodrio #085']){
+    const r=discover({by:'name',value})
+    assert.equal(r.matches,0)
+    assert.deepEqual(r.candidates,[])
+    assert.deepEqual(r.numberSuggestions.map(c=>c.tcgplayerProductId),[565454,516654])
+    assert.ok(!r.comparisonLookup && !r.comparisonPreview)
+    assert.ok(r.numberSuggestions.every(c=>!('marketUsdCents' in c)))
+  }
+  for(const value of ['Dodrio #0085','Dodrio #85/999','Nuu #1','Charizard #085'])
+    assert.ok(!discover({by:'name',value}).numberSuggestions)
+  assert.ok(!discover({by:'number',value:'85',edition:'pokemon-151'}).numberSuggestions)
+  assert.ok(!discover({by:'name',value:'Dodrio #85',edition:'pokemon-scarlet-violet'}).numberSuggestions)
+  assert.equal(discover({by:'name',value:'Charizard #199'}).numberSuggestions[0].tcgplayerProductId,517045)
+})
+
+test('a live short number miss never fetches a suggestion on its own',async t=>{
+  let n=0
+  const call=await connect(t,async()=>{n++;return {matches:0,products:[]}})
+  const result=(await call({by:'name',value:'Dodrio #85'})).structuredContent
+  assert.deepEqual(result.products,[])
+  assert.deepEqual(result.numberSuggestions.map(c=>c.lookup),[{edition:'pokemon-151',by:'product',value:'516654'}])
+  assert.equal(n,1)
+})
