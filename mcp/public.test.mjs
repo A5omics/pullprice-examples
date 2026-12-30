@@ -353,7 +353,7 @@ test('auto checks a pair by exact ID across public sets and fails closed on down
   await Promise.all([server.connect(a),client.connect(b)])
   t.after(async()=>{await client.close();await server.close()})
   const call=(...values)=>client.callTool({name:'lookupPublicCards',arguments:{edition:'auto',values}})
-  for(const values of [['1'],['1','2','3'],['1','id:1'],['1','https://example.org/product/2']])
+  for(const values of [[],Array.from({length:11},(_,i)=>String(i+1)),['1','id:1'],['1','https://example.org/product/2']])
     assert.equal((await call(...values)).isError,true)
   assert.deepEqual(reads,[])
   const pair=(await call('https://tcgplayer.com/product/630870?q=private','517045')).structuredContent
@@ -673,4 +673,68 @@ test('Magic retail refuses non-card paths and mixed inputs without exposing link
     assert.equal(result.isError,true)
     assert.doesNotMatch(JSON.stringify(result),/private|other.invalid/)
   }
+})
+
+test('auto routes up to ten interleaved IDs once per set with two concurrent reads at most',async t=>{
+  const reads=[]
+  let busy=0,peak=0,mode='ok'
+  const server=publicServer(undefined,async (edition,ids)=>{
+    reads.push([edition,ids])
+    peak=Math.max(peak,++busy)
+    await new Promise(resolve=>setTimeout(resolve,edition==='pokemon-151'?12:1))
+    busy--
+    if(mode==='down' && edition==='fab-part-the-mistveil') throw Error('private details')
+    const products=ids.filter(id=>mode!=='missing'||id!=='517045').reverse()
+      .map(id=>({tcgplayerProductId:Number(id),marketUsdCents:null}))
+    if(mode==='swap' && edition==='pokemon-151') products[0].tcgplayerProductId=630870
+    return {source:'csv/'+edition,checkedUTC:mode==='rollover'&&edition==='pokemon-151'?'2026-12-31':'2026-12-30',
+      products,matches:products.length}
+  })
+  const client=new Client({name:'mixed',version:'1'})
+  const [a,b]=InMemoryTransport.createLinkedPair()
+  await Promise.all([server.connect(a),client.connect(b)])
+  t.after(async()=>{await client.close();await server.close()})
+  const call=values=>client.callTool({name:'lookupPublicCards',arguments:{edition:'auto',values}})
+  const ids=['517045','630870','551458','516654','518689','487951','594400','225250','543928','618850']
+  const result=(await call(ids)).structuredContent
+  assert.deepEqual(result.products.map(p=>p.tcgplayerProductId),ids.map(Number))
+  assert.equal(peak,2)
+  assert.equal(reads.length,7)
+  assert.equal(new Set(reads.map(r=>r[0])).size,7)
+  assert.deepEqual(reads[0],['pokemon-151',['517045','516654']])
+  assert.ok(result.products.every(p=>p.source==='csv/'+p.edition && p.marketUsdCents===null))
+  assert.ok(!result.comparisonPreview)
+  const one=(await call(['https://tcgplayer.com/product/517045?q=private'])).structuredContent
+  assert.equal(one.matches,1)
+  assert.ok(!JSON.stringify(one).includes('private'))
+  mode='missing'
+  const partial=(await call(['517045','630870','1','551458'])).structuredContent
+  assert.deepEqual(partial.missingProductIds,[517045,1])
+  assert.deepEqual(partial.unresolvedProductIds,[1])
+  assert.deepEqual(partial.products.map(p=>p.tcgplayerProductId),[630870,551458])
+  assert.ok(!partial.comparisonPreview)
+  for(mode of ['swap','rollover','down']){
+    const r=await call(ids)
+    assert.ok(r.isError && !r.structuredContent,mode)
+    assert.ok(!JSON.stringify(r).includes('private'))
+  }
+})
+
+test('a failed auto batch does not replace the previous verified cache entry',async t=>{
+  const checkedUTC=new Date().toISOString().slice(0,10)
+  let cents=50
+  const server=publicServer(()=>assert.fail('expected a cached result'),async (edition,ids)=>{
+    if(edition==='mtg-final-fantasy') throw Error('unavailable')
+    return {source:'csv',checkedUTC,matches:1,products:[{tcgplayerProductId:Number(ids[0]),marketUsdCents:cents}]}
+  })
+  const client=new Client({name:'cache',version:'1'})
+  const [a,b]=InMemoryTransport.createLinkedPair()
+  await Promise.all([server.connect(a),client.connect(b)])
+  t.after(async()=>{await client.close();await server.close()})
+  const batch=values=>client.callTool({name:'lookupPublicCards',arguments:{edition:'auto',values}})
+  assert.equal((await batch(['517045'])).structuredContent.matches,1)
+  cents=100
+  assert.ok((await batch(['517045','630870'])).isError)
+  const cached=await client.callTool({name:'lookupPublicCard',arguments:{edition:'pokemon-151',by:'product',value:'517045'}})
+  assert.equal(cached.structuredContent.products[0].marketUsdCents,50)
 })

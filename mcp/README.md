@@ -138,15 +138,33 @@ The two Pokémon 151 commands identify the same Charizard ex. The MST001 search 
 
 ### Compare Pokémon, Magic and Flesh and Blood prices without a key
 
-Have two TCGplayer IDs or product links and no set names? From `mcp/`, compare Charizard ex and Cloud in one MCP call.
+Use **PullPrice Public MCP 1.16.0** to check one to ten distinct TCGplayer product IDs or product links in input order. No API key is required. From a fresh checkout with Node.js 22.12+ and Python 3.10+, run these commands from the repository root.
+
+```sh
+cd mcp
+npm ci --ignore-scripts
+node public-client.mjs auto batch 517045 630870 551458 516654
+```
+
+Expect Charizard ex (Pokémon 151), Cloud (Magic Final Fantasy), Nuu (Flesh and Blood Part the Mistveil) and Dodrio (Pokémon 151). The two Pokémon cards share one checklist download. This example reads three checklists with at most two downloads in progress.
+
+For an agent connected to `pullprice-public`, call `lookupPublicCards` once with these arguments.
+
+```json
+{"edition":"auto","values":["517045","630870","551458","516654"]}
+```
+
+Check each row’s `edition`, printing, `source`, `checkedUTC` and `asOf`. Observation dates can differ. Divide `marketUsdCents` by 100 for `quoted` rows only. Keep missing prices blank. A failed download or conflicting UTC check dates stop the whole comparison.
+
+`missingProductIds` lists every ID without a returned row. The subset in `unresolvedProductIds` could not be routed to a unique set in the seven-set directory. Use `catalogChecks` to check those manually. A missing ID says nothing about full catalog availability.
+
+For a history preview, request exactly two products. Try this from `mcp/`.
 
 ```sh
 node public-client.mjs auto batch 517045 630870
 ```
 
-Agents can call `lookupPublicCards` with `{"edition":"auto","values":["517045","630870"]}`. This checks exactly two distinct IDs against the seven-set directory and downloads each matched checklist once. Read each row’s `edition`, `source`, `checkedUTC`, printing and price date before quoting. The two feeds can have different observation dates. [Preview both histories](https://api.pull-price.com/try?via=github&product=517045&compare=630870).
-
-`missingProductIds` lists every ID without a returned row. The subset in `unresolvedProductIds` could not be routed to a unique set. Use `catalogChecks` to check those manually. A missing ID says nothing about full catalog availability. If a feed fails, retry the pair before comparing.
+Both matches must be present to return `comparisonPreview`. [Preview both histories](https://api.pull-price.com/try?via=github&product=517045&compare=630870). To [export history for all four IDs](../README.md#get-card-price-history-with-python), set a [free key](https://api.pull-price.com/signup?via=github) locally in `PULLPRICE_KEY` and run `python3 ../pullprice.py --history 30 --observed-only 517045 630870 551458 516654` from `mcp/`.
 
 ### Compare multiple printings in one download
 

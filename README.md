@@ -12,7 +12,7 @@ Check `products` in order. **518689** is the Prize Pack printing and **487951** 
 
 Open `history.signup` to get a free key with both cards selected. Python 3.9 can open the same signup link, but only Python 3.10+ returns a history command. With Python 3.10+, [run the 30-day history command](#get-30-days-of-price-history-for-your-selection). For three to ten IDs the signup form opens without a selection and `history.command` keeps the full list.
 
-[Search by name](#find-a-card-by-name-and-compare-tcgplayer-ids-across-sets) · [Check a collector number](#check-a-card-price-by-collector-number) · [Set up an MCP agent](mcp/#start-with-a-public-lookup) · [API docs](https://api.pull-price.com/docs?via=github)
+[Check up to ten IDs across Pokémon, Magic and Flesh and Blood with MCP](mcp/#compare-pokémon-magic-and-flesh-and-blood-prices-without-a-key) · [Search by name](#find-a-card-by-name-and-compare-tcgplayer-ids-across-sets) · [Check a collector number](#check-a-card-price-by-collector-number) · [Set up an MCP agent](mcp/#start-with-a-public-lookup) · [API docs](https://api.pull-price.com/docs?via=github)
 
 ## Get a market price from a PullPrice card link
 
