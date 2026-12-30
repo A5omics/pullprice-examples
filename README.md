@@ -1,20 +1,18 @@
 # PullPrice card price API examples for Python, Node.js and Google Sheets
 
-[Look up Magic split cards and single-letter Pokémon names](#magic-split-card-prices-and-pokémon-single-letter-names-in-python) in Python. Try Fire // Ice, X and N, then inspect a [sample quote and price history](fire-ice-2026-12-30.json) without an account.
+Compare two Pokémon cards with the same name and collector number. [Open both Gardevoir ex printings in your browser](https://api.pull-price.com/try?via=github&product=518689&compare=487951) or run this with Git and Python 3.10+. The first lookup needs no key or third-party packages.
 
-[Compare Magic retail prices by language and finish](card-link.md#compare-magic-retail-prices-by-language-and-finish) with Python or [ask an MCP agent](mcp/README.md#compare-magic-retail-prices-by-language-and-finish) to check two printed versions without a key.
+```sh
+git clone --depth 1 https://github.com/A5omics/pullprice-examples.git
+cd pullprice-examples
+python3 quickstart.py --products 518689 487951
+```
 
-[Export Pokémon TCG price history to CSV with Python](uuid-history.md#pokémon-tcg-batch-price-history-in-python) or [use the trading card price history MCP server](mcp/README.md#compare-two-pokémon-printings). Compare the same two Dodrio cards in one batch. [See the 60-row example](snapshots/dodrio-2026-12-30.csv) without a key.
+Check `products` in order. **518689** is the Prize Pack printing and **487951** is Scarlet & Violet. Both are **086/198**. Read `marketUsdCents` only for `quoted` results and check the quote date. A missing price stays blank.
 
-[Compare two Gardevoir ex cards in your browser](https://api.pull-price.com/try?via=github&product=518689&compare=487951) · [Get a free API key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Agent setup](#use-pullprice-with-a-coding-agent)
+Open `history.signup` to get a free key with both cards selected. Then [run the 30-day history command](#get-30-days-of-price-history-for-your-selection). For three to ten IDs the signup form opens without a selection and `history.command` keeps the full list.
 
-[Check a card link for a current market price](#get-a-market-price-from-a-pullprice-card-link) with one Python command in seven public sets. [Get USD prices or history from card URLs](card-link.md#request-prices-or-history-directly-from-card-urls) across games in one Python command with a free API key. Try two Riftbound Yone foils without a key first.
-
-[Check one or two card URLs for market prices in a single MCP call](mcp/README.md#check-market-prices-from-card-urls-in-one-call) without an API key across seven Pokémon, Magic and Flesh and Blood sets.
-
-[Identify a card from a PullPrice search result with MCP](mcp/README.md#identify-a-card-from-a-pullprice-search-result) or [estimate market coverage by game](quote-coverage.md#estimate-coverage-for-your-game-mix) without an API key.
-
-For other sets, [turn a card link into a quote or history request](mcp/README.md#get-a-market-quote-or-price-history-from-a-card-link). Try two Yu-Gi-Oh! cards without a key, then use one authenticated request for the pair.
+[Search by name](#find-a-card-by-name-and-compare-tcgplayer-ids-across-sets) · [Check a collector number](#check-a-card-price-by-collector-number) · [Set up an MCP agent](mcp/#start-with-a-public-lookup) · [API docs](https://api.pull-price.com/docs?via=github)
 
 ## Get a market price from a PullPrice card link
 
@@ -103,7 +101,7 @@ Check the printing, quote status and date before using any price. The returned `
 
 ### Get 30 days of price history for your selection
 
-Check that `python3 --version` reports Python 3.10 or later. After a successful `--products` lookup, copy `history.command` from the JSON. It uses only the IDs you selected. [Get a free API key](https://api.pull-price.com/signup?via=github) and set `PULLPRICE_KEY` in your local environment. For the two Gardevoir cards, run the following from the same directory.
+Check that `python3 --version` reports Python 3.10 or later. After a successful `--products` lookup, copy `history.command` from the JSON. It uses only the IDs you selected. Open the returned `history.signup` link to get a free key and set `PULLPRICE_KEY` in your local environment. For the two Gardevoir cards, run the following from the same directory.
 
 ```sh
 python3 pullprice.py --history 30 --observed-only 518689 487951
@@ -155,6 +153,20 @@ Use `marketUsdCents` only for `quoted` results. Divide by 100 for USD. The guide
 Open the matching `preview` link for a history example. For other sets or scheduled refreshes, [get a free key](https://api.pull-price.com/signup?via=github) and [batch your confirmed product IDs](#refresh-trading-card-prices-in-one-python-request). Use the public guides for occasional lookups.
 
 ## More examples by task
+
+[Look up Magic split cards and single-letter Pokémon names](#magic-split-card-prices-and-pokémon-single-letter-names-in-python) in Python. Try Fire // Ice, X and N, then inspect a [sample quote and price history](fire-ice-2026-12-30.json) without an account.
+
+[Compare Magic retail prices by language and finish](card-link.md#compare-magic-retail-prices-by-language-and-finish) with Python or [ask an MCP agent](mcp/README.md#compare-magic-retail-prices-by-language-and-finish) to check two printed versions without a key.
+
+[Export Pokémon TCG price history to CSV with Python](uuid-history.md#pokémon-tcg-batch-price-history-in-python) or [use the trading card price history MCP server](mcp/README.md#compare-two-pokémon-printings). Compare the same two Dodrio cards in one batch. [See the 60-row example](snapshots/dodrio-2026-12-30.csv) without a key.
+
+[Check a card link for a current market price](#get-a-market-price-from-a-pullprice-card-link) with one Python command in seven public sets. [Get USD prices or history from card URLs](card-link.md#request-prices-or-history-directly-from-card-urls) across games in one Python command with a free API key. Try two Riftbound Yone foils without a key first.
+
+[Check one or two card URLs for market prices in a single MCP call](mcp/README.md#check-market-prices-from-card-urls-in-one-call) without an API key across seven Pokémon, Magic and Flesh and Blood sets.
+
+[Identify a card from a PullPrice search result with MCP](mcp/README.md#identify-a-card-from-a-pullprice-search-result) or [estimate market coverage by game](quote-coverage.md#estimate-coverage-for-your-game-mix) without an API key.
+
+For other sets, [turn a card link into a quote or history request](mcp/README.md#get-a-market-quote-or-price-history-from-a-card-link). Try two Yu-Gi-Oh! cards without a key, then use one authenticated request for the pair.
 
 [Get current prices by PullPrice UUID in Python](uuid-prices.md). Check up to 100 cards in one request and keep stale prices and listing asks out of your results.
 

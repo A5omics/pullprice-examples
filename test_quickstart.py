@@ -94,6 +94,9 @@ class Quickstart(unittest.TestCase):
         self.assertEqual([p["tcgplayerProductId"] for p in r["products"]], ids)
         self.assertIsNone(r["products"][2]["marketUsdCents"])
         self.assertNotIn("comparisonPreview", r)
+        if sys.version_info >= (3, 10):
+            self.assertEqual(r["history"]["signup"], "https://api.pull-price.com/signup?via=github")
+            self.assertEqual(r["history"]["command"].split()[5:], list(map(str, ids)))
         pair = compare(products=[487951, 518689], read=read, today=DAY)
         self.assertTrue(pair["comparisonPreview"].endswith("product=487951&compare=518689"))
 
@@ -121,7 +124,13 @@ class Quickstart(unittest.TestCase):
         self.assertNotIn("history", compare("086/198", read=gardevoir, today=DAY))
         result = compare(products=[518689, 487951], read=gardevoir, today=DAY)
         history = result["history"]
-        self.assertEqual(history["signup"], "https://api.pull-price.com/signup?via=github")
+        self.assertEqual(history["signup"], result["comparisonPreview"] + "#selected-api")
+        single = compare(products=[487951], read=gardevoir, today=DAY)
+        self.assertEqual(single["history"]["signup"],
+                         "https://api.pull-price.com/try?via=github&product=487951#selected-api")
+        reverse = compare(products=[487951, 518689], read=gardevoir, today=DAY)
+        self.assertEqual(reverse["history"]["signup"],
+                         "https://api.pull-price.com/try?via=github&product=487951&compare=518689#selected-api")
         command = history["command"].split()
         self.assertEqual(command[:5], ["python3", "pullprice.py", "--history", "30", "--observed-only"])
         self.assertEqual(command[5:], ["518689", "487951"])

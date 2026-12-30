@@ -67,8 +67,14 @@ def compare(number=None, name=None, *, products=None, page=None, edition=None, r
         if sys.version_info < (3, 10):
             result["history"] = dict(setup="Price history requires Python 3.10 or later. Rerun this lookup with a supported interpreter.")
             return result
+        # The web form accepts at most two IDs. Never preselect a partial list.
+        signup = f"https://{HOST}/signup?via=github"
+        if len(products) == 1:
+            signup = result["products"][0]["preview"] + "#selected-api"
+        elif len(products) == 2:
+            signup = result["comparisonPreview"] + "#selected-api"
         result["history"] = dict(
-            signup=f"https://{HOST}/signup?via=github",
+            signup=signup,
             setup="Set PULLPRICE_KEY locally. Daily averages can include listings. Leave missing days blank.",
             command="python3 pullprice.py --history 30 --observed-only " + " ".join(map(str, products)))
         return result
