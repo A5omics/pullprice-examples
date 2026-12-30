@@ -19,9 +19,16 @@ def valid_number(number):
             and not re.search(r"pp_(live|test)_|bearer |://|www\.|\S//\S", number, re.I))
 
 
-def search(name, game, *, set_code=None, number=None, page=1, key=None, exact_title=None):
+def search(name, game, *, set_code=None, number=None, page=1, key=None, exact_title=None, exact=False):
     """Fetch one page of candidates, preserving separate cards with a shared product."""
-    if (not isinstance(name, str) or not 3 <= len(name) <= 80 or name.strip() != name
+    if type(exact) is not bool or (exact and exact_title is not None):
+        raise ValueError("Choose either exact search or a local title filter.")
+    if exact:
+        if (not isinstance(name, str) or not 1 <= len(name) <= 300 or name.strip() != name
+                or not name.isprintable() or not any(c.isalnum() for c in name)
+                or re.search(r"@|_|://|www\.|bearer |\S//|//\S", name, re.I)):
+            raise ValueError("Use a full catalog title of 1–300 characters. Separate // with spaces.")
+    elif (not isinstance(name, str) or not 3 <= len(name) <= 80 or name.strip() != name
             or not name.isprintable() or not 1 <= len(name.split()) <= 6
             or not any(c.isalnum() for c in name) or any(x in name.lower() for x in
                 ("//", "www.", "@", "pp_live_", "pp_test_", "bearer "))):
@@ -37,7 +44,8 @@ def search(name, game, *, set_code=None, number=None, page=1, key=None, exact_ti
             or not 1 <= len(exact_title) <= 300 or not exact_title.isprintable()
             or not exact_title.strip()):
         raise ValueError("Use the full printed catalog title.")
-    params = dict(q=name, game=game, limit=5, page=page, fields=FIELDS)
+    params = dict(game=game, limit=5, page=page, fields=FIELDS)
+    params["exact_name" if exact else "q"] = name
     if set_code is not None:
         params["set"] = set_code
     if number is not None:
@@ -64,6 +72,7 @@ def search(name, game, *, set_code=None, number=None, page=1, key=None, exact_ti
         if (not isinstance(uid, str) or not re.fullmatch(UUID, uid) or uid in seen
                 or row.get("game") != game or not isinstance(code, str) or not code
                 or not all(isinstance(v, str) and v for v in (row.get("name"), row["set"].get("name")))
+                or (exact and row["name"].lower() != name.lower())
                 or (set_code is not None and code != set_code)
                 or (num is not None and not isinstance(num, str))
                 or (number is not None and (num or "").casefold() != number.casefold())
@@ -127,7 +136,9 @@ if __name__ == "__main__":
     parser.add_argument("--game", required=True)
     parser.add_argument("--set", dest="set_code")
     parser.add_argument("--number")
-    parser.add_argument("--exact-title", help="Keep only this exact catalog title on the requested page.")
+    titles = parser.add_mutually_exclusive_group()
+    titles.add_argument("--exact", action="store_true", help="Match the complete name before pagination, ignoring case.")
+    titles.add_argument("--exact-title", help="Keep only this exact catalog title on the requested page.")
     parser.add_argument("--page", type=int, default=1)
     parser.add_argument("--id", dest="card_id")
     parser.add_argument("--days", type=int, choices=[30, 90])

@@ -1,0 +1,76 @@
+{
+  "quote": {
+    "card": {
+      "id": "23da1726-eb2e-47af-8466-090d53581348",
+      "game": "magic",
+      "name": "Fire // Ice",
+      "setCode": "dmr-17670",
+      "setName": "Dominaria Remastered",
+      "collectorNumber": "215",
+      "rarity": "U",
+      "tcgplayerProductId": 457193,
+      "url": "https://pull-price.com/cards/magic/dmr-17670/fire-ice-215"
+    },
+    "status": "quoted",
+    "currency": "USD",
+    "price": "0.25",
+    "asOf": "2026-12-30",
+    "printing": "Normal",
+    "basis": "market"
+  },
+  "history": {
+    "card": {
+      "id": "23da1726-eb2e-47af-8466-090d53581348",
+      "game": "magic",
+      "name": "Fire // Ice",
+      "setCode": "dmr-17670",
+      "setName": "Dominaria Remastered",
+      "collectorNumber": "215",
+      "rarity": "U",
+      "tcgplayerProductId": 457193,
+      "url": "https://pull-price.com/cards/magic/dmr-17670/fire-ice-215"
+    },
+    "requestedDays": 30,
+    "days": 30,
+    "printing": "Normal",
+    "currency": "USD",
+    "status": "observed",
+    "points": [
+      {
+        "date": "2026-12-01",
+        "usd": "0.23",
+        "observed": true
+      },
+      {
+        "date": "2026-12-03",
+        "usd": "0.26",
+        "observed": true
+      },
+      {
+        "date": "2026-12-16",
+        "usd": "0.27",
+        "observed": true
+      },
+      {
+        "date": "2026-12-18",
+        "usd": "0.28",
+        "observed": true
+      },
+      {
+        "date": "2026-12-19",
+        "usd": "0.27",
+        "observed": true
+      },
+      {
+        "date": "2026-12-25",
+        "usd": "0.28",
+        "observed": true
+      },
+      {
+        "date": "2026-12-29",
+        "usd": "0.25",
+        "observed": true
+      }
+    ]
+  }
+}

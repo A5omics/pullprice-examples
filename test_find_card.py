@@ -88,3 +88,40 @@ class Search(unittest.TestCase):
             else:
                 self.assertEqual(result["status"], "printing_mismatch")
                 self.assertFalse(result["points"])
+
+    def test_exact_name_before_paging(self):
+        for title in ["X", "Fire // Ice", "N", "100%", "Évoli", "A B C D E F G", "N"*300]:
+            with self.subTest(title=title):
+                row = dict(CARD, name=title)
+                self.request.return_value = dict(page=2, limit=5, total=6, data=[row])
+                found = app.lookup(title.lower(), "pokemon", exact=True, page=2, set_code="mew-23237",
+                                   number="199/165", key=ARGS["key"])
+                self.assertEqual(found["total"], 6)
+                self.assertEqual(found["data"][0]["name"], title)
+                path, token = self.request.call_args.args
+                self.assertNotIn(token, path)
+                self.assertEqual(parse_qs(urlsplit(path).query), dict(
+                    exact_name=[title.lower()], game=["pokemon"], page=["2"], limit=["5"],
+                    fields=[app.FIELDS], set=["mew-23237"], collector_number=["199/165"]))
+
+    def test_exact_rejects_mixed_or_invalid(self):
+        for title in ["", "//", " X", "X ", "A//B", "A //B", "A// B", "a@b", "www.a", "https://a",
+                      "pp_test_sample", "Bearer a", "X\nY", "A"*301, None, ARGS["key"]]:
+            with self.subTest(title=title), self.assertRaises(ValueError):
+                app.lookup(title, "magic", key=ARGS["key"], exact=True)
+        for options in [dict(exact=1), dict(exact=True, exact_title="Charizard ex")]:
+            with self.assertRaises(ValueError):
+                app.lookup(**ARGS, **options)
+        self.request.assert_not_called()
+
+    def test_exact_does_not_choose_a_printing(self):
+        self.request.return_value = page(CARD, OTHER)
+        result = app.lookup(**ARGS, exact=True)
+        self.assertEqual([r["id"] for r in result["data"]], [CARD["id"], OTHER["id"]])
+        self.request.assert_called_once()
+
+    def test_wrong_title_prevents_history_even_with_matching_id(self):
+        self.request.return_value = page(dict(CARD, name="Charizard ex (Full Art)"))
+        with self.assertRaises(app.api.PullPriceError):
+            app.lookup(**ARGS, exact=True, card_id=CARD["id"], days=30)
+        self.request.assert_called_once()

@@ -1,5 +1,7 @@
 # PullPrice card price API examples for Python, Node.js and Google Sheets
 
+[Look up Magic split cards and single-letter Pokémon names](#magic-split-card-prices-and-pokémon-single-letter-names-in-python) in Python. Try Fire // Ice, X and N, then inspect a [sample quote and price history](fire-ice-2026-12-30.json) without an account.
+
 [Compare Magic retail prices by language and finish](card-link.md#compare-magic-retail-prices-by-language-and-finish) with Python or [ask an MCP agent](mcp/README.md#compare-magic-retail-prices-by-language-and-finish) to check two printed versions without a key.
 
 [Export Pokémon TCG price history to CSV with Python](uuid-history.md#pokémon-tcg-batch-price-history-in-python) or [use the trading card price history MCP server](mcp/README.md#compare-two-pokémon-printings). Compare the same two Dodrio cards in one batch. [See the 60-row example](snapshots/dodrio-2026-12-30.csv) without a key.
@@ -206,6 +208,39 @@ Try this without an API key in a session with web access.
 ## Try the trading card MCP client
 
 [Estimate your own batch history costs](mcp/#estimate-a-custom-workload) without a key. With a free key, [search by card name, game, set and collector number](mcp/#search-your-own-catalog), confirm a printing and get its dated USD market quote or up to 30 days of price history. [Refresh a watchlist in one request](mcp/#refresh-a-watchlist-in-one-request) after confirming the cards. [Calculate a same-day USD subtotal](mcp/#how-much-is-my-watchlist-worth-using-only-todays-prices) with explicit counts for excluded cards. The Node.js MCP example runs locally without an AI subscription.
+
+## Magic split card prices and Pokémon single-letter names in Python
+
+[Fire // Ice from Dominaria Remastered](https://pull-price.com/cards/magic/dmr-17670/fire-ice-215) is one card with two names. To get price history for collector number 215, keep the spaces and both slashes. Use `--exact` to match the whole title before the API divides results into pages.
+
+[Open the sample JSON without a key](fire-ice-2026-12-30.json). On December 30, 2026 the Normal printing had a USD market quote of $0.25. Its 30-day history contained seven observed dates. The last observation was December 29. Keep dates without observations empty, even when a newer quote is available.
+
+### Find the printing
+
+Run from the repository root with Python 3.10 or later. [Get a free API key](https://api.pull-price.com/signup?via=github) and set `PULLPRICE_KEY` in your environment. The client uses the standard library.
+
+~~~sh
+python3 find_card.py "Fire // Ice" --exact --game magic --set dmr-17670 --number 215
+python3 find_card.py X --exact --game magic
+python3 find_card.py N --exact --game pokemon-japan
+python3 find_card.py N --exact --game pokemon-japan --page 2
+python3 find_card.py "Alice of Light // Alice of Shadow" --exact --game force-of-will --set bfa-1781 --number 'BFA-076/*'
+~~~
+
+A title can match several printings. In the December 30 sample, Magic’s **X** matched both [Unstable](https://pull-price.com/cards/magic/ust-2092/x-137) and [The List Reprints](https://pull-price.com/cards/magic/list-2715/x-137-216). Japanese Pokémon **N** matched eight cards across two pages. Check `total` and `nextPage`. Confirm the set, collector number and card URL before choosing an ID.
+
+### Get the market quote and 30 days of observed history
+
+For Fire // Ice, confirm the returned ID matches the one below. Each command rechecks the printing in one search request and uses one more request for the quote or history. Check the returned finish before comparing prices.
+
+~~~sh
+python3 find_card.py "Fire // Ice" --exact --game magic --set dmr-17670 --number 215 --id 23da1726-eb2e-47af-8466-090d53581348
+python3 find_card.py "Fire // Ice" --exact --game magic --set dmr-17670 --number 215 --id 23da1726-eb2e-47af-8466-090d53581348 --days 30
+~~~
+
+In Python, pass `exact=True` to `find_card.search` or `find_card.lookup`. For direct HTTP calls, send `exact_name` instead of `q` to [GET /v1/search](https://api.pull-price.com/docs#cards). Matching ignores case. Include punctuation and variant labels. The separate `--exact-title` option filters the current page of a broader search locally and is case-sensitive.
+
+For a collection, [request price history in batches](uuid-history.md) after confirming each printing. For an agent, [run the same title searches with MCP](mcp/README.md#search-by-full-title-before-pagination).
 
 ## Find a card by name and get its price in Python
 
