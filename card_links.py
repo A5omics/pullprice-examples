@@ -6,6 +6,7 @@ import json
 import os
 import re
 import sys
+import zlib
 
 HOST = "pull-price.com"
 LIMIT = 1024 * 1024
@@ -25,7 +26,8 @@ def _download(path):
     # The public lookup never reads PULLPRICE_KEY or sends the supplied query.
     conn = HTTPSConnection(HOST, timeout=12)
     try:
-        conn.request("GET", path, headers={"Accept": "text/html", "User-Agent": "PullPrice-Card-Link/1.0"})
+        conn.request("GET", path, headers={"Accept": "text/html", "Accept-Encoding": "gzip",
+                                           "User-Agent": "PullPrice-Card-Link/1.0"})
         response = conn.getresponse()
         if response.status != 200 or response.headers.get_content_type() != "text/html":
             raise ValueError("Expected a card page without redirects.")
@@ -33,6 +35,18 @@ def _download(path):
         raw = response.read(LIMIT + 1)
         if len(raw) > LIMIT or (size is not None and len(raw) != size):
             raise ValueError("Incomplete or oversized card page.")
+        encoding = response.getheader("Content-Encoding", "identity").strip().lower()
+        if encoding == "gzip":
+            # Require one complete member. Bound the decoded page before parsing metadata.
+            decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+            try:
+                raw = decoder.decompress(raw, LIMIT + 1)
+            except zlib.error as error:
+                raise ValueError("Invalid compressed card page.") from error
+            if len(raw) > LIMIT or not decoder.eof or decoder.unused_data or decoder.unconsumed_tail:
+                raise ValueError("Incomplete or oversized compressed card page.")
+        elif encoding != "identity":
+            raise ValueError("Unsupported card page encoding.")
         return raw.decode("utf-8")
     finally:
         conn.close()

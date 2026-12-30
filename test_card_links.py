@@ -1,4 +1,5 @@
 import io
+import gzip
 import json
 import tempfile
 import unittest
@@ -81,6 +82,7 @@ class Links(unittest.TestCase):
             r = conn.getresponse.return_value
             r.headers.get_content_type.return_value = "text/html"
             r.length = None
+            r.getheader.return_value = "identity"
             r.status = 302
             with self.assertRaises(ValueError):
                 c.resolve([A])
@@ -97,7 +99,44 @@ class Links(unittest.TestCase):
             self.assertEqual(c.resolve([A + "?private=1"])[0]["cardId"], UID)
             connection.assert_called_with("pull-price.com", timeout=12)
             self.assertEqual(conn.request.call_args.args, ("GET", "/cards/pokemon/mew-23237/dodrio-085-165"))
-            self.assertEqual(set(conn.request.call_args.kwargs["headers"]), {"Accept", "User-Agent"})
+            self.assertEqual(set(conn.request.call_args.kwargs["headers"]), {"Accept", "Accept-Encoding", "User-Agent"})
+
+    def test_gzip_identity_parity_and_size_boundary(self):
+        with patch.object(c, "HTTPSConnection") as connection:
+            conn = connection.return_value
+            r = conn.getresponse.return_value
+            r.headers.get_content_type.return_value = "text/html"
+            r.status = 200
+            for encoding in ["identity", "GZip"]:
+                raw = page().encode().ljust(c.LIMIT)
+                data = raw if encoding == "identity" else gzip.compress(raw)
+                r.length = len(data)
+                r.read.return_value = data
+                r.getheader.return_value = encoding
+                self.assertEqual(c.resolve([A + "?token=discard"])[0]["cardId"], UID)
+                self.assertEqual(conn.request.call_args.kwargs["headers"]["Accept-Encoding"], "gzip")
+                self.assertNotIn("discard", str(conn.request.call_args))
+                r.read.assert_called_with(c.LIMIT + 1)
+            self.assertEqual(conn.close.call_count, 2)
+
+    def test_reject_invalid_gzip_trailers_extra_members_and_expansion(self):
+        data = gzip.compress(page().encode())
+        corrupt = data[:-8] + bytes([data[-8] ^ 1]) + data[-7:]
+        with patch.object(c, "HTTPSConnection") as connection:
+            conn = connection.return_value
+            r = conn.getresponse.return_value
+            r.headers.get_content_type.return_value = "text/html"
+            r.status = 200
+            cases = [("gzip", b"bad"), ("gzip", data[:-1]), ("gzip", data + b"junk"),
+                     ("gzip", data + data), ("gzip", corrupt), ("br", data), ("gzip, gzip", data),
+                     ("gzip", gzip.compress(page().encode().ljust(c.LIMIT + 1)))]
+            for encoding, wire in cases:
+                r.length = len(wire)
+                r.read.return_value = wire
+                r.getheader.return_value = encoding
+                with self.subTest(encoding=encoding, size=len(wire)), self.assertRaises(ValueError):
+                    c.resolve([A])
+            self.assertEqual(conn.close.call_count, len(cases))
 
     def test_cli_exclusive_create_and_no_partial_output(self):
         with tempfile.TemporaryDirectory() as d, patch.object(c, "resolve") as resolve:
