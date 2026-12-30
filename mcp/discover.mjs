@@ -97,7 +97,10 @@ export function numberHelp({by,value,edition},matched=[]) {
   }
 }
 
-export function discover({by,value,page=1}) {
+const editions = new Set(rows.map(row=>row[0]))
+export function discover({by,value,page=1,edition}) {
+  if (edition!==undefined && (!editions.has(edition) || !['name','number'].includes(by)))
+    throw Error('Choose a public edition only for a name or collector number.')
   if (typeof value!=='string' || /\p{C}/u.test(value) || value.length>(by==='product'||by==='card'?512:160) ||
       !Number.isSafeInteger(page) || page<1) throw Error('Check the search term and page.')
   value=value.trim()
@@ -120,6 +123,11 @@ export function discover({by,value,page=1}) {
   } else if (by==='number' && printedNumber.test(value)) {
     matches=rows.filter(row=>row[2].toLowerCase()===value.toLowerCase())
   } else throw Error('Use card, name, number or product with a valid value.')
+  const setCounts={}
+  if (by==='name' || by==='number') {
+    for (const [set] of matches) setCounts[set]=(setCounts[set]??0)+1
+    if (edition) matches=matches.filter(row=>row[0]===edition)
+  }
   const offset=(page-1)*10
   if (page>1 && offset>=matches.length) throw Error('Page outside results. Start at page 1.')
   // Count all matches. The last page of a larger search can also have two rows.
@@ -127,6 +135,8 @@ export function discover({by,value,page=1}) {
   const candidates=matches.slice(offset,offset+10).map(candidate)
   return {
     directoryUTC:'2026-12-30',sets:7,matches:matches.length,page,
+    ...(['name','number'].includes(by) ? {setCounts} : {}),
+    ...(edition ? {edition} : {}),
     nextPage:offset+10<matches.length?page+1:null,
     ...(pair ? {
       comparisonLookup:{edition:'auto',values:candidates.map(c=>c.lookup.value)},
@@ -134,20 +144,21 @@ export function discover({by,value,page=1}) {
     } : {}),
     next:pair ? 'Confirm the printing or compare both with lookupPublicCards using comparisonLookup. The history preview is a form. Verify each live identity, printing and date before quoting.' :
       matches.length ? 'Confirm the printing before using lookupPublicCard with lookup. Verify the returned identity and date.' :
+      edition && Object.keys(setCounts).length ? 'No match in this edition. Confirm the set before searching another edition from setCounts.' :
       by==='card' ? 'Outside this snapshot. Use resolvePublicCardLinks for live identity verification. No price has been checked.' :
       by==='product' ? 'No match in the seven-set snapshot. Offer the catalogChecks preview to check this ID. Verify the printing and availability before quoting.' :
       'No match in this snapshot. Check the full catalog at https://api.pull-price.com/find',
     ...(!matches.length && by==='product' ? {catalogChecks:[catalogCheck(value)]} : {}),
-    ...numberHelp({by,value},matches),
+    ...numberHelp({by,value,edition},matches),
     candidates
   }
 }
 
 if (process.argv[1]===fileURLToPath(import.meta.url)) {
-  const [by,value,page='1',extra]=process.argv.slice(2)
+  const [by,value,page='1',edition,extra]=process.argv.slice(2)
   try {
-    if (extra!==undefined || !/^[1-9]\d*$/.test(page)) throw Error('Usage: node discover.mjs card|name|number|product VALUE [PAGE]')
-    console.log(JSON.stringify(discover({by,value,page:Number(page)}),null,2))
+    if (extra!==undefined || !/^[1-9]\d*$/.test(page)) throw Error('Usage: node discover.mjs card|name|number|product VALUE [PAGE [EDITION]]')
+    console.log(JSON.stringify(discover({by,value,page:Number(page),edition}),null,2))
   } catch (error) {
     console.error(error.message)
     process.exitCode=1

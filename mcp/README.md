@@ -121,6 +121,16 @@ Some cards still need a choice. **Nuu #MST001** has both a standard and a Marvel
 
 The Dec 30, 2026 directory lists 3,387 products across seven sets. It contains no prices. Keep leading zeros. For a miss, try [the full catalog](https://api.pull-price.com/find).
 
+### Find a printing by set and collector number
+
+Use `discoverPublicCard` offline with `{"by":"number","value":"086/198","edition":"pokemon-scarlet-violet"}`. This selects Gardevoir ex 487951. The Prize Pack card 518689 shares that number. To reproduce from the mcp directory, run
+
+```sh
+node discover.mjs number 086/198 1 pokemon-scarlet-violet
+```
+
+For name or number searches, `setCounts` covers all matching editions before filtering. The optional `edition` restricts candidates and suggestions. Start at page 1 when changing sets. Confirm the set with the collector before switching. With two treatments in the same set, such as Nuu MST001 in `fab-part-the-mistveil`, compare both or ask which one they own. Discovery never fetches prices.
+
 With [the public server connected](#connect-an-agent-over-stdio), ask your agent to call `discoverPublicCard` with `{"by":"number","value":"086/198"}`. Follow `nextPage` using the same query and the returned page number as `page`. Ask the collector to confirm the printing. Pass the chosen candidate’s `lookup` unchanged to `lookupPublicCard`. Verify the ID, name, number and finish against the live result. If the identity changed or the price is unavailable, leave it blank.
 
 ## Look up a TCGplayer product link with MCP

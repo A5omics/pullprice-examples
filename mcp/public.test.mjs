@@ -160,7 +160,22 @@ test('unknown edition can be resolved offline, then either exact product checked
   assert.equal((await search({by:'name',value:'Cloud #'})).isError,true)
   assert.deepEqual(candidates.map(p=>p.tcgplayerProductId),[518689,487951])
   assert.equal((await search({by:'name',value:'ab'})).isError,true)
-  assert.equal((await search(query)).isError,true)
+  assert.equal((await search(query)).structuredContent.edition,query.edition)
+  const edition='pokemon-scarlet-violet'
+  const scoped=(await search({by:'name',value:'Gardevoir ex #086/198',edition})).structuredContent
+  assert.deepEqual(scoped.candidates,[candidates[1]])
+  assert.deepEqual(scoped.setCounts,{'pokemon-prize-pack-series':1,[edition]:1})
+  assert.equal(scoped.matches,1)
+  assert.ok(!scoped.comparisonPreview && !scoped.comparisonLookup)
+  const wrong=(await search({by:'number',value:'086/198',edition:'pokemon-151'})).structuredContent
+  assert.equal(wrong.matches,0)
+  assert.deepEqual(wrong.candidates,[])
+  assert.match(wrong.next,/setCounts/)
+  const padded=(await search({by:'number',value:'86/198',edition})).structuredContent
+  assert.deepEqual(padded.numberSuggestions,[candidates[1]])
+  assert.equal(padded.matches,0)
+  for (const args of [{by:'product',value:'487951',edition},{...query,edition:'other'},{...query,page:2}])
+    assert.equal((await search(args)).isError,true)
   assert.deepEqual(reads,[])
   for (const p of candidates) {
     const quote=await client.callTool({name:'lookupPublicCard',arguments:p.lookup})
@@ -737,4 +752,21 @@ test('a failed auto batch does not replace the previous verified cache entry',as
   assert.ok((await batch(['517045','630870'])).isError)
   const cached=await client.callTool({name:'lookupPublicCard',arguments:{edition:'pokemon-151',by:'product',value:'517045'}})
   assert.equal(cached.structuredContent.products[0].marketUsdCents,50)
+})
+
+test('edition filter precedes pagination and pair selection',()=>{
+  const q={by:'name',value:'Token',edition:'mtg-foundations'}
+  const first=discover(q), seen=[]
+  for(let page=1;page;){
+    const data=discover({...q,page})
+    seen.push(...data.candidates)
+    page=data.nextPage
+  }
+  assert.ok(first.matches>10)
+  assert.equal(new Set(seen.map(row=>row.tcgplayerProductId)).size,first.setCounts[q.edition])
+  assert.ok(seen.every(row=>row.edition===q.edition))
+  const pair=discover({by:'number',value:'MST001',edition:'fab-part-the-mistveil'})
+  assert.deepEqual(pair.comparisonLookup.values.sort(),['543928','551458'])
+  assert.throws(()=>discover({...q,edition:'other'}))
+  assert.throws(()=>discover({...q,by:'card'}))
 })
