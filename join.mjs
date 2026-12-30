@@ -33,6 +33,20 @@ export function checkCatalog(source, game, rows) {
     reusedRows:ready - ids.length, planLookup:ids.length > 2, issues}
 }
 
+// Explicit opt-in. Only the selected numeric IDs may enter a preview URL.
+export function previewCatalog(source, game, rows, indexes = []) {
+  const {records, ids} = prepare(source, game, rows)
+  if (!Array.isArray(indexes) || indexes.length > 2 ||
+      indexes.some(i => !Number.isSafeInteger(i) || i < 0 || i >= records.length || records[i].issue))
+    throw Error('Choose one or two eligible row indexes. Run --check to locate issues.')
+  const chosen = indexes.length ? [...new Set(indexes.map(i => records[i].id))] : ids
+  if (!chosen.length) throw Error('No eligible products. Run --check and correct the listed rows.')
+  if (chosen.length > 2) throw Error('Choose one or two zero-based row indexes after --preview, for example --preview 0 1.')
+  const preview = 'https://api.pull-price.com/try?via=github&product=' + chosen.join('&compare=')
+  return {preview, signup:preview+'#selected-api', distinctProducts:chosen.length,
+    next:'Open preview and choose Show prices. Confirm the game and printing. Only product IDs are sent when you open the link. For a full import, open signup and set PULLPRICE_KEY locally.'}
+}
+
 // Create a separate instance per account. Keep the last 16 history batches
 // for conditional requests. Always reapply local finish and game checks.
 export function createCatalogJoin(key = process.env.PULLPRICE_KEY) {
@@ -86,12 +100,27 @@ export function createCatalogJoin(key = process.env.PULLPRICE_KEY) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+async function main() {
   const [source, game, path, mode, ...extra] = process.argv.slice(2)
-  if (extra.length || (mode !== undefined && mode !== '--check')) throw Error('Only --check is supported.')
   if (!path) throw Error('Run node join.mjs lorcast lorcana-tcg cards.json or node join.mjs tcgcsv pokemon prices.json')
-  const data = JSON.parse(await readFile(path, 'utf8'))
+  if ((mode !== undefined && !['--check','--preview'].includes(mode)) ||
+      (extra.length && mode !== '--preview')) throw Error('Use --check or --preview, or omit the flag for a live import.')
+  if (extra.some(x => !/^(0|[1-9][0-9]*)$/.test(x))) throw Error('Use zero-based row indexes after --preview.')
+  let data
+  try { data = JSON.parse(await readFile(path, 'utf8')) }
+  catch { throw Error('Cannot read catalog JSON. Check the local file and JSON syntax.') }
   const rows = Array.isArray(data) ? data : Array.isArray(data?.results) ? data.results : [data]
-  const result = mode === '--check' ? checkCatalog(source, game, rows) : await joinHistory(source, game, rows)
-  console.log(JSON.stringify(result, null, 2))
+  if (mode === '--check') return checkCatalog(source, game, rows)
+  if (mode === '--preview') return previewCatalog(source, game, rows, extra.map(Number))
+  if (!process.env.PULLPRICE_KEY && checkCatalog(source, game, rows).ready)
+    throw Error('No API key. Append --preview for a free browser link or --check for private counts. For a live import, get a key at https://api.pull-price.com/signup?via=github and set PULLPRICE_KEY locally.')
+  return joinHistory(source, game, rows)
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try { console.log(JSON.stringify(await main(), null, 2)) }
+  catch (error) {
+    console.error(error.message)
+    process.exitCode = 1
+  }
 }

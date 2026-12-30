@@ -31,7 +31,26 @@ node join.mjs lorcast lorcana-tcg cards.json --check
 
 **For an agent handling a private catalog**, run only the offline check first. Report counts and issue indexes. Leave the file and key on the user's machine. If authorized to fetch history, [connect the catalog](#connect-a-cached-catalog) and keep unmatched rows out of totals. A missing ID takes precedence over a missing printing. The adapter skips both before contacting PullPrice, even if another row uses the same ID.
 
-To try the data before connecting a catalog, [compare two Pokémon cards in the browser](https://api.pull-price.com/try?via=github&product=517045&compare=516654) or [get a free API key](https://api.pull-price.com/signup?via=github).
+## Preview price history from a TCGCSV or Lorcast file
+
+[Compare both Dodrio printings in your browser](https://api.pull-price.com/try?via=github&product=565454&compare=516654) or generate the same link from [catalog-pokemon.json](catalog-pokemon.json). No API key is needed. From the examples directory, run this with Node.js 20+.
+
+```sh
+node join.mjs tcgcsv pokemon catalog-pokemon.json --preview
+```
+
+Open `preview` and choose **Show prices**. Both cards are Dodrio 085/165. Check **565454** for Prize Pack Cosmos Holo and **516654** for Pokémon 151. A carried price is not a new observation. For a store-price example, [try the Magic pair](https://api.pull-price.com/try?via=github&product=107019&compare=189034). A retailer can have a price even when the market chart is empty.
+
+For larger files, choose one or two zero-based row indexes. The link follows your selection order. For example, compare the third row with the first, or select one Lorcast row.
+
+```sh
+node join.mjs tcgcsv magic catalog-finishes.json --preview 2 0
+node join.mjs lorcast lorcana-tcg cards.json --preview 0
+```
+
+The command builds a link locally. Opening it shares the selected product IDs with PullPrice. It leaves your file, notes and key on your machine. Keep using `--check` when reporting private counts. Agents should get permission before sharing or opening preview links. Two finishes of one ID share a single preview. The browser shows the headline printing, so check the set and finish before using prices.
+
+To import history, open `signup` to get a free key with the products selected. Set `PULLPRICE_KEY` locally and rerun the original command without `--preview` or indexes. **The live import processes all eligible rows in the file.** Save a smaller file first if you only want those two rows.
 
 <a id="test-a-collection-tracker"></a>
 

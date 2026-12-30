@@ -2,6 +2,8 @@
 
 **Try it in your browser** · [Open the Pokémon price history notebook in Google Colab](https://colab.research.google.com/github/A5omics/pullprice-examples/blob/main/pokemon-price-history.ipynb) or [view the chart on GitHub](pokemon-price-history.ipynb). Compare two Dodrio 085/165 printings over 30 days, then refresh both market quotes. No clone or PullPrice key required. The chart uses a dated snapshot. Only the quote cell fetches current data.
 
+**Importing a catalog?** [Preview price history from TCGCSV or Lorcast](integrations.md#preview-price-history-from-a-tcgcsv-or-lorcast-file) with a local JSON file and Node.js. Choose two rows to compare before requesting an API key.
+
 ## Compare Pokémon card prices from the command line
 
 Compare two Pokémon cards with the same name and collector number. [Open both Gardevoir ex printings in your browser](https://api.pull-price.com/try?via=github&product=518689&compare=487951) or run this with Git and Python 3.10+. The first lookup needs no key or third-party packages.

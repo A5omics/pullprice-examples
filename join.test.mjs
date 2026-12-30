@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {joinHistory,createCatalogJoin,checkCatalog} from './join.mjs'
+import {joinHistory,createCatalogJoin,checkCatalog,previewCatalog} from './join.mjs'
 
 const select = (productId,subTypeName='Normal') => ({productId,subTypeName})
 const card = (id,extra={}) => ({
@@ -128,7 +128,7 @@ test('command checks a cached file without credentials and rejects misspelled fl
   assert.equal(ok.status,0,ok.stderr)
   assert.deepEqual(JSON.parse(ok.stdout),{source:'tcgcsv',game:'magic',rows:3,ready:3,
     distinctProducts:2,reusedRows:1,planLookup:false,issues:[]})
-  assert.match(run('--chek').stderr,/Only --check is supported/)
+  assert.match(run('--chek').stderr,/Use --check or --preview/)
 })
 
 test('a cached store reference ages at UTC midnight without changing asOf or price',async t=>{
@@ -162,4 +162,41 @@ test('same day store quotes start at zero and future store dates stop the import
   assert.deepEqual(r.retailFreshness,{checkedUTC:'2026-12-28',ageDays:0,reviewRequired:false})
   now-=86400000
   await assert.rejects(joinHistory('tcgcsv','magic',[select(1)],30,'test'),/ahead/)
+})
+
+test('preview is offline, ignores private fields and preserves selected order',t=>{
+  t.mock.method(globalThis,'fetch',()=>assert.fail('offline'))
+  const rows=[select(1),select(2,'Foil'),select(2),select(3),select(4,' '),{productId:'7&compare=8'}]
+  rows[1].notes='private'
+  const run=indexes=>previewCatalog('tcgcsv','magic',rows,indexes)
+  const p=run([2,0])
+  assert.equal(p.preview,'https://api.pull-price.com/try?via=github&product=2&compare=1')
+  assert.equal(p.signup,p.preview+'#selected-api')
+  assert.doesNotMatch(JSON.stringify(p),/private|Foil/)
+  assert.equal(run([1,2]).distinctProducts,1)
+  assert.equal(run([1,2]).preview,'https://api.pull-price.com/try?via=github&product=2')
+  assert.throws(()=>run([]),/indexes/)
+  for(const bad of [[0,1,2],[-1],[6],[1.5],[4],[0,5],['1']])assert.throws(()=>run(bad))
+  assert.throws(()=>previewCatalog('tcgcsv','magic',[]),/No eligible/)
+  const lor=previewCatalog('lorcast','lorcana-tcg',[{tcgplayer_id:'510153'}])
+  assert.equal(lor.preview,'https://api.pull-price.com/try?via=github&product=510153')
+})
+
+test('CLI offers safe recovery without credentials and never prints a partial preview',async()=>{
+  const {spawnSync}=await import('node:child_process')
+  const run=(...args)=>spawnSync(process.execPath,['join.mjs','tcgcsv','magic','catalog-finishes.json',...args],
+    {cwd:new URL('.',import.meta.url),encoding:'utf8',env:{}})
+  const missing=run()
+  assert.equal(missing.status,1)
+  assert.equal(missing.stdout,'')
+  assert.match(missing.stderr,/--preview/)
+  assert.doesNotMatch(missing.stderr,/107019|189034|file:|\.mjs:/)
+  assert.equal(JSON.parse(run('--preview').stdout).preview,'https://api.pull-price.com/try?via=github&product=107019&compare=189034')
+  assert.equal(JSON.parse(run('--preview','2','0').stdout).preview,'https://api.pull-price.com/try?via=github&product=189034&compare=107019')
+  for(const args of [['--preview','0','3'],['--preview','1e0'],['--preview','-1'],['--check','0']]){
+    const r=run(...args)
+    assert.equal(r.status,1)
+    assert.equal(r.stdout,'')
+    assert.doesNotMatch(r.stderr,/107019|189034|file:/)
+  }
 })
