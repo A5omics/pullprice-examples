@@ -115,7 +115,7 @@ Open the matching `preview` link for a history example. For other sets or schedu
 
 [Try seven sets without a key](#look-up-a-card-price-without-an-api-key), [search for a card by name in Python](#find-a-card-by-name-and-get-its-price-in-python), [refresh up to 100 confirmed cards in one Python call](#refresh-trading-card-prices-in-one-python-request), chart price history, [compare inventory exports](#compare-two-inventory-exports-offline) or check a price target in Google Sheets. [Build a local SQLite price database](#import-card-prices-and-history-into-sqlite) for apps and agents.
 
-[Estimate price coverage for your game mix](quote-coverage.md#estimate-coverage-for-your-game-mix) offline with Python. [Download the December 29, 2026 CSV](quote-coverage-2026-12-29.csv) for all 54 games. The seven-day market filter covered 96.37% of Pokémon product IDs, 94.85% of Magic and 83.51% of Flesh and Blood. [Measure your actual inventory](quote-coverage.md#measure-a-priced-inventory) by game, printing status and copies.
+[Estimate price coverage for your game mix](quote-coverage.md#estimate-coverage-for-your-game-mix) offline with Python. [Download the December 30, 2026 CSV](quote-coverage-2026-12-30.csv) for all 54 games. The seven-day market filter covered 96.37% of Pokémon product IDs, 94.83% of Magic and 83.45% of Flesh and Blood. [Break down missing prices](quote-coverage.md#see-why-prices-might-be-missing) by game and reason. [Measure your actual inventory](quote-coverage.md#measure-a-priced-inventory) by game, printing status and copies.
 
 [Compare 14 Riftbound Radiance Signature and Overnumbered pairs](riftbound-radiance.md). Check the star on Yone and Kayn, resolve duplicate numbers and fetch both histories in one request.
 

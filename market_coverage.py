@@ -5,7 +5,7 @@ import csv
 from pathlib import Path
 import re
 
-SNAPSHOT = Path(__file__).with_name("quote-coverage-2026-12-29.csv")
+SNAPSHOT = Path(__file__).with_name("quote-coverage-2026-12-30.csv")
 UNPRICED = {"printing_mismatch", "reference_only", "no_quote", "regional_only",
             "too_old", "not_market", "invalid_date", "unspecified", "retail_only",
             "unknown_product"}
@@ -17,9 +17,34 @@ def positive(text):
     return int(text)
 
 
-def estimate(args):
+CATEGORIES = ("market", "low_ask", "mid_ask", "too_old", "invalid_date",
+              "unspecified", "archive_only", "no_tcgplayer_usd")
+
+
+def _catalog(src):
+    games = {}
+    stamp = None
+    for row in csv.DictReader(src):
+        game = row.get("game")
+        stamp = stamp or row.get("measured_utc")
+        if not game or game in games or not stamp or row.get("measured_utc") != stamp:
+            raise ValueError("Duplicate game or inconsistent snapshot time.")
+        size = positive(row.get("distinct_products"))
+        values = {}
+        for category in CATEGORIES:
+            value = row.get(category)
+            if not re.fullmatch(r"0|[1-9][0-9]{0,8}", value or ""):
+                raise ValueError(f"Invalid {category} count for {game}.")
+            values[category] = int(value)
+        if sum(values.values()) != size:
+            raise ValueError(f"Inconsistent coverage totals for {game}.")
+        games[game] = (size, values)
+    return stamp, games
+
+
+def estimate(args, *, breakdown=False):
     with SNAPSHOT.open(encoding="utf-8-sig", newline="") as src:
-        games = {row["game"]: row for row in csv.DictReader(src)}
+        stamp, games = _catalog(src)
     counts = {}
     for arg in args:
         game, _, number = arg.partition("=")
@@ -27,21 +52,30 @@ def estimate(args):
             raise ValueError("Use each game code once. See the game column in " + SNAPSHOT.name)
         counts[game] = positive(number)
     expected = 0
-    stamp = None
+    details = {}
     for game, count in counts.items():
-        row = games[game]
-        stamp = row["measured_utc"]
-        size = int(row["distinct_products"])
+        size, values = games[game]
         if count > size:
             raise ValueError(f"{game} has only {size:,} distinct products in this snapshot.")
-        expected += count * int(row["market"]) / size
+        expected += count * values["market"] / size
+        if breakdown:
+            details[game] = {
+                "distinct_products": count,
+                "catalog_benchmark_percent": round(100 * values["market"] / size, 2),
+                "estimated_products_by_status": {
+                    key: round(count * value / size, 2) for key, value in values.items()
+                },
+            }
     total = sum(counts.values())
     if not total:
         raise ValueError("Supply at least one game and product count.")
-    return {"snapshot_utc": stamp, "distinct_products": total,
+    result = {"snapshot_utc": stamp, "distinct_products": total,
             "catalog_benchmark_percent": round(100 * expected / total, 2),
             "estimated_market_products": round(expected, 1),
             "quote_batches_at_100_ids": (total + 99) // 100}
+    if breakdown:
+        result["by_game"] = details
+    return result
 
 
 def summarize(src):
@@ -89,7 +123,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mix", nargs="*", metavar="GAME=PRODUCTS")
     parser.add_argument("--report", type=Path, help="watchlist.py --inventory output CSV")
+    parser.add_argument("--breakdown", action="store_true", help="Show estimated products by game and price status")
     args = parser.parse_args()
+    if args.breakdown and args.report:
+        parser.error("--breakdown requires a game mix.")
     if bool(args.mix) == bool(args.report):
         parser.error("Choose a game mix or --report FILE.")
     try:
@@ -97,7 +134,7 @@ if __name__ == "__main__":
             with args.report.open(encoding="utf-8-sig", newline="") as src:
                 result = summarize(src)
         else:
-            result = estimate(args.mix)
+            result = estimate(args.mix, breakdown=args.breakdown)
     except (ValueError, OSError, csv.Error) as error:
         parser.error(str(error))
     print(json.dumps(result, indent=2))
