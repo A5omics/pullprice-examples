@@ -20,6 +20,15 @@ function custom(args) {
       Object.values(v).some(s=>!s.trim()) || (v.days && !v.id) || (v.view && !v.days))
     throw new Error('Invalid selection')
   const query = {q:positionals[0].trim(), game:v.game}
+  // Keep literal stars out of the name field. Never drop one or guess a variant.
+  if (query.q.includes('*')) {
+    const parts = /^([^#*\r\n]+) #([A-Za-z0-9][A-Za-z0-9/*-]{1,49})$/.exec(query.q)
+    if (!parts || v.number || !/\d/.test(parts[2]) || parts[2].split('*').length !== 2 ||
+        parts[2].includes('//') || parts[1].trim() !== parts[1] || parts[1].length < 3)
+      throw new Error('Invalid starred search')
+    query.q = parts[1]
+    query.collector_number = parts[2]
+  }
   if (v.set) query.set = v.set
   if (v.number) {
     if (/pp_(live|test)_|bearer |:\/\/|www\.|\S\/\/\S/i.test(v.number)) throw new Error('Invalid collector number')

@@ -292,6 +292,7 @@ node client.mjs search "Charizard ex" --game pokemon
 node client.mjs search "Charizard ex" --game pokemon --set mew-23237 --number 199/165
 node client.mjs search "Cloud" --game magic --set fin-24219 --number 10
 node client.mjs search "Nuu" --game flesh-blood-tcg --set mst-23476 --number MST001
+node client.mjs search "Yone #181*/167" --game riftbound-league-of-legends-trad --set rad-24819
 ~~~
 
 Search returns up to five candidates. If `nextPage` is present and non-null, repeat the same search with `--page` and that number. Keep all filters and the page when confirming. Choose by printing details and card link. If you confirm the Charizard printing from the earlier example, these commands fetch its quote and history.
@@ -310,6 +311,9 @@ Run `node client.mjs --help` for syntax or `node --test workflow.test.mjs` for o
 After [connecting the public server](#connect-an-agent-over-stdio), ask “Use resolvePublicCardLinks on these two Dodrio links. Show me the sets and finishes before looking up either price.” The cards share the number 085/165. Their histories belong to different products.
 
 ```json
+
+Keep the star when copying a collector number. The quoted search above sends `q=Yone` and literal `collector_number=181*/167`. Dropping the star selects a different printing. If a number is shared, confirm the title and product ID before requesting prices.
+
 {"urls":["https://pull-price.com/cards/pokemon/prize-pack-series-cards-22880/dodrio-085-165-cosmos-holo-085-165","https://pull-price.com/cards/pokemon/mew-23237/dodrio-085-165"]}
 ```
 

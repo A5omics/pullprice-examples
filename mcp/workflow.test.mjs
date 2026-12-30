@@ -245,3 +245,21 @@ test('both confirmation paths support short windows',async()=>{
     assert.equal(out.status,'observed')
   }
 })
+
+test('split a final starred collector token without changing case or padding',async()=>{
+  for(const number of ['181*/167','001*/005','BFA-076/*','RDE-060/J*','UE17BT/SLG-1-AP01*']){
+    const result=await run(async(name,args)=>{
+      assert.equal(name,'searchCards')
+      assert.deepEqual(args,{q:'Card Name',collector_number:number,game:'game',set:'set'})
+      return search
+    },['search','Card Name #'+number,'--game','game','--set','set'])
+    assert.equal(result,search)
+  }
+})
+test('ambiguous stars and conflicting numbers stay local',async()=>{
+  let calls=0
+  for(const q of ['Yone *','Yo #1*','Yone #1* #2','Yone #1**','Yone #1*//2','Yone #www.2*','Yone #181*/167 more','Yone #1*'+'0'.repeat(49),'Yone #1*']){
+    await assert.rejects(run(async()=>{calls++},['search',q,'--game','game',...(q==='Yone #1*'?['--number','2']:[])]),/Invalid starred/)
+  }
+  assert.equal(calls,0)
+})

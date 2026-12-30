@@ -14,7 +14,11 @@ If Node.js 22.12+ and network access are available, run [scripts/pullprice.mjs](
 ```sh
 node scripts/pullprice.mjs estimate 10 30 90
 node scripts/pullprice.mjs search Nuu --game flesh-blood-tcg --set mst-23476 --number MST001
+node scripts/pullprice.mjs search "Yone #181*/167" --game riftbound-league-of-legends-trad --set rad-24819
 ```
+
+Keep the star when copying a collector number. The quoted search above sends `q=Yone` and literal `collector_number=181*/167`. Dropping the star selects a different printing. If a number is shared, confirm the title and product ID before requesting prices.
+
 
 Only the estimate is anonymous. Stop at ambiguous search results. Once the user confirms the Majestic printing, verify its returned identifiers against the example below. Use the actual confirmed pair for other selections. Run only the requested command.
 
