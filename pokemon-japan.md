@@ -12,6 +12,37 @@ Two Japanese cards named Dunsparce have different TCGplayer IDs. The [DP2 deck c
 
 [Compare both price histories without a key](https://api.pull-price.com/try?via=github&product=609124&compare=617272). Check both IDs and submit the form. A card can have no observed prices.
 
+### Match Japanese Pokémon TCGplayer IDs to Cardmarket IDs
+
+[Viridian Forest 068/054](https://pull-price.com/cards/pokemon-japan/sm10b-23704/viridian-forest-068-054) is TCGplayer **573596** and Cardmarket **557270**. The two numbers identify the same Japanese product on different marketplaces. Never send a Cardmarket ID directly to a TCGplayer lookup.
+
+Run either command offline from the repository root with Python 3.10 or newer. Both return the same two cards in input order. The [December 30, 2026 directory](japanese-ids-2026-12-30.json) covers 421 products from 116 Japanese sets. It contains IDs and links only.
+
+```sh
+python3 japanese_ids.py 573596 574858
+python3 japanese_ids.py --cardmarket 557270 551691
+```
+
+[Preview Viridian Forest and Altaria GX](https://api.pull-price.com/try?via=github&product=573596&compare=574858#selected-api) without a key. To check live USD market prices, set `PULLPRICE_KEY` locally and add `--live`. Each run accepts 1 to 100 distinct IDs and uses one PullPrice quote batch. An unknown ID stops the lookup before any request.
+
+```sh
+python3 japanese_ids.py --cardmarket 557270 551691 --live
+```
+
+If you have a [Cardmarket Pokémon price guide](https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_6.json), read your local file with `--guide`. This option also works offline without `--live`.
+
+```sh
+python3 japanese_ids.py 573596 574858 --guide price_guide_6.json --live
+```
+
+- `tcgplayerMarket.usd` is a market price up to seven UTC days old. Check `asOf` and `printing`. If the value is null, read `pullpriceStatus`. An ask or older observation stays out of this field.
+- `cardmarketProductTrend.eur` is a product-level reference from your file. Check `guideCreatedAt` for the file date. It does not establish a sale date, a particular finish or an available listing. Missing trends, missing 30-day averages and competing finish values yield null.
+- Keep the currencies separate. Neither the example nor the API converts this reference to USD. A missing value is unknown, never zero.
+
+The sample starts with Japanese products whose US price was at least seven days old on December 30. It excludes explicit first editions and unlimited editions, multiple observed printings, conflicting expansion mappings and ambiguous ID matches. The match uses the Japanese set, collector number, name and a unique product in each catalog. Coverage can change. Review the linked card before assigning an inventory item.
+
+ID mappings adapted from the [CardCorpus Pokémon dataset](https://github.com/cardcorpus/pokemon-card-dataset) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), filtered and joined to PullPrice card records and checked against the [Cardmarket product catalog](https://downloads.s3.cardmarket.com/productCatalog/productList/products_singles_6.json).
+
 ### Check Japanese Pokémon market prices and archived listings with Python
 
 A listing is the amount a seller asks. A past market price tells you what was reported on its own date. Keep both separate from the current value of your collection.

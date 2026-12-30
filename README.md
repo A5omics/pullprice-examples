@@ -256,6 +256,8 @@ For other sets, [turn a card link into a quote or history request](mcp/README.md
 
 **Master Ball or Poké Ball?** [Find 1,653 Japanese Pokémon products by pattern, title or number](japanese-patterns.md) across Pokémon Card 151, Terastal Fest ex, Black Bolt and White Flare. [Compare Pikachu 025/165 without a key](https://api.pull-price.com/try?via=github&product=566726&compare=566573) or match daily prices by UTC date in Python.
 
+[Match Japanese Pokémon TCGplayer and Cardmarket IDs](pokemon-japan.md#match-japanese-pokémon-tcgplayer-ids-to-cardmarket-ids) offline for 421 products in 116 sets. Compare a local EUR guide with up to 100 live USD market quotes in one Python request.
+
 [Check Japanese Pokémon market prices and archived listings with Python](pokemon-japan.md#check-japanese-pokémon-market-prices-and-archived-listings-with-python). Get separate JSON fields for a recent market price, a seller’s asking price or a dated archive reference.
 
 **Missing a Japanese Pokémon collector number?** [Search 367 singles across 24 sets by name](pokemon-japan.md#find-japanese-pokémon-cards-without-a-collector-number) offline. [Identify Japanese Pikachu, Eevee, Charmander and Switch by TCGplayer ID](pokemon-japan.md#which-japanese-pikachu-is-tcgplayer-product-609120). Try `python3 japanese_singles.py Dunsparce --exact` or [compare the two Dunsparce histories](https://api.pull-price.com/try?via=github&product=609124&compare=617272).
