@@ -24,8 +24,36 @@ def identity(row):
     return dict(edition=edition, tcgplayerProductId=pid, collectorNumber=number, name=title)
 
 
-def compare(number=None, name=None, *, products=None, read=download, today=None):
+def _search(rows, page, edition):
+    counts = {}
+    for key, *_ in rows:
+        counts[key] = counts.get(key, 0) + 1
+    if edition is not None:
+        rows = [row for row in rows if row[0] == edition]
+    start = (page - 1) * 20
+    if start and start >= len(rows):
+        raise ValueError("Page outside results. Start at page 1.")
+    more = start + 20 < len(rows)
+    if more:
+        hint = f"Use --page {page + 1} with the same search, or choose --set from setCounts and start at page 1."
+    elif rows:
+        hint = "Confirm the set and number, then run with --products and the selected IDs."
+    elif counts:
+        hint = "No match in this set. Choose another set from setCounts."
+    else:
+        hint = "Search the full catalog in the finder."
+    return dict(sampleSets=len(SETS), matches=len(rows), candidates=[identity(r) for r in rows[start:start + 20]],
+                setCounts=counts, edition=edition, page=page, nextPage=page + 1 if more else None,
+                truncated=len(rows) > 20, finder=f"https://{HOST}/find", next=hint)
+
+
+def compare(number=None, name=None, *, products=None, page=None, edition=None, read=download, today=None):
     """Discover locally. Only exact collector numbers or confirmed IDs fetch prices."""
+    if page is not None or edition is not None:
+        if (products is not None or number is not None or not isinstance(name, str) or "#" in name
+                or (page is not None and (type(page) is not int or page < 1))
+                or (edition is not None and (not isinstance(edition, str) or edition not in SETS))):
+            raise ValueError("Use a positive page and a public set only with name-only discovery.")
     if products is not None:
         if (number is not None or name is not None or not isinstance(products, (tuple, list))
                 or not 1 <= len(products) <= 10
@@ -62,10 +90,7 @@ def compare(number=None, name=None, *, products=None, read=download, today=None)
         raise ValueError("Use at least three letters or digits from the title.")
     rows = [row for row in directory() if not term or term in normalized_title(row[3])]
     if number is None:
-        return dict(sampleSets=len(SETS), matches=len(rows), candidates=[identity(r) for r in rows[:20]],
-                    truncated=len(rows) > 20, finder=f"https://{HOST}/find",
-                    next=("Confirm the set and number, then run with --products and the selected IDs."
-                          if rows else "Search the full catalog in the finder."))
+        return _search(rows, page or 1, edition)
     candidates = [row for row in rows if row[2].lower() == number.lower()]
     if len(candidates) > 10:
         raise ValueError("Too many matches. Narrow the search with --name.")
@@ -153,9 +178,11 @@ if __name__ == "__main__":
     parser.add_argument("--name", help="Optional part of the card name, such as Cloud")
     parser.add_argument("--products", nargs="+", help="1 to 10 confirmed TCGplayer IDs across sample sets")
     parser.add_argument("--links", nargs="+", help="One or two PullPrice card URLs in the seven public sets")
+    parser.add_argument("--page", type=int, help="Name search page, starting at 1 (20 results each)")
+    parser.add_argument("--set", dest="edition", choices=sorted(SETS), help="Limit a name search to one public set")
     args = parser.parse_args()
     if args.links:
-        if args.products or args.name is not None or args.number is not None:
+        if any(v is not None for v in (args.products, args.name, args.number, args.page, args.edition)):
             parser.error("Use --links on its own.")
         try:
             print(json.dumps(compare_links(args.links), indent=2))
@@ -169,6 +196,8 @@ if __name__ == "__main__":
             if any(not re.fullmatch(r"[1-9][0-9]{0,8}", value) for value in args.products):
                 raise ValueError("Invalid product ID.")
             ids = [int(value) for value in args.products]
-        print(json.dumps(compare(args.number, args.name, products=ids), indent=2))
+        print(json.dumps(compare(args.number, args.name, products=ids, page=args.page, edition=args.edition), indent=2))
     except Exception:
+        if args.page is not None or args.edition is not None:
+            parser.exit(1, "Check --name without a collector number, start at --page 1 and choose --set from setCounts.\n")
         parser.exit(1, "Could not verify the comparison. Check the number, name and checklists at https://api.pull-price.com/find\n")

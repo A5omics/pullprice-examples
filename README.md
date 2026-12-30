@@ -52,7 +52,7 @@ The [seven-set directory](mcp/public-directory.json) is searched locally. Keep l
 
 ## Find a card by name and compare TCGplayer IDs across sets
 
-If you only know the card name, search the local directory first. Name-only searches list up to 20 candidates, with a total count and no prices. Add more of the title if `truncated` is true.
+Search the local directory by name first. Each page lists up to 20 candidates without prices. You can narrow the results by set or add the printed number once you know it.
 
 ```sh
 python3 quickstart.py --name "Gardevoir ex"
@@ -67,6 +67,27 @@ python3 quickstart.py --products 517045 630870 551458
 ```
 
 The second list checks Charizard ex, Cloud and Nuu together. Supply up to ten distinct IDs from the seven sets. The script downloads each selected set once, with at most two downloads at a time. It verifies titles and collector numbers and returns products in your input order. If any checklist fails or the UTC date changes during a download, rerun the command to get a consistent result. An unknown ID stops the whole lookup before any download. For larger lists, [refresh up to 100 IDs with one API request](#refresh-trading-card-prices-in-one-python-request).
+
+### Search by set and page through the matches
+
+An **Energy** search spans Pokémon and Flesh and Blood. The first 20 matches in this directory all belong to Prize Pack Series. Use `setCounts` to jump directly to Pokémon 151 or Welcome to Rathe. For Magic, the second Foundations page includes two **Dog // Beast** tokens. Check the number on both faces.
+
+```sh
+python3 quickstart.py --name Energy
+python3 quickstart.py --name Energy --set pokemon-151
+python3 quickstart.py --name Energy --set fab-welcome-to-rathe
+python3 quickstart.py --name Token --set mtg-foundations --page 2
+```
+
+For an agent, keep the name and set fixed and follow `nextPage` until it is `null`. Start at page 1 when changing the set. `matches` counts all rows in the current selection. `setCounts` counts all matching sets before filtering. Use `--set` and `--page` only for name searches without a collector number.
+
+Compare Energy Sticker **159/165**, Dog // Beast **29 // 33** and Energy Potion **WTR170** with the live checklists after confirming the cards.
+
+```sh
+python3 quickstart.py --products 516721 594400 225250
+```
+
+Check the printing, quote status and date before using any price. The returned `history.command` preserves all three selections for the authenticated request.
 
 ### Get 30 days of price history for your selection
 

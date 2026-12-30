@@ -197,3 +197,56 @@ class Quickstart(unittest.TestCase):
         self.assertEqual(result["products"][0]["marketUsdCents"], 234)
         self.assertNotIn("command", result["history"])
         self.assertIn("Python 3.10", result["history"]["setup"])
+
+
+class NamePages(unittest.TestCase):
+    def offline(self, *_):
+        self.fail("Discovery must not fetch prices")
+
+    def test_complete_ordered_search(self):
+        from quickstart import directory, identity
+        expected = [identity(r) for r in directory() if "energy" in r[3].lower()]
+        seen = []
+        page = 1
+        while page is not None:
+            result = compare(name="Energy", page=page, read=self.offline)
+            self.assertEqual(result["page"], page)
+            self.assertEqual(result["matches"], len(expected))
+            self.assertEqual(sum(result["setCounts"].values()), len(expected))
+            self.assertLessEqual(len(result["candidates"]), 20)
+            seen.extend(result["candidates"])
+            self.assertEqual(result["nextPage"], page + 1 if len(seen) < len(expected) else None)
+            page = result["nextPage"]
+        self.assertEqual(seen, expected)
+        self.assertEqual(len(seen), 117)
+        self.assertEqual(len(result["candidates"]), 17)
+
+    def test_set_filter_before_paging(self):
+        first = compare(name="Token", edition="mtg-foundations", read=self.offline)
+        last = compare(name="Token", edition="mtg-foundations", page=2, read=self.offline)
+        self.assertEqual(first["setCounts"], {"mtg-final-fantasy": 53, "mtg-foundations": 26})
+        self.assertEqual(first["matches"], 26)
+        self.assertEqual(first["nextPage"], 2)
+        self.assertIsNone(last["nextPage"])
+        rows = first["candidates"] + last["candidates"]
+        self.assertEqual(len({r["tcgplayerProductId"] for r in rows}), 26)
+        self.assertTrue(all(r["edition"] == "mtg-foundations" for r in rows))
+
+    def test_filtered_miss_and_exact_boundary(self):
+        empty = compare(name="Energy", edition=C, read=self.offline)
+        self.assertEqual(empty["matches"], 0)
+        self.assertIn(A, empty["setCounts"])
+        self.assertIsNone(empty["nextPage"])
+        exact = compare(name="Strike", read=self.offline)
+        self.assertEqual(len(exact["candidates"]), 20)
+        self.assertFalse(exact["truncated"])
+        self.assertIsNone(exact["nextPage"])
+
+    def test_disallow_unsafe_combinations(self):
+        for page in [0, -1, 7, True, 1.5, "2"]:
+            with self.assertRaises(ValueError):
+                compare(name="Energy", page=page, read=self.offline)
+        for opts in [dict(name="Cloud #10"), dict(products=[630870]), dict(number="10", name="Cloud"),
+                     dict(name="Cloud", edition="other")]:
+            with self.assertRaises(ValueError):
+                compare(page=1, read=self.offline, **opts)
