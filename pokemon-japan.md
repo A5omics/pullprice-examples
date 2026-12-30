@@ -4,6 +4,8 @@ Which price belongs in your collection when a search returns two records for Hoo
 
 Use the links below to compare your card with the artwork, set, number and finish on each record. The two IDs are candidates for inspection. Keep your existing ID unless you confirm a different catalog entry. Leave an unresolved price blank.
 
+For [Japanese Master Ball, Poké Ball and Mirror Foil prices](japanese-patterns.md), search the four-set pattern directory or [compare both Fan Rotom foils](https://api.pull-price.com/try?via=github&product=604599&compare=602547).
+
 ## Find Japanese Pokémon cards without a collector number
 
 Two Japanese cards named Dunsparce have different TCGplayer IDs. The [DP2 deck card](https://pull-price.com/cards/pokemon-japan/dp2-25007/dunsparce) is **609124**. The [promotional card](https://pull-price.com/cards/pokemon-japan/pokemon-card-information-promoti-24198/dunsparce) is **617272**. On December 30, 2026, only the promo had a market quote. Using the name as a database key would assign a price to the wrong card.

@@ -123,6 +123,8 @@ Open the matching `preview` link for a history example. For other sets or schedu
 
 [Price a collection in Node.js](inventory.md) with quantities, exact finishes and an explicit count of copies excluded from the market subtotal. Try four Pokémon cards in one request.
 
+**Master Ball or Poké Ball?** [Find 1,653 Japanese Pokémon products by pattern, title or number](japanese-patterns.md) across Pokémon Card 151, Terastal Fest ex, Black Bolt and White Flare. [Compare Pikachu 025/165 without a key](https://api.pull-price.com/try?via=github&product=566726&compare=566573) or match daily prices by UTC date in Python.
+
 **Missing a Japanese Pokémon collector number?** [Search 367 singles across 24 sets by name](pokemon-japan.md#find-japanese-pokémon-cards-without-a-collector-number) offline. [Identify Japanese Pikachu, Eevee, Charmander and Switch by TCGplayer ID](pokemon-japan.md#which-japanese-pikachu-is-tcgplayer-product-609120). Try `python3 japanese_singles.py Dunsparce --exact` or [compare the two Dunsparce histories](https://api.pull-price.com/try?via=github&product=609124&compare=617272).
 
 [Compare Japanese Pokémon prices for Hoopa, Pikachu and Latias](pokemon-japan.md) when similar catalog records have different product IDs. Run the market and history checks and see why a stale price stays blank.
