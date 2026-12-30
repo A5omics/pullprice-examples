@@ -1,0 +1,46 @@
+// Generate a local stdio configuration. Never copy process.env into the JSON.
+import {execFileSync} from 'node:child_process'
+import {fileURLToPath} from 'node:url'
+import {dirname,isAbsolute} from 'node:path'
+import {Client} from '@modelcontextprotocol/sdk/client/index.js'
+import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js'
+
+async function config(live) {
+  let python
+  try {
+    python = execFileSync('python3',['-I','-c','import shutil,ssl,csv,json; print(shutil.which("python3"))'],
+      {encoding:'utf8',timeout:5000,env:{PATH:process.env.PATH}}).trim()
+    if (!isAbsolute(python)) throw Error()
+  } catch { throw Error('Check python3 on PATH. Use Python 3.10+ with SSL support.') }
+  const entry = {command:process.execPath,args:[fileURLToPath(new URL('public-server.mjs',import.meta.url))],
+    env:{PATH:dirname(python)}}
+  const client = new Client({name:'pullprice-config',version:'1.0.0'})
+  try {
+    await client.connect(new StdioClientTransport(entry),{timeout:10000})
+    const {tools} = await client.listTools({}, {timeout:10000})
+    const expected = ['lookupPublicCard','lookupPublicCards','discoverPublicCard','resolvePublicCardLinks','lookupMagicRetail']
+    if (client.getServerVersion()?.name !== 'pullprice-public' ||
+        !expected.every(name=>tools.some(t=>t.name===name))) throw Error('Check the public server version and tool list.')
+    if (live) {
+      const values = ['517045','630870','551458','516654']
+      const result = await client.callTool({name:'lookupPublicCards',arguments:{edition:'auto',values}},
+        undefined,{timeout:50000})
+      const products = result.structuredContent?.products
+      if (result.isError || products?.length !== values.length ||
+          !values.every((v,i)=>String(products[i]?.tcgplayerProductId)===v))
+        throw Error('Could not verify the four sample products. Check network access and public checklist availability.')
+      const quoted = products.filter(p=>p.status==='quoted' && Number.isSafeInteger(p.marketUsdCents)).length
+      console.error('Verified 4 product IDs across 3 games. Market quotes available for '+quoted+' of 4.')
+    }
+    return {mcpServers:{'pullprice-public':entry}}
+  } finally { await client.close() }
+}
+
+try {
+  if (process.argv.length>3 || (process.argv.length===3 && process.argv[2]!=='--verify'))
+    throw Error('Usage: node public-config.mjs [--verify]')
+  console.log(JSON.stringify(await config(process.argv[2]==='--verify'),null,2))
+} catch (error) {
+  console.error(error.message)
+  process.exitCode=1
+}

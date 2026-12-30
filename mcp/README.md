@@ -1,5 +1,24 @@
 # PullPrice trading card price history MCP server and Node.js client
 
+## Set up a Pokémon, Magic and Flesh and Blood price MCP server
+
+Use Node.js 22.12+ and Python 3.10+ to connect a local agent to public card prices. No API key is needed. From a terminal with Git, run the following commands.
+
+```sh
+git clone --depth 1 https://github.com/A5omics/pullprice-examples.git
+cd pullprice-examples/mcp
+npm ci --ignore-scripts
+node public-config.mjs --verify
+```
+
+The command starts a temporary stdio server, checks five tools and looks up Charizard ex, Cloud, Nuu and Dodrio using three public set checklists. It reports the number of available quotes on stderr. Only the configuration JSON goes to stdout. Run `node public-config.mjs` without the flag to check the connection offline after installing the dependencies.
+
+Merge the `pullprice-public` entry into your [client’s local MCP settings](#connect-an-agent-over-stdio). Keep your other servers. The command writes no settings and includes no API key. Keep the generated paths local and regenerate them after moving the checkout or changing runtimes.
+
+Try asking “Use lookupPublicCards with edition auto and IDs 517045, 630870, 551458 and 516654. Show the printing, market USD, quote date and source for each. Leave missing prices blank.” [See the exact tool arguments](#compare-pokémon-magic-and-flesh-and-blood-prices-without-a-key).
+
+Public batch lookup covers seven set checklists. For a product outside those sets or for daily observations, [preview a two-card history request](https://api.pull-price.com/try?via=github&product=517045&compare=516654#selected-api) and [connect the history server](#compare-two-pokémon-printings).
+
 Working with a local catalog? [Check TCGCSV product IDs and finishes or Lorcast IDs offline](../integrations.md#check-product-ids-and-printings-offline) before sending requests. This standalone Node.js command works without starting MCP.
 
 ## Compare two Pokémon printings
@@ -186,7 +205,7 @@ Matched rows retain request order. Join by `tcgplayerProductId` because IDs abse
 
 ### Connect an agent over stdio
 
-Use your client's local MCP server settings. Replace the example path with the absolute path to your checkout. Make sure the client can find both node and python3 on PATH. This server needs neither setup.mjs nor a credential.
+For clients that accept `mcpServers` JSON, use the output from `node public-config.mjs` or the manual example below. Replace the example path with the absolute path to your checkout. Make sure the client can find both node and python3 on PATH. This server needs neither setup.mjs nor a credential.
 
 ```json
 {
@@ -223,7 +242,7 @@ npm ci --ignore-scripts
 node setup.mjs
 ```
 
-The setup script downloads the [PullPrice server](https://api.pull-price.com/agents/pullprice-mcp.mjs?version=1.4.1), checks its SHA-256 against version 1.4.1 and refuses to overwrite an existing copy. Review the downloaded source. To upgrade, use a fresh checkout and repeat setup there. Keep the original folder until you verify the new one.
+The setup script downloads the [PullPrice server](https://api.pull-price.com/agents/pullprice-mcp.mjs?version=1.4.1), checks its SHA-256 against version 1.4.1 and refuses to overwrite an existing copy. A repeat run verifies an identical local copy without downloading. If the file differs, setup stops. Review the downloaded source. To upgrade, use a fresh checkout and repeat setup there. Keep the original folder until you verify the new one.
 
 ```sh
 node client.mjs
