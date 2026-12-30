@@ -101,6 +101,21 @@ class PublicPrices(unittest.TestCase):
         self.assertEqual(make.call_count, 3)
 
     @patch("http.client.HTTPSConnection")
+    def test_synthetic_traffic_requires_explicit_flag(self, make):
+        conn = make.return_value
+        r = conn.getresponse.return_value
+        r.status, r.length = 200, None
+        r.headers.get_content_type.return_value = "text/csv"
+        r.getheader.return_value = "identity"
+        r.read.return_value = (p.HEADER + "\n").encode()
+        for value in (None, "0", "true", "1", "1\n", "private-data"):
+            env = {} if value is None else {"PULLPRICE_SYNTHETIC_CHECK": value}
+            with patch.dict("os.environ", env, clear=True):
+                p.download(EDITION)
+            expected = "PullPrice/1.0 (synthetic check)" if value == "1" else "PullPrice-Examples/1.0"
+            self.assertEqual(conn.request.call_args.kwargs["headers"]["User-Agent"], expected)
+
+    @patch("http.client.HTTPSConnection")
     def test_compressed_checklist(self, make):
         import gzip
         conn = make.return_value

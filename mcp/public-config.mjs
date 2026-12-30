@@ -1,3 +1,4 @@
+import {readerEnv} from './public-env.mjs'
 // Generate a local stdio configuration. Never copy process.env into the JSON.
 import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
@@ -16,7 +17,7 @@ async function config(live) {
     env:{PATH:dirname(python)}}
   const client = new Client({name:'pullprice-config',version:'1.0.0'})
   try {
-    await client.connect(new StdioClientTransport(entry),{timeout:10000})
+    await client.connect(new StdioClientTransport({...entry,env:readerEnv(entry.env.PATH)}),{timeout:10000})
     const {tools} = await client.listTools({}, {timeout:10000})
     const expected = ['lookupPublicCard','lookupPublicCards','discoverPublicCard','resolvePublicCardLinks','lookupMagicRetail']
     if (client.getServerVersion()?.name !== 'pullprice-public' ||

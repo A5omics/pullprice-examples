@@ -1,3 +1,4 @@
+import {readerEnv} from './public-env.mjs'
 import {cardLinks} from '../card-link.mjs'
 import {catalogCheck,discover,numberHelp,parseName,productId} from './discover.mjs'
 import {execFile} from 'node:child_process'
@@ -20,7 +21,7 @@ async function lookup({edition,by,value}) {
   const selector = by === 'number' ? ['--',value] : ['--'+by+'='+value]
   const {stdout} = await promisify(execFile)('python3',
     ['-I','-X','utf8',script,edition,...selector],
-    {env:{PATH:process.env.PATH},timeout:20000,maxBuffer:4000000})
+    {env:readerEnv(process.env.PATH),timeout:20000,maxBuffer:4000000})
   return JSON.parse(stdout)
 }
 // The CSV reader rejects duplicate product IDs within a set and returns
@@ -92,7 +93,7 @@ export function sessionLookup(read, now = Date.now, batch = lookupBatch) {
 async function lookupBatch(edition, ids) {
   const file=fileURLToPath(new URL('public_batch.py',import.meta.url))
   const {stdout}=await promisify(execFile)('python3',['-I','-X','utf8',file,edition,...ids],
-    {env:{PATH:process.env.PATH},timeout:20000,maxBuffer:4000000})
+    {env:readerEnv(process.env.PATH),timeout:20000,maxBuffer:4000000})
   return JSON.parse(stdout)
 }
 

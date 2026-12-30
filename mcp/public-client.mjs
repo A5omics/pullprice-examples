@@ -1,3 +1,4 @@
+import {readerEnv} from './public-env.mjs'
 import {Client} from '@modelcontextprotocol/sdk/client/index.js'
 import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js'
 import {fileURLToPath} from 'node:url'
@@ -17,7 +18,7 @@ if (links ? !by || process.argv.length>5 : !value || (batch ? values.length>10 :
 const client = new Client({name:'pullprice-public-example',version:'1.0.0'})
 try {
   await client.connect(new StdioClientTransport({
-    command:process.execPath,env:{PATH:process.env.PATH},
+    command:process.execPath,env:readerEnv(process.env.PATH),
     args:[fileURLToPath(new URL('public-server.mjs',import.meta.url))]
   }))
   const result = await client.callTool(retail ? {name:'lookupMagicRetail',arguments:{urls:process.argv.slice(3)}} :

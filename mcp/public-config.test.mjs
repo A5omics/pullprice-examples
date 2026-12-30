@@ -1,3 +1,4 @@
+import {readerEnv} from './public-env.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
@@ -7,7 +8,7 @@ import {isAbsolute} from 'node:path'
 
 const run = (args=[],PATH=process.env.PATH)=>spawnSync(process.execPath,
   [fileURLToPath(new URL('public-config.mjs',import.meta.url)),...args],
-  {encoding:'utf8',timeout:20000,cwd:tmpdir(),env:{PATH,PULLPRICE_KEY:'do-not-copy-this'}})
+  {encoding:'utf8',timeout:20000,cwd:tmpdir(),env:{PATH,PULLPRICE_SYNTHETIC_CHECK:'1',PULLPRICE_KEY:'do-not-copy-this'}})
 
 test('generated configuration connects from another directory and omits credentials',()=>{
   const result=run()
@@ -24,5 +25,12 @@ test('invalid flags and missing Python emit no configuration',()=>{
     assert.equal(result.status,1)
     assert.equal(result.stdout,'')
     assert.match(result.stderr,/Usage|Check python3/)
+  }
+})
+
+test('checklist readers forward the literal test flag only',()=>{
+  for(const value of [undefined,'1','1\n','true','0','private']){
+    const env=readerEnv('/bin',{PULLPRICE_KEY:'secret',PULLPRICE_SYNTHETIC_CHECK:value})
+    assert.deepEqual(env,value==='1'?{PATH:'/bin',PULLPRICE_SYNTHETIC_CHECK:'1'}:{PATH:'/bin'})
   }
 })
