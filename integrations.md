@@ -50,7 +50,18 @@ node join.mjs lorcast lorcana-tcg cards.json --preview 0
 
 The command builds a link locally. Opening it shares the selected product IDs with PullPrice. It leaves your file, notes and key on your machine. Keep using `--check` when reporting private counts. Agents should get permission before sharing or opening preview links. Two finishes of one ID share a single preview. The browser shows the headline printing, so check the set and finish before using prices.
 
-To import history, open `signup` to get a free key with the products selected. Set `PULLPRICE_KEY` locally and rerun the original command without `--preview` or indexes. **The live import processes all eligible rows in the file.** Save a smaller file first if you only want those two rows.
+### Import just the previewed rows
+
+Open `signup` from the preview and set `PULLPRICE_KEY` locally. Replace `--preview` and its indexes with `--selected` followed by the printed `selection` value. For example, run these commands in Bash or Zsh to fetch just the two foil rows from the Magic sample.
+
+```sh
+node join.mjs tcgcsv magic catalog-finishes.json --preview 2 0
+node join.mjs tcgcsv magic catalog-finishes.json --selected 2,0.14f59ff8344cbb9558c48672bbf34abf6b0fdb4651c19f5c04aef3e7769159ec
+```
+
+Expect indexes 2 and 0 in that order, with products 189034 and 107019. Each selection uses one history request before retries. Selecting two finishes of the same product keeps both rows while requesting that ID once. Without indexes, `--preview` includes all eligible rows for up to two distinct products. Check `selectedRows` before proceeding.
+
+The selection checks the source, game, row positions, product IDs and TCGCSV finishes locally before sending a request. Run a fresh preview after editing those fields. The selection cannot authorize a request or replace your key. **Omitting both flags imports the entire file.**
 
 <a id="test-a-collection-tracker"></a>
 

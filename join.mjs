@@ -1,4 +1,5 @@
 // Node 20+. Pass cached Lorcast cards or TCGCSV price rows, not your database credentials.
+import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { readFile } from 'node:fs/promises'
 import { createTracker } from './tracker.mjs'
@@ -33,18 +34,39 @@ export function checkCatalog(source, game, rows) {
     reusedRows:ready - ids.length, planLookup:ids.length > 2, issues}
 }
 
-// Explicit opt-in. Only the selected numeric IDs may enter a preview URL.
-export function previewCatalog(source, game, rows, indexes = []) {
-  const {records, ids} = prepare(source, game, rows)
+// Bind a local selection to the import fields, never to private notes or the key.
+function selectionFor(source, game, rows, indexes) {
+  const {records} = prepare(source, game, rows)
   if (!Array.isArray(indexes) || indexes.length > 2 ||
       indexes.some(i => !Number.isSafeInteger(i) || i < 0 || i >= records.length || records[i].issue))
     throw Error('Choose one or two eligible row indexes. Run --check to locate issues.')
-  const chosen = indexes.length ? [...new Set(indexes.map(i => records[i].id))] : ids
+  const selected = indexes.length ? indexes.map(i => records[i]) : records.filter(r => !r.issue)
+  const chosen = [...new Set(selected.map(r => r.id))]
   if (!chosen.length) throw Error('No eligible products. Run --check and correct the listed rows.')
   if (chosen.length > 2) throw Error('Choose one or two zero-based row indexes after --preview, for example --preview 0 1.')
+  const fingerprint = createHash('sha256').update(JSON.stringify([source,game,selected])).digest('hex')
+  const selection = (indexes.length ? indexes.join(',') : 'eligible') + '.' + fingerprint
+  return {chosen, selected, selection}
+}
+
+// Explicit opt-in. Only the selected numeric IDs may enter a preview URL.
+export function previewCatalog(source, game, rows, indexes = []) {
+  const {chosen,selected,selection} = selectionFor(source,game,rows,indexes)
   const preview = 'https://api.pull-price.com/try?via=github&product=' + chosen.join('&compare=')
   return {preview, signup:preview+'#selected-api', distinctProducts:chosen.length,
-    next:'Open preview and choose Show prices. Confirm the game and printing. Only product IDs are sent when you open the link. For a full import, open signup and set PULLPRICE_KEY locally.'}
+    selectedRows:selected.length, selection,
+    next:'Open preview and choose Show prices. Confirm the game and printing. Only product IDs are sent when you open the link. Open signup and set PULLPRICE_KEY locally. Replace --preview and its indexes with --selected followed by the selection value to fetch only these rows.'}
+}
+
+// Check the current file before requesting anything. Never fall back to the full catalog.
+export async function joinSelected(source, game, rows, selection, days = 30, key = process.env.PULLPRICE_KEY) {
+  const match = typeof selection === 'string' && /^(eligible|[0-9]{1,10}(?:,[0-9]{1,10})?)\.[a-f0-9]{64}$/.exec(selection)
+  if (!match) throw Error('Pass the selection value from --preview after --selected.')
+  const indexes = match[1] === 'eligible' ? [] : match[1].split(',').map(Number)
+  const plan = selectionFor(source,game,rows,indexes)
+  if (plan.selection !== selection) throw Error('Catalog selection changed. Run --preview again before requesting history.')
+  const data = await joinHistory(source,game,plan.selected.map(r=>rows[r.index]),days,key)
+  return data.map((row,i)=>({...row,index:plan.selected[i].index}))
 }
 
 // Create a separate instance per account. Keep the last 16 history batches
@@ -103,15 +125,22 @@ export function createCatalogJoin(key = process.env.PULLPRICE_KEY) {
 async function main() {
   const [source, game, path, mode, ...extra] = process.argv.slice(2)
   if (!path) throw Error('Run node join.mjs lorcast lorcana-tcg cards.json or node join.mjs tcgcsv pokemon prices.json')
-  if ((mode !== undefined && !['--check','--preview'].includes(mode)) ||
-      (extra.length && mode !== '--preview')) throw Error('Use --check or --preview, or omit the flag for a live import.')
-  if (extra.some(x => !/^(0|[1-9][0-9]*)$/.test(x))) throw Error('Use zero-based row indexes after --preview.')
+  if (mode === '--selected') {
+    if (extra.length !== 1) throw Error('Supply exactly one selection from --preview.')
+  } else if (mode !== undefined && mode !== '--preview' && (mode !== '--check' || extra.length)) {
+    throw Error('Use --check or --preview, --selected with a selection, or omit the flag for a full import.')
+  }
+  if (mode === '--preview' && extra.some(x => !/^(0|[1-9][0-9]*)$/.test(x))) throw Error('Use zero-based row indexes after --preview.')
   let data
   try { data = JSON.parse(await readFile(path, 'utf8')) }
   catch { throw Error('Cannot read catalog JSON. Check the local file and JSON syntax.') }
   const rows = Array.isArray(data) ? data : Array.isArray(data?.results) ? data.results : [data]
   if (mode === '--check') return checkCatalog(source, game, rows)
   if (mode === '--preview') return previewCatalog(source, game, rows, extra.map(Number))
+  if (mode === '--selected') {
+    if (!process.env.PULLPRICE_KEY) throw Error('Open signup from --preview and set PULLPRICE_KEY locally before using --selected.')
+    return joinSelected(source, game, rows, extra[0])
+  }
   if (!process.env.PULLPRICE_KEY && checkCatalog(source, game, rows).ready)
     throw Error('No API key. Append --preview for a free browser link or --check for private counts. For a live import, get a key at https://api.pull-price.com/signup?via=github and set PULLPRICE_KEY locally.')
   return joinHistory(source, game, rows)

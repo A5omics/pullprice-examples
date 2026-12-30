@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {joinHistory,createCatalogJoin,checkCatalog,previewCatalog} from './join.mjs'
+import {joinHistory,createCatalogJoin,checkCatalog,previewCatalog,joinSelected} from './join.mjs'
 
 const select = (productId,subTypeName='Normal') => ({productId,subTypeName})
 const card = (id,extra={}) => ({
@@ -198,5 +198,70 @@ test('CLI offers safe recovery without credentials and never prints a partial pr
     assert.equal(r.status,1)
     assert.equal(r.stdout,'')
     assert.doesNotMatch(r.stderr,/107019|189034|file:/)
+  }
+})
+
+test('selected imports only request previewed IDs and preserve original indexes and finishes',async t=>{
+  const rows=[select(1),select(333),select(2,'Foil'),select(2),select(444)]
+  const calls=[]
+  t.mock.method(globalThis,'fetch',async url=>{
+    calls.push(url)
+    return batch((calls.length===1?[2,1]:[2]).map(id=>card(id,{retailReference})))
+  })
+  const run=async indexes=>{
+    const p=previewCatalog('tcgcsv','magic',rows,indexes)
+    assert.equal(p.selectedRows,2)
+    return joinSelected('tcgcsv','magic',rows,p.selection,30,'test')
+  }
+  const pair=await run([2,0])
+  assert.deepEqual(pair.map(x=>[x.index,x.tcgplayerProductId]),[[2,2],[0,1]])
+  const one=await run([3,2])
+  assert.deepEqual(one.map(x=>[x.index,x.retailReference.prices.length]),[[3,1],[2,2]])
+  assert.equal(calls.length,2)
+  assert.match(calls[0],/history\?tcgplayer_ids=2,1&days=30$/)
+  assert.match(calls[1],/history\?tcgplayer_ids=2&days=30$/)
+})
+
+test('selection rejects changed product, finish, game, order or invalid input before API use',async t=>{
+  let reads=0
+  t.mock.method(globalThis,'fetch',async()=>{reads++;throw Error('unexpected')})
+  const rows=[select(1),select(2)]
+  const {selection}=previewCatalog('tcgcsv','magic',rows,[1,0])
+  for(const [game,data,value] of [['magic',rows.slice().reverse(),selection],
+    ['magic',[select(1),select(2,'Foil')],selection],['pokemon',rows,selection],
+    ['magic',rows,selection.replace('1,0','0,1')],['magic',rows,''],['magic',rows,null]]){
+    await assert.rejects(joinSelected('tcgcsv',game,data,value,30,'test'),/selection/)
+  }
+  assert.equal(reads,0)
+})
+
+test('implicit selection skips invalid rows and never expands after a file edit',async t=>{
+  const rows=[{}, {tcgplayer_id:'1',note:'secret'}]
+  const p=previewCatalog('lorcast','lorcana-tcg',rows)
+  assert.equal(p.selectedRows,1)
+  assert.ok(!JSON.stringify(p).includes('secret'))
+  let calls=0
+  t.mock.method(globalThis,'fetch',async()=>{calls++;return batch([card(1,{game:'lorcana-tcg'})])})
+  const run=()=>joinSelected('lorcast','lorcana-tcg',rows,p.selection,30,'test')
+  rows[1].note='changed'
+  assert.deepEqual((await run()).map(x=>x.index),[1])
+  rows.push({tcgplayer_id:2})
+  await assert.rejects(run(),/selection changed/)
+  assert.equal(calls,1)
+})
+
+test('published CLI selection is reproducible and rejects edits without falling back to the file',async()=>{
+  const {spawnSync}=await import('node:child_process')
+  const {readFileSync}=await import('node:fs')
+  const cwd=new URL('.',import.meta.url)
+  const run=(...args)=>spawnSync(process.execPath,['join.mjs','tcgcsv','magic','catalog-finishes.json',...args],
+    {cwd,encoding:'utf8',env:{}})
+  const plan=JSON.parse(run('--preview','2','0').stdout)
+  assert.ok(readFileSync(new URL('integrations.md',cwd),'utf8').includes('--selected '+plan.selection))
+  for(const args of [[],[plan.selection],[plan.selection,'1']]){
+    const r=run('--selected',...args)
+    assert.equal(r.status,1)
+    assert.equal(r.stdout,'')
+    assert.match(r.stderr,/selection|PULLPRICE_KEY/)
   }
 })
