@@ -27,12 +27,28 @@ class OutsideSample(ValueError):
     """A directory miss is not proof of missing coverage in the full catalog."""
 
     def __init__(self, ids, missing):
+        if not 1 <= len(ids) <= 10 or any(type(i) is not int or not 1 <= i <= 999999999 for i in ids):
+            raise ValueError("Expected numeric TCGplayer product IDs.")
         super().__init__("An ID is outside the seven sample sets. Check the full catalog.")
         self.report = dict(status="outside_sample", sampleSets=len(SETS), matches=0, products=[],
                            outsideProductIds=missing, finder=f"https://{HOST}/find",
                            next="Check each product and finish in the full catalog. No prices returned.")
+        signup = f"https://{HOST}/signup?via=github"
         if len(ids) <= 2:
             self.report["preview"] = f"https://{HOST}/try?via=github&product=" + "&compare=".join(map(str, ids))
+            signup = self.report["preview"] + "#selected-api"
+        api = dict(signup=signup, productIds=list(ids))
+        self.report["api"] = api
+        if sys.version_info < (3, 10):
+            api["setup"] = "Open signup in a browser. Full catalog commands require Python 3.10 or later."
+            return
+        products = " ".join(map(str, ids))
+        api.update(prices="python3 pullprice.py " + products,
+                   history="python3 pullprice.py --history 30 --observed-only " + products,
+                   setup="Open api.signup and set PULLPRICE_KEY locally. Only IDs are used. Verify the set "
+                         "and printing before using prices. Daily averages can include listings.")
+        self.report["next"] = ("No sample prices returned. Use api.prices or api.history to check all requested "
+                               "IDs in order. For three or more IDs the signup form opens without a selection.")
 
 
 @lru_cache(maxsize=1)

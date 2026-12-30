@@ -50,3 +50,53 @@ class ProductLinks(unittest.TestCase):
             self.assertNotIn("private", result.stderr)
             if other == "999999999":
                 self.assertEqual(json.loads(result.stderr)["outsideProductIds"], [999999999])
+
+    def test_full_catalog_recovery_preserves_order_and_never_downloads(self):
+        from unittest.mock import patch
+        ids = [517045, 724662, 630870, *range(900000001, 900000008)]
+        for size in range(1, 11):
+            selected = ids[:size] if size > 1 else [724662]
+            with patch.object(q.sys, "version_info", (3, 10)), self.assertRaises(q.OutsideSample) as error:
+                q.compare(products=selected, read=lambda *_: self.fail("unexpected download"))
+            report = error.exception.report
+            api = report["api"]
+            self.assertEqual(api["productIds"], selected)
+            self.assertEqual(api["prices"].split(), ["python3", "pullprice.py", *map(str, selected)])
+            self.assertEqual(api["history"].split(), ["python3", "pullprice.py", "--history", "30",
+                                                      "--observed-only", *map(str, selected)])
+            self.assertEqual(api["signup"], report["preview"] + "#selected-api" if size <= 2 else
+                             "https://api.pull-price.com/signup?via=github")
+            self.assertEqual(report["products"], [])
+
+    def test_older_python_and_invalid_command_arguments(self):
+        from unittest.mock import patch
+        with patch.object(q.sys, "version_info", (3, 9)):
+            api = q.OutsideSample([724662], [724662]).report["api"]
+            self.assertNotIn("prices", api)
+            self.assertNotIn("history", api)
+            self.assertIn("3.10", api["setup"])
+        for bad in [True, "555; echo x", 0, -1, 1000000000]:
+            with self.assertRaises(ValueError):
+                q.OutsideSample([bad], [bad])
+
+    @unittest.skipIf(sys.version_info < (3, 10), "The history client requires Python 3.10+")
+    def test_recovered_history_respects_plan_limits_and_input_order(self):
+        from unittest.mock import patch
+        from pullprice import get_history
+        from test_history import batch
+        ids = [517045, 724662, 630870]
+        with self.assertRaises(q.OutsideSample) as error:
+            q.compare(products=ids)
+        args = error.exception.report["api"]["history"].split()
+        account = dict(plan=dict(historyBatchSize=2, historyDays=7), usage=dict(remaining=2))
+        pages = [batch(724662, 517045, days=7), batch(630870, days=7)]
+        for page in pages:
+            for row in page["data"]:
+                row["history"] = [point for point in row["history"] if point["observed"]]
+        with patch("pullprice._request", side_effect=[account, *pages]) as request:
+            results = get_history(args[5:], days=int(args[3]), observed_only=True, key="fixture")
+        self.assertEqual([x["tcgplayerProductId"] for x in results], ids)
+        self.assertTrue(all(x["windowLimited"] for x in results))
+        self.assertEqual([call.args[0] for call in request.call_args_list], [
+            "/v1/me", "/v1/history?tcgplayer_ids=517045,724662&days=7&observed_only=true",
+            "/v1/history?tcgplayer_ids=630870&days=7&observed_only=true"])

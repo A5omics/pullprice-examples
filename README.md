@@ -30,7 +30,11 @@ The script extracts the ID locally and downloads only the matching PullPrice che
 
 [Preview the same two histories](https://api.pull-price.com/try?via=github&product=517045&compare=630870) or run the returned `history.command` with a local key. For PullPrice card pages use `--links` below.
 
-If any ID falls outside the seven sets, the command exits with status 1 before downloading prices. Read `outsideProductIds` in the JSON on standard error. For one or two products, open `preview` to check the entire selection. For larger lists, use the [full catalog finder](https://api.pull-price.com/find). A sample miss does not establish whether PullPrice has a price.
+If any ID falls outside the seven sets, the command exits with status 1 before downloading prices. Read `outsideProductIds` in the JSON on standard error. A sample miss says nothing about full catalog coverage.
+
+**Check all IDs in the full catalog.** Try `python3 quickstart.py --products 517045 724662 630870`. Open `api.signup` and set `PULLPRICE_KEY` locally. With Python 3.10+, copy `api.prices` for USD market quotes up to seven days old or `api.history` for up to 30 days of observations. For more than two IDs, history checks your plan and remaining requests before fetching batches. Both commands keep every ID in input order, including the ones in the sample. Check the set and printing in the [finder](https://api.pull-price.com/find) before using a price. Leave missing prices blank.
+
+For one or two products, `api.signup` opens the selected products in the preview. For three to ten, signup opens without preselected cards. The commands still include the entire list.
 
 ## Get a market price from a PullPrice card link
 
