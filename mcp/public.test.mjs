@@ -485,7 +485,7 @@ test('malformed, repeated and foreign links never start requests or expose fetch
   assert.equal(calls,0)
   const failed=await call(links)
   assert.equal(failed.isError,true)
-  assert.equal(calls,1)
+  assert.equal(calls,2)
   assert.doesNotMatch(JSON.stringify(failed),/private details/)
 })
 test('resolve same-number printings in input order and withhold unverified price handoffs',async t=>{

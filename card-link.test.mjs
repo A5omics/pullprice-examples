@@ -85,3 +85,26 @@ test('distinct links cannot silently double-count the same product or card',asyn
     await assert.rejects(cardLinks(urls))
   }
 })
+
+test('two page reads overlap and reverse completion preserves order',async t=>{
+  const pending=[]
+  t.mock.method(globalThis,'fetch',url=>new Promise(resolve=>{
+    pending.push(()=>resolve(html(markup(product(urls.indexOf(url))))))
+  }))
+  const pair=cardLinks(urls)
+  assert.equal(pending.length,2)
+  pending[1]()
+  pending[0]()
+  assert.deepEqual((await pair).cards.map(c=>c.productId),products)
+})
+
+test('an invalid page cancels the other read without a partial result',async t=>{
+  let cancelled=false
+  t.mock.method(globalThis,'fetch',(url,{signal})=>url===urls[1]?html(markup(product(0))):
+    new Promise((_,reject)=>signal.addEventListener('abort',()=>{
+      cancelled=true
+      reject(Error('cancelled'))
+    },{once:true})))
+  await assert.rejects(cardLinks(urls),/unique card identity/)
+  assert.equal(cancelled,true)
+})

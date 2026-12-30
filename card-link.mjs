@@ -24,9 +24,9 @@ function field(props,name,optional=false){
       typeof value==='string' && value.trim() && value===value.trim() && !/\p{C}/u.test(value))
   return value
 }
-async function resolveCard(page){
+async function resolveCard(page,signal){
   const {url}=page
-  const response=await fetch(url,{redirect:'error',credentials:'omit',signal:AbortSignal.timeout(15000),
+  const response=await fetch(url,{redirect:'error',credentials:'omit',signal,
     headers:{Accept:'text/html','User-Agent':'PullPrice-Card-Link/1.0'}})
   requireMatch(response.status===200 && response.headers.get('content-type')?.split(';')[0]==='text/html' &&
     Number(response.headers.get('content-length')??0)<=limit)
@@ -58,8 +58,16 @@ export async function cardLinks(inputs){
   requireMatch(Array.isArray(inputs) && inputs.length>=1 && inputs.length<=2)
   const pages=inputs.map(canonical)
   requireMatch(new Set(pages.map(p=>p.url)).size===pages.length)
-  const cards=[]
-  for(const page of pages)cards.push(await resolveCard(page))
+  // Both canonical paths are validated before either public read starts.
+  const controller=new AbortController()
+  const timer=setTimeout(()=>controller.abort(),15000)
+  let cards
+  try{
+    cards=await Promise.all(pages.map(page=>resolveCard(page,controller.signal)))
+  }finally{
+    clearTimeout(timer)
+    controller.abort()
+  }
   for(const key of ['productId','cardId'])requireMatch(new Set(cards.map(c=>String(c[key]).toLowerCase())).size===cards.length)
   const result={cards}
   if(cards.length===2 && cards.every(c=>c.preview))result.comparisonPreview=cards[0].preview+'&compare='+cards[1].productId
