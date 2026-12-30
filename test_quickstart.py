@@ -70,13 +70,13 @@ class Quickstart(unittest.TestCase):
     def test_padding_preserves_denominator_and_title_without_fetching(self):
         def offline(_):
             self.fail("No exact match")
-        for value in ["86/198", "Gardevoir ex #86/198"]:
+        for value in ["86/198", "Gardevoir ex #86/198", "Gardevoir ex #86"]:
             r = compare(value, read=offline) if "#" not in value else compare(name=value, read=offline)
             self.assertEqual(r["matches"], 0)
             self.assertEqual(r["products"], [])
             self.assertNotIn("comparisonPreview", r)
             self.assertEqual([x["tcgplayerProductId"] for x in r["numberSuggestions"]], [518689, 487951])
-        for value in ["Cloud #86/198", "Gardevoir ex #86/0198", "Gardevoir ex #86"]:
+        for value in ["Cloud #86/198", "Gardevoir ex #86/0198", "Gardevoir ex #86/165"]:
             self.assertNotIn("numberSuggestions", compare(name=value, read=offline))
         self.assertEqual(compare(name="Gardevoir ex #086/198", read=gardevoir, today=DAY),
                          compare("086/198", read=gardevoir, today=DAY))
@@ -300,6 +300,23 @@ class SetNumber(unittest.TestCase):
 
 
 class OfflineNumberClues(unittest.TestCase):
+    def test_short_numbers_are_only_suggestions(self):
+        for query in ["Dodrio #85", "Dodrio 85", "Dodrio #085"]:
+            result = compare(name=query, read=self.offline)
+            self.assertEqual(result["matches"], 0)
+            self.assertFalse(result.get("products"))
+            self.assertEqual([r["tcgplayerProductId"] for r in result["numberSuggestions"]], [565454, 516654])
+            self.assertNotIn("history", result)
+        one = compare(name="Dodrio #85", edition="pokemon-151", read=self.offline)
+        self.assertEqual([r["collectorNumber"] for r in one["numberSuggestions"]], ["085/165"])
+        self.assertEqual(compare(name="Charizard #199", read=self.offline)["numberSuggestions"][0]["tcgplayerProductId"], 517045)
+
+    def test_short_number_requires_name_and_respects_exact_spelling(self):
+        for query in ["Dodrio #0085", "Dodrio #85/999", "Nuu #1", "Charizard #085"]:
+            self.assertNotIn("numberSuggestions", compare(name=query, read=self.offline))
+        self.assertNotIn("numberSuggestions", compare("85", edition="pokemon-151", read=self.offline))
+        self.assertNotIn("numberSuggestions", compare(name="Dodrio #85", edition=B, read=self.offline))
+
     def offline(self, *_):
         self.fail("A number clue must never fetch a checklist")
 

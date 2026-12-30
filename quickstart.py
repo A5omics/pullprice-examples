@@ -111,6 +111,20 @@ def _padded(rows, number):
     return [identity(row) for row in rows if row[2] in options]
 
 
+def _short_number(rows, code):
+    """Suggest Pokémon fractions only after a named search misses. Never quote a partial number."""
+    if not re.fullmatch(r"[1-9][0-9]{0,3}|0[0-9]{1,3}", code):
+        return []
+    options = []
+    for row in rows:
+        if not row[0].startswith("pokemon-") or not re.fullmatch(r"[0-9]{1,4}/[0-9]{1,4}", row[2]):
+            continue
+        printed = row[2].split("/")[0]
+        if printed == code or printed.lstrip("0") == code:
+            options.append(identity(row))
+    return options
+
+
 def _number_clue(name, rows, edition):
     # A number may be part of a title. Suggestions must never trigger a price request.
     clue = re.fullmatch(
@@ -126,7 +140,7 @@ def _number_clue(name, rows, edition):
     eligible = [row for row, key in _catalog() if (edition is None or row[0] == edition)
                 and title in key and row[1] not in seen]
     exact = [identity(row) for row in eligible if row[2].lower() == code]
-    return exact if exact or seen else _padded(eligible, code)
+    return exact if exact or seen else (_padded(eligible, code) or _short_number(eligible, code))
 
 
 def _with_history(result, products):
@@ -211,6 +225,12 @@ def compare(number=None, name=None, *, products=None, page=None, edition=None, r
         if suggestions:
             result["numberSuggestions"] = suggestions
             result["next"] = "No exact match. Check the leading zeros and set before using --products."
+        elif term:
+            short = _short_number(rows, number)
+            if short:
+                result["numberSuggestions"] = short
+                result["next"] = ("No exact match. Check the full collector number, set and finish in "
+                                  "numberSuggestions before using --products.")
     return result
 
 

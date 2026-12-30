@@ -104,6 +104,20 @@ Read both `candidates` and `numberSuggestions`. Only the Prize Pack Dodrio title
 
 `matches` and `setCounts` count title hits only in these searches. Suggestions stay separate, never fetch prices and respect `--set`. If you import `quickstart.compare`, it reuses the bundled directory in memory until Python exits. Restart after changing the directory. Checklist prices are fetched on demand.
 
+### Find a Pokémon card by name and partial collector number
+
+If you know only the digits before the slash, try these offline searches.
+
+```sh
+python3 quickstart.py --name "Charizard #199"
+python3 quickstart.py --name "Dodrio #85"
+python3 quickstart.py --name "Dodrio #85" --set pokemon-151
+```
+
+When there is no exact match, check `numberSuggestions` even if `matches` is zero. Charizard ex 199/165 is product **517045**. Dodrio 085/165 appears in two sets with different IDs. Confirm the set, full number and artwork before requesting prices. For the [151 Charizard ex](https://api.pull-price.com/try?via=github&product=517045), run `python3 quickstart.py --products 517045` and check the returned finish and date.
+
+### Browse matches by name
+
 Search the local directory by name first. Each page lists up to 20 candidates without prices. You can narrow the results by set or add the printed number once you know it.
 
 ```sh
