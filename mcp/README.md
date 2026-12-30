@@ -19,6 +19,18 @@ node mcp/discover.mjs product "https://www.tcgplayer.com/product/517045"
 
 If you have both clues, use part of the name followed by `#` and the exact printed number. An agent can pass `{"by":"name","value":"Cloud #10"}` to `discoverPublicCard`. The number alone matches four products. Adding Cloud narrows it to [Cloud, Midgar Mercenary](https://api.pull-price.com/prices/mtg-final-fantasy#product-630870).
 
+### Search without a number sign
+
+```sh
+node mcp/discover.mjs name "Cloud 10"
+node mcp/discover.mjs name "Nuu MST001"
+node mcp/discover.mjs name "Gardevoir ex 86/198"
+```
+
+A title search runs first. If it misses, the agent checks whether the last word could be a collector number. The three examples above suggest one Final Fantasy printing, two Part the Mistveil printings and two Pokémon printings respectively. A suggestion leaves `matches` at zero and carries no quote.
+
+For example, **Nuu MST001** could mean [Marvel](https://api.pull-price.com/prices/fab-part-the-mistveil#product-543928) or [regular](https://api.pull-price.com/prices/fab-part-the-mistveil#product-551458). Ask which printing the user has. After confirmation, pass that suggestion’s `lookup` to `lookupPublicCard` and verify the returned product ID, date and finish. To inspect both histories, [compare the two Nuu printings](https://api.pull-price.com/try?via=github&product=543928&compare=551458).
+
 If you entered `Gardevoir ex #86/198`, the exact match count stays at zero. Check `numberSuggestions` for **086/198**. Compare the set logo before choosing a printing. Use its `preview` to check price history or pass its `lookup` to `lookupPublicCard` for a current quote. Suggestions contain no prices. With a set selected, the agent only suggests cards in that set.
 
 To see both price histories, open the `comparisonPreview` URL in the search result. Try [both Gardevoir ex printings](https://api.pull-price.com/try?via=github&product=518689&compare=487951) or [both Nuu printings](https://api.pull-price.com/try?via=github&product=543928&compare=551458). Check the IDs and submit the form. Each candidate also has a single-card `preview`. The offline search sends no requests and a link alone cannot confirm price availability.

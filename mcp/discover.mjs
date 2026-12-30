@@ -54,15 +54,36 @@ function candidate([edition,tcgplayerProductId,collectorNumber,name]) {
 // A missing leading zero can hide multiple printings. Only offer directory
 // identities on an exact miss. Never turn a suggestion into a quoted row.
 export function numberHelp({by,value,edition}) {
-  const {term,number}=by==='name' && value.includes('#') ? parseName(value) :
-    {number:by==='number'?value:undefined}
+  let term,number,inferred=false
+  if (by==='number') number=value
+  else if (by==='name' && value.includes('#')) {
+    const parsed=parseName(value)
+    term=parsed.term
+    number=parsed.number
+  } else if (by==='name') {
+    // Only on a miss, try a trailing collector code as a separate clue.
+    // A number can be part of the title. Never promote a guess to a match.
+    const clue=/^(.+?)\s+([a-z]{1,6}\d{1,6}|\d{1,6}|\d{1,4}\/\d{1,4})$/i.exec(value.trim())
+    if (!clue) return {}
+    term=normalize(clue[1])
+    if ([...term.replaceAll(' ','')].length<3) return {}
+    number=clue[2].toLowerCase()
+    inferred=true
+  } else return {}
+  const eligible=([set],i)=>(!edition || edition===set) && (!term || names[i].includes(term))
+  if (inferred) {
+    const exact=rows.filter((row,i)=>row[2].toLowerCase()===number && eligible(row,i))
+    if (exact.length) return {
+      numberSuggestions:exact.map(candidate),
+      next:'No title match. Could the last word be a collector number? Confirm the set, number and printing before using a suggested lookup. Verify the live identity and date before quoting.'
+    }
+  }
   const parts=/^([0-9]{1,3})\/([0-9]{1,4})$/.exec(number)
   if (!parts) return {}
   const options=new Set()
   for (let width=parts[1].length+1;width<=4;width++)
     options.add(parts[1].padStart(width,'0')+'/'+parts[2])
-  const hits=rows.filter(([set,,code],i)=>options.has(code) &&
-    (!edition || edition===set) && (!term || names[i].includes(term)))
+  const hits=rows.filter((row,i)=>options.has(row[2]) && eligible(row,i))
   if (!hits.length) return {}
   return {
     numberSuggestions:hits.map(candidate),

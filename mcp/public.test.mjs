@@ -415,3 +415,32 @@ test('only a complete pair of directory candidates offers comparison arguments a
     assert.ok(!('comparisonLookup' in r || 'comparisonPreview' in r))
   }
 })
+
+test('unmarked collector clues suggest identities only after a title miss',()=>{
+  for (const [value,ids] of [['Cloud 10',[630870]],['Nuu mst001',[543928,551458]],
+      ['Gardevoir ex 86/198',[518689,487951]]]) {
+    const result=discover({by:'name',value})
+    assert.equal(result.matches,0)
+    assert.deepEqual(result.candidates,[])
+    assert.deepEqual(result.numberSuggestions.map(c=>c.tcgplayerProductId),ids)
+    assert.ok(!result.comparisonLookup && !result.comparisonPreview)
+    assert.ok(result.numberSuggestions.every(c=>!('marketUsdCents' in c)))
+  }
+  for(const value of ['Cloud 010','Nuu MST002999','Cloud MST001','Nuu 1/2/3','Cl 10','Cloud 10 extra','Gardevoir ex 86/0198'])
+    assert.ok(!discover({by:'name',value}).numberSuggestions)
+  const full=discover({by:'name',value:'Gardevoir ex 086/198'})
+  assert.equal(full.matches,2)
+  assert.ok(!full.numberSuggestions)
+})
+
+test('live unmarked collector clues stay in the selected set with no extra fetch',async t=>{
+  let reads=0
+  const call=await connect(t,async()=>{reads++;return {matches:0,products:[]}})
+  for(const [edition,id] of [['mtg-final-fantasy',630870],['mtg-foundations',null]]){
+    const r=(await call({edition,by:'name',value:'Cloud 10'})).structuredContent
+    assert.equal(r.matches,0)
+    assert.deepEqual(r.products,[])
+    assert.deepEqual(r.numberSuggestions?.map(c=>c.tcgplayerProductId)??[],id?[id]:[])
+  }
+  assert.equal(reads,2)
+})
