@@ -24,7 +24,7 @@ Pass just one URL for a single card. The script reads the public product data on
 | `cardId` | Keep the PullPrice UUID to detect changes in the product mapping. |
 | `preview`, `comparisonPreview` | Open a history form for one or both products. A link does not guarantee any observations. |
 
-For an agent, show the candidate IDs and set names and ask which copies the user owns. A related printing has separate history. The script skips its preview and refuses inventory export when a page points to another printing or has no headline finish. If identity checks fail, use the [finder](https://api.pull-price.com/find) to inspect the original card.
+For an agent, show the candidate IDs and set names and ask which copies the user owns. A related printing has separate history. When a page points to another printing, the script withholds its preview and inventory row. A missing headline finish also blocks inventory export. If identity checks fail, use the [finder](https://api.pull-price.com/find) to inspect the original card.
 
 ## Refresh both market prices in one API call
 

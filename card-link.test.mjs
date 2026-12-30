@@ -75,3 +75,13 @@ test('reject nonmatching, duplicate, malformed or oversized pages',async t=>{
   for(response of [new Response(markup(p)),new Response(null,{status:302}),new Response(null,{status:404})])
     await assert.rejects(cardLinks([urls[0]]))
 })
+
+test('distinct links cannot silently double-count the same product or card',async t=>{
+  const pair=urls.map((_,i)=>product(i))
+  t.mock.method(globalThis,'fetch',async url=>html(markup(pair[urls.indexOf(url)])))
+  for(const i of [0,1]){
+    pair[1]=product(1)
+    pair[1].identifier[i]=pair[0].identifier[i]
+    await assert.rejects(cardLinks(urls))
+  }
+})
