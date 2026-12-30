@@ -11,7 +11,20 @@ export async function loadCards(products, days = 30, key = process.env.PULLPRICE
 export function createTracker(key = process.env.PULLPRICE_KEY) {
   if (!key) throw Error('Set PULLPRICE_KEY on your server.')
   const recent = new Map()
-  return (products, days = 30) => refresh(products, days, key, recent)
+  const pending = new Map()
+  return async (products, days = 30) => {
+    const ids = normalize(products, days)
+    const request = days + ':' + ids.join(',')
+    const active = pending.get(request)
+    if (active) return structuredClone(await active)
+    const task = refresh(ids, days, key, recent)
+    pending.set(request, task)
+    try {
+      return await task
+    } finally {
+      pending.delete(request)
+    }
+  }
 }
 
 // Reject incomplete or misrouted results before saving a conditional response.
@@ -45,12 +58,16 @@ function checkBatch(batch, ids, days) {
   if (remaining.size) throw bad
 }
 
-async function refresh(products, days, key, recent) {
+function normalize(products, days) {
   if (!Array.isArray(products) || products.some(id => !['number','string'].includes(typeof id)))
     throw Error('Pass an array of TCGplayer product IDs.')
   const ids = [...new Set(products.map(String))]
   if (!ids.length || ids.some(x => !/^[1-9]\d{0,8}$/.test(x))) throw Error('Pass numeric TCGplayer product IDs.')
   if (!Number.isInteger(days) || days < 1 || days > 90) throw Error('Choose 1 to 90 days.')
+  return ids
+}
+
+async function refresh(ids, days, key, recent) {
   async function get(route, group) {
     const saved = recent.get(route)
     for (let attempt = 0; attempt < 3; attempt++) {

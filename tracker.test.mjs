@@ -131,3 +131,65 @@ test('preserves both retail and regional references and rejects invalid retail d
     await assert.rejects(loadCards([7],30,'test'),/Unexpected history/)
   }
 })
+
+test('overlapping dashboard reads share work but isolate returned data and revalidate later', async t=>{
+  const requests=[]
+  t.mock.method(globalThis,'fetch',async(url,{headers})=>{
+    requests.push([url,headers['If-None-Match']])
+    if (headers['If-None-Match']) return new Response(null,{status:304,headers:{etag:'"first"'}})
+    return Response.json(card(10),{headers:{etag:'"first"'}})
+  })
+  const read=createTracker('key')
+  const [a,b,c]=await Promise.all([read([7]),read(['7',7],30),read([7])])
+  assert.equal(requests.length,1)
+  a[0].points[0].usd=0
+  b[0].market.price=0
+  assert.equal(c[0].market.price,10)
+  assert.equal(b[0].points[0].usd,10)
+  const [d,e]=await Promise.all([read([7]),read([7])])
+  assert.equal(requests.length,2)
+  assert.equal(requests[1][1],'"first"')
+  assert.equal(d[0].points[0].usd,10)
+  d[0].market.price=3
+  assert.equal(e[0].market.price,10)
+})
+
+test('only share the same tracker, order and requested days including plan checks',async t=>{
+  const paths=[]
+  t.mock.method(globalThis,'fetch',async url=>{
+    const u=new URL(url)
+    paths.push(u.pathname)
+    if (u.pathname==='/v1/me') return Response.json(account)
+    const ids=u.searchParams.get('tcgplayer_ids').split(',').map(Number)
+    return Response.json(batch([],ids,Number(u.searchParams.get('days'))))
+  })
+  const read=createTracker('one')
+  const ids=[7,8,9]
+  const a=read(ids,90)
+  ids.reverse()
+  const [first,second,other,shorter,separate]=await Promise.all([
+    a,read(['7',8,9],90),read(ids,90),read([7,8,9],30),createTracker('two')([7,8,9],90)])
+  assert.equal(paths.filter(p=>p==='/v1/me').length,4)
+  assert.equal(paths.filter(p=>p==='/v1/history').length,8)
+  assert.deepEqual(first,second)
+  assert.deepEqual(first,separate)
+  assert.equal(other[0].tcgplayerProductId,9)
+  assert.equal(first[0].tcgplayerProductId,7)
+  assert.equal(first[0].windowLimited,true)
+  assert.equal(shorter[0].windowLimited,false)
+})
+
+test('a shared failed request settles every reader and the next refresh can recover',async t=>{
+  let calls=0, fail=true
+  t.mock.method(globalThis,'fetch',async()=>{
+    calls++
+    return fail ? new Response(null,{status:429,headers:{'x-quota-remaining':'0'}}) : Response.json(card(3))
+  })
+  const read=createTracker('key')
+  const results=await Promise.allSettled([read([7]),read([7])])
+  assert.ok(results.every(r=>r.status==='rejected'&&/HTTP 429/.test(r.reason.message)))
+  assert.equal(calls,1)
+  fail=false
+  assert.equal((await read([7]))[0].market.price,3)
+  assert.equal(calls,2)
+})

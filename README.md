@@ -594,6 +594,8 @@ const first = await read([517045, 630870], 30)
 const latest = await read([517045, 630870], 30)
 ```
 
+Overlapping calls on the same tracker share one refresh when the distinct IDs, their order and the requested days match. Each caller gets an independent result. A later call rechecks the API, including after a failure.
+
 The tracker keeps up to 16 batches in memory. Repeating the same IDs, order and window sends the previous ETag. On a [304 response](https://api.pull-price.com/docs#conditional), the server sends no JSON body and you get a copy of the saved result. Plan checks and requests still count toward your quota. The example makes at most three attempts per request for short burst limits and temporary gateway failures. It stops on monthly quota exhaustion and never substitutes old data for an error.
 
 ## Price foil and reverse holo cards by exact finish
