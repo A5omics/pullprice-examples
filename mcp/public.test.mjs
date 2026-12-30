@@ -417,7 +417,8 @@ test('only a complete pair of directory candidates offers comparison arguments a
 })
 
 test('unmarked collector clues suggest identities only after a title miss',()=>{
-  for (const [value,ids] of [['Cloud 10',[630870]],['Nuu mst001',[543928,551458]],
+  for (const [value,ids] of [['Cloud 10',[630870]],['Angelo 19 // 20',[637054]],
+      ['Traveling Chocobo 551a',[630946]],['Rhinar WTR001 // WTR075',[225292]],['Nuu mst001',[543928,551458]],
       ['Gardevoir ex 86/198',[518689,487951]]]) {
     const result=discover({by:'name',value})
     assert.equal(result.matches,0)
@@ -443,4 +444,16 @@ test('live unmarked collector clues stay in the selected set with no extra fetch
     assert.deepEqual(r.numberSuggestions?.map(c=>c.tcgplayerProductId)??[],id?[id]:[])
   }
   assert.equal(reads,2)
+})
+
+test('every numbered directory printing can be found or suggested with a space before its code',()=>{
+  const rows=JSON.parse(readFileSync(new URL('public-directory.json',import.meta.url)))
+  for(const [,id,code,name] of rows){
+    if(!code)continue
+    const value=name+' '+code
+    const data=discover({by:'name',value})
+    if(data.matches)assert.ok(!data.numberSuggestions)
+    const choices=data.matches?data.candidates:data.numberSuggestions
+    assert.ok(choices?.some(c=>c.tcgplayerProductId===id),value+' '+id)
+  }
 })

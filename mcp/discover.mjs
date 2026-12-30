@@ -63,7 +63,7 @@ export function numberHelp({by,value,edition}) {
   } else if (by==='name') {
     // Only on a miss, try a trailing collector code as a separate clue.
     // A number can be part of the title. Never promote a guess to a match.
-    const clue=/^(.+?)\s+([a-z]{1,6}\d{1,6}|\d{1,6}|\d{1,4}\/\d{1,4})$/i.exec(value.trim())
+    const clue=/^(.+?)\s+([a-z]{0,6}\d{1,6} ?\/\/ ?[a-z]{0,6}\d{1,6}|[a-z]{0,6}\d{1,6}(?:-?[a-z])?|\d{1,4}\/\d{1,4})$/i.exec(value.trim())
     if (!clue) return {}
     term=normalize(clue[1])
     if ([...term.replaceAll(' ','')].length<3) return {}
