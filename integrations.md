@@ -1,5 +1,7 @@
 # Add trading card price history to TCGCSV and Lorcast imports
 
+For a spreadsheet or database import, [export daily averages by productId and subTypeName](tcgcsv-history.md). Run a two-card example offline before connecting your API key.
+
 ## Check product IDs and printings offline
 
 How many products will PullPrice look up for a file with multiple finishes? Run this with Node.js 20+ from the [examples repository](README.md). No key, network connection or package install is needed for the check.
