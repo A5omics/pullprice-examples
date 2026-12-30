@@ -1,4 +1,4 @@
-"""Find a printed card number across seven sample sets and read current USD market quotes."""
+"""Find a name, printed number or TCGplayer ID across seven sample sets and read current USD market quotes."""
 import argparse
 import json
 import re
@@ -7,37 +7,93 @@ from pathlib import Path
 from public_prices import SETS, HOST, download, lookup, normalized_title
 
 
-def compare(number, name=None, *, read=download, today=None):
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9./ -]{0,49}", number) or number != number.strip():
+def directory():
+    path = Path(__file__).with_name("mcp") / "public-directory.json"
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    if (len({row[1] for row in rows}) != len(rows) or not rows
+            or any(edition not in SETS or type(pid) is not int or not 1 <= pid <= 999999999
+                   for edition, pid, _, _ in rows)):
+        raise ValueError("Check the directory and example versions.")
+    return rows
+
+
+def identity(row):
+    edition, pid, number, title = row
+    return dict(edition=edition, tcgplayerProductId=pid, collectorNumber=number, name=title)
+
+
+def compare(number=None, name=None, *, products=None, read=download, today=None):
+    """Discover locally. Only exact collector numbers or confirmed IDs fetch prices."""
+    if products is not None:
+        if (number is not None or name is not None or not isinstance(products, (tuple, list))
+                or not 1 <= len(products) <= 10
+                or any(type(pid) is not int or not 1 <= pid <= 999999999 for pid in products)
+                or len(set(products)) != len(products)):
+            raise ValueError("Use only 1 to 10 distinct numeric product IDs.")
+        index = {row[1]: row for row in directory()}
+        if any(pid not in index for pid in products):
+            raise ValueError("An ID is outside the seven sample sets. Check the full catalog.")
+        result = quotes([index[pid] for pid in products], read, today)
+        result["history"] = dict(
+            signup=f"https://{HOST}/signup?via=github",
+            setup="Set PULLPRICE_KEY locally. Daily averages can include listings. Leave missing days blank.",
+            command="python3 pullprice.py --history 30 --observed-only " + " ".join(map(str, products)))
+        return result
+
+    if number is None and name is None:
+        raise ValueError("Enter a collector number, --name or --products.")
+    if name is not None and (not isinstance(name, str) or not name.isprintable() or len(name) > 160):
+        raise ValueError("Use a card name of up to 160 characters.")
+    if name and "#" in name:
+        if number is not None:
+            raise ValueError("Specify the number only once.")
+        name, _, suffix = name.partition("#")
+        number = suffix.strip()
+    if number is not None and (not isinstance(number, str) or number != number.strip()
+                               or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9./ -]{0,49}", number)):
         raise ValueError("Use the exact printed collector number, including leading zeros.")
     term = normalized_title(name or "")
-    if name is not None and (len(term.replace(" ", "")) < 3 or len(name) > 160):
+    if name is not None and len(term.replace(" ", "")) < 3:
         raise ValueError("Use at least three letters or digits from the title.")
-    directory = Path(__file__).with_name("mcp") / "public-directory.json"
-    rows = json.loads(directory.read_text(encoding="utf-8"))
-    candidates = [(edition, pid, title) for edition, pid, num, title in rows
-                  if num.lower() == number.lower() and term in normalized_title(title)]
+    rows = [row for row in directory() if not term or term in normalized_title(row[3])]
+    if number is None:
+        return dict(sampleSets=len(SETS), matches=len(rows), candidates=[identity(r) for r in rows[:20]],
+                    truncated=len(rows) > 20, finder=f"https://{HOST}/find",
+                    next=("Confirm the set and number, then run with --products and the selected IDs."
+                          if rows else "Search the full catalog in the finder."))
+    candidates = [row for row in rows if row[2].lower() == number.lower()]
     if len(candidates) > 10:
         raise ValueError("Too many matches. Narrow the search with --name.")
-    if len({pid for _, pid, _ in candidates}) != len(candidates):
-        raise ValueError("Ambiguous product identity. Check the web finder.")
-    editions = list(dict.fromkeys(edition for edition, _, _ in candidates))
-    if any(edition not in SETS for edition in editions):
-        raise ValueError("Unknown checklist. Update the example files together.")
-    feeds = {edition: lookup(edition, number, read=read, today=today) for edition in editions}
+    result = quotes(candidates, read, today)
+    parts = re.fullmatch(r"([0-9]{1,3})/([0-9]{1,4})", number)
+    if not candidates and parts:
+        options = {parts[1].zfill(width) + "/" + parts[2] for width in range(len(parts[1])+1, 5)}
+        suggestions = [identity(row) for row in rows if row[2] in options]
+        if suggestions:
+            result["numberSuggestions"] = suggestions
+            result["next"] = "No exact match. Check the leading zeros and set before using --products."
+    return result
+
+
+def quotes(candidates, read, today):
+    groups = {}
+    for edition, pid, _, _ in candidates:
+        groups.setdefault(edition, []).append(pid)
+    feeds = {edition: lookup(edition, products=ids, read=read, today=today)
+             for edition, ids in groups.items()}
     if len({feed["checkedUTC"] for feed in feeds.values()}) > 1:
         raise ValueError("UTC date changed during comparison. Run again.")
     products = []
-    for edition, pid, title in candidates:
+    for edition, pid, number, title in candidates:
         feed = feeds[edition]
         match = next((p for p in feed["products"] if p["tcgplayerProductId"] == pid), None)
-        if match is None or match["name"] != title:
+        if match is None or match["name"] != title or match["collectorNumber"] != number:
             raise ValueError("The checklist changed. Verify the printing in the web finder.")
         products.append(dict(edition=edition, source=feed["source"], **match))
     result = dict(sampleSets=len(SETS), matches=len(products), products=products,
                   finder=f"https://{HOST}/find")
     if products:
-        result["checkedUTC"] = feeds[editions[0]]["checkedUTC"]
+        result["checkedUTC"] = feeds[candidates[0][0]]["checkedUTC"]
     if len(products) == 2:
         result["comparisonPreview"] = products[0]["preview"] + "&compare=" + str(products[1]["tcgplayerProductId"])
     return result
@@ -45,10 +101,16 @@ def compare(number, name=None, *, read=download, today=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("number", help="Exact collector number, such as 086/198")
+    parser.add_argument("number", nargs="?", help="Exact collector number, such as 086/198")
     parser.add_argument("--name", help="Optional part of the card name, such as Cloud")
+    parser.add_argument("--products", nargs="+", help="1 to 10 confirmed TCGplayer IDs across sample sets")
     args = parser.parse_args()
     try:
-        print(json.dumps(compare(args.number, args.name), indent=2))
+        ids = None
+        if args.products:
+            if any(not re.fullmatch(r"[1-9][0-9]{0,8}", value) for value in args.products):
+                raise ValueError("Invalid product ID.")
+            ids = [int(value) for value in args.products]
+        print(json.dumps(compare(args.number, args.name, products=ids), indent=2))
     except Exception:
         parser.exit(1, "Could not verify the comparison. Check the number, name and checklists at https://api.pull-price.com/find\n")

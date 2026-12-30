@@ -51,3 +51,82 @@ class Quickstart(unittest.TestCase):
         for bad in ["", gardevoir(B).replace("Gardevoir", "Another"), gardevoir(B).replace("487951", "123")]:
             with self.assertRaises(ValueError):
                 compare("086/198", read=lambda e: gardevoir(A) if e == A else bad, today=DAY)
+
+    def test_discover_then_choose_across_sets(self):
+        def offline(_):
+            self.fail("Name-only discovery must stay local")
+        r = compare(name="Gardevoir ex", read=offline)
+        self.assertEqual(r["matches"], 5)
+        self.assertFalse(r["truncated"])
+        self.assertNotIn("products", r)
+        self.assertTrue(all("marketUsdCents" not in c for c in r["candidates"]))
+        self.assertEqual(compare(name="Cloud, Midgar", read=offline)["candidates"][0]["tcgplayerProductId"], 630870)
+        self.assertEqual(compare(name="Nonexistent name", read=offline)["candidates"], [])
+        broad = compare(name="the", read=offline)
+        self.assertTrue(broad["truncated"])
+        self.assertEqual(len(broad["candidates"]), 20)
+
+    def test_padding_preserves_denominator_and_title_without_fetching(self):
+        def offline(_):
+            self.fail("No exact match")
+        for value in ["86/198", "Gardevoir ex #86/198"]:
+            r = compare(value, read=offline) if "#" not in value else compare(name=value, read=offline)
+            self.assertEqual(r["matches"], 0)
+            self.assertEqual(r["products"], [])
+            self.assertNotIn("comparisonPreview", r)
+            self.assertEqual([x["tcgplayerProductId"] for x in r["numberSuggestions"]], [518689, 487951])
+        for value in ["Cloud #86/198", "Gardevoir ex #86/0198", "Gardevoir ex #86"]:
+            self.assertNotIn("numberSuggestions", compare(name=value, read=offline))
+        self.assertEqual(compare(name="Gardevoir ex #086/198", read=gardevoir, today=DAY),
+                         compare("086/198", read=gardevoir, today=DAY))
+
+    def test_cross_set_groups_and_original_order(self):
+        calls = []
+        text = csv(C, (551458, "MST001", "Nuu, Alluring Desire", "market", DAY),
+                   (543928, "MST001", "Nuu, Alluring Desire (Marvel)", "low_ask", DAY))
+        def read(e):
+            calls.append(e)
+            return text if e == C else gardevoir(e)
+        ids = [551458, 487951, 543928, 518689]
+        r = compare(products=ids, read=read, today=DAY)
+        self.assertEqual(calls, [C, B, A])
+        self.assertEqual([p["tcgplayerProductId"] for p in r["products"]], ids)
+        self.assertIsNone(r["products"][2]["marketUsdCents"])
+        self.assertNotIn("comparisonPreview", r)
+        pair = compare(products=[487951, 518689], read=read, today=DAY)
+        self.assertTrue(pair["comparisonPreview"].endswith("product=487951&compare=518689"))
+
+    def test_invalid_id_or_conflicting_inputs_fail_before_download(self):
+        def offline(_):
+            self.fail("Unexpected download")
+        for ids in [[], [True], ["518689"], [518689, 518689], [518689, 999999999], list(range(1, 12))]:
+            with self.assertRaises(ValueError):
+                compare(products=ids, read=offline)
+        for options in [{}, dict(name="Cloud #"), dict(name="Cloud #10 #10"),
+                        dict(number="10", name="Cloud #10"), dict(name="Cloud", products=[630870])]:
+            with self.assertRaises(ValueError):
+                compare(read=offline, **options)
+
+    def test_id_lookup_checks_collector_number_too(self):
+        with self.assertRaises(ValueError):
+            compare(products=[518689, 487951], today=DAY,
+                    read=lambda e: gardevoir(e) if e == A else gardevoir(e).replace(",086/198,", ",086/999,"))
+
+    def test_history_handoff_only_for_verified_explicit_ids(self):
+        from unittest.mock import patch
+        from pullprice import get_history
+        from test_history import batch
+        self.assertNotIn("history", compare("086/198", read=gardevoir, today=DAY))
+        result = compare(products=[518689, 487951], read=gardevoir, today=DAY)
+        history = result["history"]
+        self.assertEqual(history["signup"], "https://api.pull-price.com/signup?via=github")
+        command = history["command"].split()
+        self.assertEqual(command[:5], ["python3", "pullprice.py", "--history", "30", "--observed-only"])
+        self.assertEqual(command[5:], ["518689", "487951"])
+        fixture = batch(487951, 518689)
+        for row in fixture["data"]:
+            row["history"] = [day for day in row["history"] if day["observed"]]
+        with patch("pullprice._request", return_value=fixture) as read:
+            get_history(command[5:], days=int(command[3]), observed_only=True, key="fixture")
+            read.assert_called_once_with(
+                "/v1/history?tcgplayer_ids=518689,487951&days=30&observed_only=true", "fixture")

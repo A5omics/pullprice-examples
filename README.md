@@ -30,6 +30,34 @@ The [seven-set directory](mcp/public-directory.json) is searched locally. Keep l
 
 **Building an app?** [Get a free key](https://api.pull-price.com/signup?via=github), then [refresh up to 100 confirmed IDs](#refresh-trading-card-prices-in-one-python-request) or [chart price history](#get-card-price-history-with-python). Use public CSVs for occasional checks.
 
+## Find a card by name and compare TCGplayer IDs across sets
+
+If you only know the card name, search the local directory first. Name-only searches list up to 20 candidates, with a total count and no prices. Add more of the title if `truncated` is true.
+
+```sh
+python3 quickstart.py --name "Gardevoir ex"
+python3 quickstart.py --name "Gardevoir ex #86/198"
+```
+
+The second search has zero exact matches. Check `numberSuggestions` for the two cards printed as **086/198**. Suggestions stay offline. Confirm the number and set before requesting prices. An exact number with a name, such as `--name "Gardevoir ex #086/198"`, loads current checklists.
+
+```sh
+python3 quickstart.py --products 518689 487951
+python3 quickstart.py --products 517045 630870 551458
+```
+
+The second list checks Charizard ex, Cloud and Nuu together. Supply up to ten distinct IDs from the seven sets. The script reads each selected set once, verifies the title and collector number, and returns products in your input order. An unknown ID stops the whole lookup before any download. For larger lists, [refresh up to 100 IDs with one API request](#refresh-trading-card-prices-in-one-python-request).
+
+### Get 30 days of price history for your selection
+
+After a successful `--products` lookup, copy `history.command` from the JSON. It uses only the IDs you selected. [Get a free API key](https://api.pull-price.com/signup?via=github) and set `PULLPRICE_KEY` in your local environment. For the two Gardevoir cards, run the following from the same directory.
+
+```sh
+python3 pullprice.py --history 30 --observed-only 518689 487951
+```
+
+This pair uses one Free request before retries. Larger lists trigger a plan check and may need multiple requests. Leave gaps blank. Daily averages may include listings and can differ from the current market price.
+
 ## Look up a card price without an API key
 
 Run [public_prices.py](public_prices.py) with Python 3.10 or later. It needs no packages. Each command downloads one public set CSV and matches your search locally. Try one of these seven sets.
