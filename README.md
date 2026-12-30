@@ -30,7 +30,7 @@ For an agent, use the products in input order. Cite each `card` and `source` wit
 
 Keyless checklist prices cover Pokémon Prize Pack Series, 151 and Scarlet & Violet, Magic Final Fantasy and Foundations, and Flesh and Blood Part the Mistveil and Welcome to Rathe. Try [Cloud](https://pull-price.com/cards/magic/fin-24219/cloud-midgar-mercenary-10) or [Nuu](https://pull-price.com/cards/flesh-blood-tcg/mst-23476/nuu-alluring-desire-mst001). For other sets, [keep both cards in the comparison](card-link.md#keep-both-cards-outside-the-sample-sets). If either is outside the sample, use `cards` to check identity and `preview` to see availability. The result contains no checklist prices for that pair.
 
-For ongoing tracking, open the returned `api.signup` link with your selection intact. Set `PULLPRICE_KEY` locally and run the command in `api.prices` or `api.history` for those exact printings.
+If a printing cannot be confirmed, [check which link needs attention](card-link.md#what-if-a-card-has-no-confirmed-finish). For ongoing tracking, open the returned `api.signup` link with your selection intact. Set `PULLPRICE_KEY` locally and run the command in `api.prices` or `api.history` for those exact printings.
 
 ## Check a card price by collector number
 

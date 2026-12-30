@@ -45,6 +45,12 @@ Open `api.signup` to get a key with those cards selected. Keep the key in your l
 
 Report USD prices with `asOf` only for `quoted`. The history command requests 30 days of observed daily averages. Use only `ok` results and leave gaps blank. Averages can include listings.
 
+### What if a card has no confirmed finish?
+
+If a link lacks a product ID or finish, or points to a related printing, `quickstart.py --links` exits with code 1. It writes a JSON report to stderr with `status` set to `unconfirmed_printing`. Read `selection` in input order. Each entry gives the one-based position, status and reason. Other errors may be plain text.
+
+For example, if the second card has `missing_printing`, leave its value unknown. Confirm the finish in the [finder](https://api.pull-price.com/find) or retry the first link alone if it was `identified`. No price or signup command is returned for an unconfirmed pair. Never substitute a related printing or enter a zero.
+
 ## Request prices or history directly from card URLs
 
 Have a PullPrice link from search? Use one or two full card URLs, even outside the seven free checklists. The commands below use the Yone links above. Skip the file save. Keep [card_links.py](card_links.py), [pullprice.py](pullprice.py), [uuid_prices.py](uuid_prices.py) and [uuid_history.py](uuid_history.py) together. Set `PULLPRICE_KEY` locally. Never paste a key into a chat or URL.

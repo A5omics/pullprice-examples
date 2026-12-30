@@ -354,3 +354,35 @@ class QuickstartSelection(unittest.TestCase):
                      [pin.replace("onepiece", "a/b")], [B], [pin, pin.replace("710257", "1")]]:
             with self.assertRaises(ValueError):
                 c._pinned(args)
+
+
+class UnconfirmedLinkTests(unittest.TestCase):
+    def check_issue(self, html, reason, pair=False):
+        from quickstart import compare_links, UnconfirmedPrinting
+        urls = [A, B] if pair else [B]
+        with self.assertRaises(UnconfirmedPrinting) as caught:
+            compare_links([url + "?secret=hidden" for url in urls],
+                          page_read=lambda path: page() if A.endswith(path) else html,
+                          read=lambda _: self.fail("Unexpected quote request"))
+        data = caught.exception.report
+        self.assertEqual(data["status"], "unconfirmed_printing")
+        issue = data["selection"][-1]
+        self.assertEqual((issue["position"], issue["status"]), (len(urls), reason))
+        self.assertTrue(issue["reason"])
+        if pair:
+            self.assertEqual(data["selection"][0], dict(position=1, status="identified", reason=None))
+        self.assertEqual((data["matches"], data["products"]), (0, []))
+        for token in ("hidden", "710257", "516654", OTHER, "signup", "preview", "command"):
+            self.assertNotIn(token, json.dumps(data))
+
+    def test_absent_finish(self):
+        self.check_issue(page(B, OTHER, "710257", None), "missing_printing")
+
+    def test_absent_product(self):
+        self.check_issue(page(B, OTHER, None), "missing_product")
+
+    def test_related_with_valid_card(self):
+        self.check_issue(page(B, OTHER, "710257", isRelatedTo={"url": A}), "related_card", True)
+
+    def test_missing_finish_with_valid_card(self):
+        self.check_issue(page(B, OTHER, "710257", None), "missing_printing", True)

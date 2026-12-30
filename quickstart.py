@@ -156,11 +156,31 @@ def quotes(candidates, read, today):
     return result
 
 
+class UnconfirmedPrinting(ValueError):
+    """An identified public page alone cannot authorize a price comparison."""
+
+    def __init__(self, cards):
+        super().__init__("Check the product and finish for each selected card.")
+        reasons = {
+            "missing_printing": "The page has no confirmed finish.",
+            "missing_product": "The page has no product ID.",
+            "related_card": "A related card may describe a different printing.",
+        }
+        self.report = dict(
+            status="unconfirmed_printing", matches=0, products=[],
+            selection=[dict(position=i, status=c["status"], reason=reasons.get(c["status"])) for i, c in enumerate(cards, 1)],
+            finder=f"https://{HOST}/find",
+            next="Leave prices unknown. Check flagged links in the finder or retry an identified card separately."
+        )
+
+
 def compare_links(links, *, read=download, today=None, page_read=None):
     """Verify the public page and checklist agree before returning a quote."""
     import card_links
 
     cards = card_links.resolve(links, **({} if page_read is None else {"read": page_read}))
+    if any(card["status"] != "identified" for card in cards):
+        raise UnconfirmedPrinting(cards)
     commands = card_links.api_commands(cards)
     pages = json.loads((Path(__file__).with_name("mcp") / "public-pages.json").read_text(encoding="utf-8"))
     paths = set(pages.values())
@@ -203,9 +223,11 @@ if __name__ == "__main__":
             parser.error("Use --links on its own.")
         try:
             print(json.dumps(compare_links(args.links), indent=2))
+        except UnconfirmedPrinting as error:
+            parser.exit(1, json.dumps(error.report) + "\n")
         except Exception:
-            parser.exit(1, "Could not verify the links against the seven public sets. "
-                        "For other sets use card_links.py or https://api.pull-price.com/collection-value\n")
+            parser.exit(1, "Could not verify the card links. Check the URLs, product IDs and finishes "
+                        "at https://api.pull-price.com/find and retry.\n")
         sys.exit(0)
     try:
         ids = None
