@@ -1,5 +1,7 @@
 """Find cards, get USD quotes and chart price history. Python 3.10+, standard library only."""
 import argparse
+from contextlib import contextmanager
+from functools import partial
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from http.client import HTTPException, HTTPSConnection
@@ -29,7 +31,20 @@ def _token(key):
     return token
 
 
-def _request(path, key, *, validator=None, raw=False):
+@contextmanager
+def _batch_reader(multiple):
+    """Reuse TLS only within a single lookup. Never pool across keys or callers."""
+    if not multiple:
+        yield _request
+        return
+    conn = HTTPSConnection("api.pull-price.com", timeout=20)
+    try:
+        yield partial(_request, connection=conn)
+    finally:
+        conn.close()
+
+
+def _request(path, key, *, validator=None, raw=False, connection=None):
     headers = {"Authorization": "Bearer " + key, "Accept": "application/json", "Accept-Encoding": "gzip",
                "User-Agent": "PullPrice-Python-Example/1.1"}
     if validator is not None:
@@ -37,7 +52,7 @@ def _request(path, key, *, validator=None, raw=False):
             raise ValueError("Invalid response validator.")
         headers["If-None-Match"] = validator
     for attempt in range(3):
-        conn = HTTPSConnection("api.pull-price.com", timeout=20)
+        conn = connection if connection is not None else HTTPSConnection("api.pull-price.com", timeout=20)
         try:
             conn.request("GET", path, headers=headers)
             response = conn.getresponse()
@@ -69,7 +84,12 @@ def _request(path, key, *, validator=None, raw=False):
         except (OSError, HTTPException, ValueError, EOFError, zlib.error):
             raise PullPriceError("Failed to read PullPrice JSON over HTTPS.") from None
         finally:
-            conn.close()
+            if connection is None:
+                conn.close()
+        # Retry responses may have unread bodies. Discard the socket before
+        # sleeping. HTTPSConnection opens a fresh socket on the next request.
+        if connection is not None:
+            connection.close()
         time.sleep(delay + random.random() / 4)
 
 
@@ -132,36 +152,37 @@ def find_printings(game: str, set_code: str, collector_number: str, *,
     total = None
     rows = []
     seen = set()
-    for page in range(1, 11):
-        params = urlencode({"game": game, "set": set_code, "collector_number": collector_number,
-                            "limit": 100, "page": page})
-        data = _request("/v1/search?" + params, token)
-        if (not isinstance(data, dict) or data.get("page") != page or data.get("limit") != 100
-                or type(data.get("total")) is not int or not 0 <= data["total"] <= 1000
-                or not isinstance(data.get("data"), list)):
-            raise PullPriceError("Unexpected search response or too many results.")
-        if total is None:
-            total = data["total"]
-        if data["total"] != total or len(data["data"]) != min(100, total - len(rows)):
-            raise PullPriceError("Search changed during paging. Retry the lookup.")
-        for row in data["data"]:
-            if (not isinstance(row, dict) or not isinstance(row.get("id"), str)
-                    or not row["id"] or row["id"] in seen or row.get("game") != game
-                    or not isinstance(row.get("set"), dict) or row["set"].get("code") != set_code
-                    or not isinstance(row.get("collectorNumber"), str)
-                    or row["collectorNumber"].casefold() != collector_number.casefold()
-                    or not isinstance(row.get("name"), str) or not isinstance(row.get("prices"), list)
-                    or any(not isinstance(p, dict) or not isinstance(p.get("printing"), str)
-                           for p in row["prices"])):
-                raise PullPriceError("Unexpected printing. No partial result returned.")
-            pid = row.get("tcgplayerProductId")
-            if pid is not None and (type(pid) is not int or not 0 < pid < 10**9):
-                raise PullPriceError("Invalid product ID.")
-            seen.add(row["id"])
-            rows.append(row)
-        if len(rows) == total:
-            return rows
-    raise PullPriceError("Incomplete search results.")
+    with _batch_reader(True) as read:
+        for page in range(1, 11):
+            params = urlencode({"game": game, "set": set_code, "collector_number": collector_number,
+                                "limit": 100, "page": page})
+            data = read("/v1/search?" + params, token)
+            if (not isinstance(data, dict) or data.get("page") != page or data.get("limit") != 100
+                    or type(data.get("total")) is not int or not 0 <= data["total"] <= 1000
+                    or not isinstance(data.get("data"), list)):
+                raise PullPriceError("Unexpected search response or too many results.")
+            if total is None:
+                total = data["total"]
+            if data["total"] != total or len(data["data"]) != min(100, total - len(rows)):
+                raise PullPriceError("Search changed during paging. Retry the lookup.")
+            for row in data["data"]:
+                if (not isinstance(row, dict) or not isinstance(row.get("id"), str)
+                        or not row["id"] or row["id"] in seen or row.get("game") != game
+                        or not isinstance(row.get("set"), dict) or row["set"].get("code") != set_code
+                        or not isinstance(row.get("collectorNumber"), str)
+                        or row["collectorNumber"].casefold() != collector_number.casefold()
+                        or not isinstance(row.get("name"), str) or not isinstance(row.get("prices"), list)
+                        or any(not isinstance(p, dict) or not isinstance(p.get("printing"), str)
+                               for p in row["prices"])):
+                    raise PullPriceError("Unexpected printing. No partial result returned.")
+                pid = row.get("tcgplayerProductId")
+                if pid is not None and (type(pid) is not int or not 0 < pid < 10**9):
+                    raise PullPriceError("Invalid product ID.")
+                seen.add(row["id"])
+                rows.append(row)
+            if len(rows) == total:
+                return rows
+        raise PullPriceError("Incomplete search results.")
 
 
 def _products(products):
@@ -269,36 +290,37 @@ def get_history(products: Iterable[int | str], *, days: int = 30, since: str | N
     token = _token(key)
     requested = days
     size = 2
-    if len(ids) > size:
-        account = _request("/v1/me", token)
-        try:
-            plan = account["plan"]
-            size = plan["historyBatchSize"]
-            cap = plan["historyDays"]
-            remaining = account["usage"]["remaining"]
-        except (KeyError, TypeError):
-            raise PullPriceError("Could not verify your plan.") from None
-        if (type(size) is not int or size < 1 or type(remaining) is not int
-                or (cap is not None and (type(cap) is not int or cap < 1))):
-            raise PullPriceError("Could not verify your plan.")
-        if (len(ids) + size - 1) // size > remaining:
-            raise PullPriceError("Insufficient requests for this collection.")
-        days = min(days, cap or 90)
-    params = f"&days={days}"
-    if since is not None:
-        params += "&since=" + since
-    if observed_only:
-        params += "&observed_only=true"
-    result = []
-    for start in range(0, len(ids), size):
-        group = ids[start:start + size]
-        path = "/v1/history?tcgplayer_ids=" + ",".join(map(str, group)) + params
-        batch = _request(path, token)
-        rows = _history_rows(batch, group, days, since, observed_only)
-        for row in rows:
-            row.update(requestedDays=requested, days=batch["days"], windowLimited=batch["days"] < requested)
-        result.extend(rows)
-    return result
+    with _batch_reader(len(ids) > size) as read:
+        if len(ids) > size:
+            account = read("/v1/me", token)
+            try:
+                plan = account["plan"]
+                size = plan["historyBatchSize"]
+                cap = plan["historyDays"]
+                remaining = account["usage"]["remaining"]
+            except (KeyError, TypeError):
+                raise PullPriceError("Could not verify your plan.") from None
+            if (type(size) is not int or size < 1 or type(remaining) is not int
+                    or (cap is not None and (type(cap) is not int or cap < 1))):
+                raise PullPriceError("Could not verify your plan.")
+            if (len(ids) + size - 1) // size > remaining:
+                raise PullPriceError("Insufficient requests for this collection.")
+            days = min(days, cap or 90)
+        params = f"&days={days}"
+        if since is not None:
+            params += "&since=" + since
+        if observed_only:
+            params += "&observed_only=true"
+        result = []
+        for start in range(0, len(ids), size):
+            group = ids[start:start + size]
+            path = "/v1/history?tcgplayer_ids=" + ",".join(map(str, group)) + params
+            batch = read(path, token)
+            rows = _history_rows(batch, group, days, since, observed_only)
+            for row in rows:
+                row.update(requestedDays=requested, days=batch["days"], windowLimited=batch["days"] < requested)
+            result.extend(rows)
+        return result
 
 
 
@@ -317,16 +339,17 @@ def get_quotes(products: Iterable[int | str], *, max_age_days: int = 7,
     token = _token(key)
     today = datetime.now(timezone.utc).date()
     result = []
-    for start in range(0, len(ids), 100):
-        group = ids[start:start + 100]
-        path = ("/v1/quotes?tcgplayer_ids=" + ",".join(map(str, group))
-                + f"&max_age_days={max_age_days}&market_only={str(market_only).lower()}")
-        batch = _request(path, token)
-        # Never mix two UTC age cutoffs in one list.
-        if datetime.now(timezone.utc).date() != today:
-            raise PullPriceError("UTC date changed during refresh. Run again for today's prices.")
-        result.extend(_check(batch, group, market_only, max_age_days, today))
-    return result
+    with _batch_reader(len(ids) > 100) as read:
+        for start in range(0, len(ids), 100):
+            group = ids[start:start + 100]
+            path = ("/v1/quotes?tcgplayer_ids=" + ",".join(map(str, group))
+                    + f"&max_age_days={max_age_days}&market_only={str(market_only).lower()}")
+            batch = read(path, token)
+            # Never mix two UTC age cutoffs in one list.
+            if datetime.now(timezone.utc).date() != today:
+                raise PullPriceError("UTC date changed during refresh. Run again for today's prices.")
+            result.extend(_check(batch, group, market_only, max_age_days, today))
+        return result
 
 
 if __name__ == "__main__":
