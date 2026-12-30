@@ -122,3 +122,63 @@ class ProductImport(unittest.TestCase):
             imp.save(["1"],self.path)
         self.assertEqual(self.path.read_text(),"keep")
         self.assertEqual(list(self.path.parent.iterdir()),[self.path])
+
+    def test_review_is_read_only_and_keeps_recent_prices_separate(self):
+        self.read.return_value = [
+            product(1), dict(product(2), status="too_old", price=None, sourcePrice=99),
+            dict(product(3), printing=None, status="no_quote", price=None),
+            dict(tcgplayerProductId=4, status="unknown_product", price=None)]
+        ids = ["1", "2", "3", "4"]
+        report = imp.review_inventory(ids)
+        self.read.assert_called_once()
+        self.assertEqual(list(self.path.parent.iterdir()), [])
+        self.assertEqual((report["requested"], report["written"], report["quoted"]), (4, 0, 1))
+        self.assertFalse(report["complete"])
+        self.assertEqual([r["productId"] for r in report["ready"]], [1, 2])
+        self.assertIsNone(report["ready"][1]["marketUSD"])
+        self.assertIsNone(report["ready"][1]["marketDate"])
+        self.assertEqual([(r["productId"], r["reason"]) for r in report["excluded"]],
+                         [(3, "missing_printing"), (4, "unknown_product")])
+        with self.assertRaisesRegex(ValueError, "3, 4"):
+            imp.save(ids, self.path)
+        self.assertFalse(self.path.exists())
+        saved = imp.review_inventory(ids, save_ready=self.path)
+        self.assertEqual(saved, dict(report, written=2))
+        self.assertEqual([x["productId"] for x in json.loads(self.path.read_text())], [1, 2])
+
+    def test_empty_subset_creates_nothing(self):
+        self.read.return_value = [dict(tcgplayerProductId=1, status="unknown_product", price=None)]
+        report = imp.review_inventory(["1"], save_ready=self.path)
+        self.assertEqual((report["ready"], report["quoted"], report["written"]), ([], 0, 0))
+        self.assertEqual(list(self.path.parent.iterdir()), [])
+
+    def test_subset_still_rejects_broken_responses(self):
+        for changes in [dict(id=product(1)["id"]), dict(id="broken"), dict(printing=None),
+                        dict(printing=3), dict(printing=" "), dict(game=None), dict(tcgplayerProductId=4)]:
+            self.read.return_value = [product(1), dict(product(2), **changes)]
+            with self.assertRaises(ValueError):
+                imp.review_inventory(["1", "2"], save_ready=self.path)
+            self.assertFalse(self.path.exists())
+
+    def test_complete_inventory_and_existing_destination(self):
+        ids = list(range(100, 0, -1))
+        self.read.return_value = list(map(product, ids))
+        args = list(map(str, ids))
+        report = imp.review_inventory(args, save_ready=self.path, key="secret")
+        self.assertTrue(report["complete"])
+        self.assertEqual(report["written"], 100)
+        self.assertEqual(report["excluded"], [])
+        self.assertNotIn("secret", self.path.read_text())
+        with self.assertRaises(FileExistsError):
+            imp.review_inventory(args, save_ready=self.path)
+        self.read.assert_called_once_with(ids, key="secret", market_only=True, max_age_days=7)
+
+    def test_save_options_cannot_be_mixed_or_abbreviated(self):
+        script = str(Path(imp.__file__).resolve())
+        for args in [["--review", "--save-ready", "a"], ["--save", "a", "--save-ready", "b"],
+                     ["--review", "--save", "a"], ["--save-r", "a"]]:
+            result = subprocess.run([sys.executable, "-B", script, *args, "1"],
+                                    cwd=self.path.parent, capture_output=True, timeout=10,
+                                    env={"PATH": os.environ.get("PATH", "")})
+            self.assertEqual(result.returncode, 2)
+        self.assertEqual(list(self.path.parent.iterdir()), [])

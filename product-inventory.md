@@ -45,9 +45,37 @@ python3 uuid_history.py --inventory cards.json --days 30 --observed-only
 
 [History](uuid-history.md) uses one plan check and two history requests on Free for three cards, before retries. It excludes carried prices with this flag. Observations may include listing prices. Treat missing days as gaps. For a larger workload, [estimate the batch limits](https://api.pull-price.com/pricing) before scheduling refreshes.
 
+## Review missing products and finishes
+
+A single unresolved ID stops the default `--save` command before it writes anything. To inspect a list without creating a file, run the following command with your local API key. Each review or save makes one quotes request before retries. If you already know you want a partial inventory, skip the review and run only the second command.
+
+```sh
+python3 product_inventory.py --review 517045 739927 722819 999999999 630870
+```
+
+On December 30, 2026, this example returned three confirmed printings and two exclusions.
+
+| Product | Result | Inventory action |
+|---|---|---|
+| 517045 | Quoted | Keep the printing and show its market price |
+| 739927 | Missing headline finish | Check the exact printing in the [finder](https://api.pull-price.com/find) |
+| 722819 | Last price too old | Keep the printing with a blank price |
+| 999999999 | Unknown product | Check the ID before retrying |
+| 630870 | Quoted | Keep the printing and show its market price |
+
+To save only the confirmed printings, choose an unused filename and run
+
+```sh
+python3 product_inventory.py --save-ready cards.json 517045 739927 722819 999999999 630870
+```
+
+Read `excluded` before using the file. In this example `complete` was false, `written` was 3 and `quoted` was 2. A row in `ready` can have a null `marketUSD`. Keep those gaps blank. Confirm the artwork and finish yourself. The saved file contains identifiers, finishes and quantities, with prices available separately in the review.
+
+A successful subset save exits with code 0 even when `complete` is false. If nothing is ready, `--save-ready` prints the report, creates no file and exits with code 1. Invalid IDs, inconsistent API responses and duplicate UUIDs still stop the import. If you need every product, use `--save`.
+
 ## If the import stops
 
-- A missing product or unknown finish stops the whole import. Check the reported IDs in the [card finder](https://api.pull-price.com/find).
+- A missing product or unknown finish stops a strict import. Check the reported IDs in the [card finder](https://api.pull-price.com/find).
 - Repeated IDs, conflicting UUIDs and invalid links are rejected. Supply one ID per product.
 - Existing files are never replaced. Choose a new filename in a writable directory on a filesystem that supports hard links.
 - If the sample quickstart reports `outside_sample`, its `api.inventory` field contains the import command for the entire original list. Run that command from the repository root after reviewing the IDs. An agent should ask before writing local files or consuming quota unless authorized.
