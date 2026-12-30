@@ -19,6 +19,8 @@ node mcp/discover.mjs product "https://www.tcgplayer.com/product/517045"
 
 If you have both clues, use part of the name followed by `#` and the exact printed number. An agent can pass `{"by":"name","value":"Cloud #10"}` to `discoverPublicCard`. The number alone matches four products. Adding Cloud narrows it to [Cloud, Midgar Mercenary](https://api.pull-price.com/prices/mtg-final-fantasy#product-630870).
 
+If you entered `Gardevoir ex #86/198`, the exact match count stays at zero. Check `numberSuggestions` for **086/198**. Compare the set logo before choosing a printing. Use its `preview` to check price history or pass its `lookup` to `lookupPublicCard` for a current quote. Suggestions contain no prices. With a set selected, the agent only suggests cards in that set.
+
 Some cards still need a choice. **Nuu #MST001** has both a standard and a Marvel printing. Gardevoir ex **086/198** appears twice. Compare the set logo with your card before checking a price.
 
 | Set | TCGplayer ID | Live checklist |

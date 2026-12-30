@@ -50,6 +50,25 @@ function candidate([edition,tcgplayerProductId,collectorNumber,name]) {
     lookup:{edition,by:'product',value:String(tcgplayerProductId)}}
 }
 
+// A missing leading zero can hide multiple printings. Only offer directory
+// identities on an exact miss. Never turn a suggestion into a quoted row.
+export function numberHelp({by,value,edition}) {
+  const {term,number}=by==='name' && value.includes('#') ? parseName(value) :
+    {number:by==='number'?value:undefined}
+  const parts=/^([0-9]{1,3})\/([0-9]{1,4})$/.exec(number)
+  if (!parts) return {}
+  const options=new Set()
+  for (let width=parts[1].length+1;width<=4;width++)
+    options.add(parts[1].padStart(width,'0')+'/'+parts[2])
+  const hits=rows.filter(([set,,code],i)=>options.has(code) &&
+    (!edition || edition===set) && (!term || names[i].includes(term)))
+  if (!hits.length) return {}
+  return {
+    numberSuggestions:hits.map(row=>({...candidate(row),preview:catalogCheck(String(row[1])).preview})),
+    next:'No exact match. Check the printed leading zeros and set logo. Ask which printing the user has before running a suggested lookup. Verify the ID, number, finish and date before quoting.'
+  }
+}
+
 export function discover({by,value,page=1}) {
   if (typeof value!=='string' || /\p{C}/u.test(value) || value.length>(by==='product'?512:160) ||
       !Number.isSafeInteger(page) || page<1) throw Error('Check the search term and page.')
@@ -75,6 +94,7 @@ export function discover({by,value,page=1}) {
       by==='product' ? 'No match in the seven-set snapshot. Offer the catalogChecks preview to check this ID. Verify the printing and availability before quoting.' :
       'No match in this snapshot. Check the full catalog at https://api.pull-price.com/find',
     ...(!matches.length && by==='product' ? {catalogChecks:[catalogCheck(value)]} : {}),
+    ...(!matches.length ? numberHelp({by,value}) : {}),
     candidates:matches.slice(offset,offset+10).map(candidate)
   }
 }

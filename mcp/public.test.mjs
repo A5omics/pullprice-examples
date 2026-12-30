@@ -373,3 +373,32 @@ test('auto checks a pair by exact ID across public sets and fails closed on down
   assert.ok(failed.isError && !failed.structuredContent)
   assert.ok(!JSON.stringify(failed).includes('private'))
 })
+
+test('omitted zeros offer unpriced choices without changing exact matches',()=>{
+  const miss=discover({by:'name',value:'Gardevoir ex #86/198'})
+  assert.equal(miss.matches,0)
+  assert.deepEqual(miss.candidates,[])
+  assert.deepEqual(miss.numberSuggestions.map(x=>x.tcgplayerProductId),[518689,487951])
+  assert.equal(discover({by:"number",value:"01/198"}).numberSuggestions[0].collectorNumber,"001/198")
+  assert.deepEqual(miss.numberSuggestions,discover({by:'number',value:'86/198'}).numberSuggestions)
+  for(const row of miss.numberSuggestions) {
+    assert.equal(row.collectorNumber,'086/198')
+    assert.equal(row.preview,'https://api.pull-price.com/try?via=github&product='+row.tcgplayerProductId)
+    assert.equal(row.lookup.value,String(row.tcgplayerProductId))
+    assert.ok(!('marketUsdCents' in row))
+  }
+  for (const value of ['86/0198','086/198','00086/198','86/9999','MST001','10'])
+    assert.ok(!discover({by:'number',value}).numberSuggestions)
+  assert.ok(!discover({by:'name',value:'Cloud #86/198'}).numberSuggestions)
+})
+test('live miss only suggests within a selected set and never reads a second time',async t=>{
+  let n=0
+  const call=await connect(t,async()=>{n++;return {matches:0,products:[]}})
+  for(const [edition,id] of [['pokemon-scarlet-violet',487951],['pokemon-prize-pack-series',518689],['pokemon-151',null]]){
+    const data=(await call({edition,by:'name',value:'Gardevoir ex #86/198'})).structuredContent
+    assert.deepEqual(data.products,[])
+    assert.equal(data.matches,0)
+    assert.deepEqual(data.numberSuggestions?.map(p=>p.tcgplayerProductId)??[],id?[id]:[])
+  }
+  assert.equal(n,3)
+})
