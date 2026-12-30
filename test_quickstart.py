@@ -297,3 +297,62 @@ class SetNumber(unittest.TestCase):
         self.assertEqual(result["matches"], 2)
         self.assertNotIn("history", result)
         self.assertIn("--products", result["next"])
+
+
+class OfflineNumberClues(unittest.TestCase):
+    def offline(self, *_):
+        self.fail("A number clue must never fetch a checklist")
+
+    def test_literal_hit_and_other_set(self):
+        query = "Dodrio 085/165"
+        result = compare(name=query, read=self.offline)
+        self.assertEqual(result["matches"], 1)
+        self.assertEqual([c["tcgplayerProductId"] for c in result["candidates"]], [565454])
+        self.assertEqual([c["tcgplayerProductId"] for c in result["numberSuggestions"]], [516654])
+        self.assertIn("numberSuggestions", result["next"])
+        prize = compare(name=query, edition=A, read=self.offline)
+        self.assertNotIn("numberSuggestions", prize)
+        base = compare(name=query, edition="pokemon-151", read=self.offline)
+        self.assertEqual(base["matches"], 0)
+        self.assertEqual(base["numberSuggestions"], result["numberSuggestions"])
+        self.assertNotIn("numberSuggestions", compare(name=query, edition=B, read=self.offline))
+
+    def test_missing_separator_and_padded_codes_stay_unpriced(self):
+        for query, expected in [("Cloud 10", [630870]), ("Angelo 19 // 20", [637054]),
+                                ("Traveling Chocobo 551a", [630946]), ("Rhinar WTR001 // WTR075", [225292]),
+                                ("Nuu mst001", [543928, 551458]), ("Gardevoir ex 86/198", [518689, 487951])]:
+            with self.subTest(query=query):
+                result = compare(name=query, read=self.offline)
+                self.assertEqual(result["matches"], 0)
+                self.assertEqual([c["tcgplayerProductId"] for c in result["numberSuggestions"]], expected)
+                self.assertFalse({"products", "history", "comparisonPreview"} & result.keys())
+                for c in result["numberSuggestions"]:
+                    self.assertEqual(set(c), {"edition", "tcgplayerProductId", "collectorNumber", "name"})
+
+    def test_no_short_or_conflicting_clues(self):
+        for query in ["Cloud 010", "Nuu MST002999", "Cloud MST001", "Nuu 1/2/3", "Cl 10",
+                      "Cloud 10 extra", "Gardevoir ex 86/0198", "Gardevoir ex 086/198"]:
+            self.assertNotIn("numberSuggestions", compare(name=query, read=self.offline))
+
+    def test_mutating_a_result_does_not_change_subsequent_searches(self):
+        from quickstart import directory
+        data = directory()
+        original = data[0][3]
+        data[0][3] = "edited"
+        self.assertEqual(directory()[0][3], original)
+        result = compare(name="Nuu MST001", read=self.offline)
+        result["numberSuggestions"][0]["name"] = "edited"
+        again = compare(name="Nuu MST001", read=self.offline)
+        self.assertNotEqual(again["numberSuggestions"][0]["name"], "edited")
+
+    def test_price_requests_remain_live_and_skip_normalizing_names(self):
+        from unittest.mock import patch
+        calls = []
+        with patch("quickstart._catalog", side_effect=AssertionError("Unexpected name index")):
+            for value in ["2.34", "3.21"]:
+                def reader(edition):
+                    calls.append(edition)
+                    return gardevoir(edition).replace("2.34", value)
+                data = compare(products=[518689], read=reader, today=DAY)
+                self.assertEqual(data["products"][0]["marketUsdCents"], int(value.replace(".", "")))
+        self.assertEqual(calls, [A, A])

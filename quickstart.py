@@ -3,6 +3,7 @@ import argparse
 import json
 import re
 import sys
+from functools import lru_cache
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -34,14 +35,28 @@ class OutsideSample(ValueError):
             self.report["preview"] = f"https://{HOST}/try?via=github&product=" + "&compare=".join(map(str, ids))
 
 
-def directory():
+@lru_cache(maxsize=1)
+def _identities():
+    """Index the bundled identities once per process. Never cache live prices."""
+
     path = Path(__file__).with_name("mcp") / "public-directory.json"
     rows = json.loads(path.read_text(encoding="utf-8"))
     if (len({row[1] for row in rows}) != len(rows) or not rows
             or any(edition not in SETS or type(pid) is not int or not 1 <= pid <= 999999999
                    for edition, pid, _, _ in rows)):
         raise ValueError("Check the directory and example versions.")
-    return rows
+    return tuple(tuple(row) for row in rows)
+
+
+@lru_cache(maxsize=1)
+def _catalog():
+    # Product and exact number lookups do not need to normalize 3,000+ names.
+    return tuple((row, normalized_title(row[3])) for row in _identities())
+
+
+def directory():
+    # Expose independent copies so a caller cannot edit the shared search index.
+    return [list(row) for row in _identities()]
 
 
 def identity(row):
@@ -70,6 +85,32 @@ def _search(rows, page, edition):
     return dict(sampleSets=len(SETS), matches=len(rows), candidates=[identity(r) for r in rows[start:start + 20]],
                 setCounts=counts, edition=edition, page=page, nextPage=page + 1 if more else None,
                 truncated=len(rows) > 20, finder=f"https://{HOST}/find", next=hint)
+
+
+def _padded(rows, number):
+    parts = re.fullmatch(r"([0-9]{1,3})/([0-9]{1,4})", number)
+    if not parts:
+        return []
+    options = {parts[1].zfill(width) + "/" + parts[2] for width in range(len(parts[1])+1, 5)}
+    return [identity(row) for row in rows if row[2] in options]
+
+
+def _number_clue(name, rows, edition):
+    # A number may be part of a title. Suggestions must never trigger a price request.
+    clue = re.fullmatch(
+        r"(.+?)\s+([a-z]{0,6}[0-9]{1,6} ?// ?[a-z]{0,6}[0-9]{1,6}|"
+        r"[a-z]{0,6}[0-9]{1,6}(?:-?[a-z])?|[0-9]{1,4}/[0-9]{1,4})", name.strip(), re.I)
+    if not clue:
+        return []
+    title, code = normalized_title(clue[1]), clue[2].lower()
+    if len(title.replace(" ", "")) < 3:
+        return []
+    # Exclude every literal hit, including hits on other pages.
+    seen = {row[1] for row in rows if edition is None or row[0] == edition}
+    eligible = [row for row, key in _catalog() if (edition is None or row[0] == edition)
+                and title in key and row[1] not in seen]
+    exact = [identity(row) for row in eligible if row[2].lower() == code]
+    return exact if exact or seen else _padded(eligible, code)
 
 
 def _with_history(result, products):
@@ -104,7 +145,7 @@ def compare(number=None, name=None, *, products=None, page=None, edition=None, r
                 or any(type(pid) is not int or not 1 <= pid <= 999999999 for pid in products)
                 or len(set(products)) != len(products)):
             raise ValueError("Use only 1 to 10 distinct numeric product IDs.")
-        index = {row[1]: row for row in directory()}
+        index = {row[1]: row for row in _identities()}
         missing = [pid for pid in products if pid not in index]
         if missing:
             raise OutsideSample(products, missing)
@@ -126,9 +167,15 @@ def compare(number=None, name=None, *, products=None, page=None, edition=None, r
     term = normalized_title(name or "")
     if name is not None and len(term.replace(" ", "")) < 3:
         raise ValueError("Use at least three letters or digits from the title.")
-    rows = [row for row in directory() if not term or term in normalized_title(row[3])]
+    rows = [row for row, key in _catalog() if term in key] if term else _identities()
     if number is None:
-        return _search(rows, page or 1, edition)
+        result = _search(rows, page or 1, edition)
+        suggestions = _number_clue(name, rows, edition)
+        if suggestions:
+            result["numberSuggestions"] = suggestions
+            hint = "Check numberSuggestions for other possible printings. Confirm the set, number and finish before using --products."
+            result["next"] = (result["next"] + " " if result["nextPage"] else "") + hint
+        return result
     if edition is not None:
         rows = [row for row in rows if row[0] == edition]
     candidates = [row for row in rows if row[2].lower() == number.lower()]
@@ -143,10 +190,8 @@ def compare(number=None, name=None, *, products=None, page=None, edition=None, r
             result["next"] = "Multiple products share this number. Confirm the treatment before using --products."
         else:
             result["next"] = "No exact match in this set. Check the number or search again without --set."
-    parts = re.fullmatch(r"([0-9]{1,3})/([0-9]{1,4})", number)
-    if not candidates and parts:
-        options = {parts[1].zfill(width) + "/" + parts[2] for width in range(len(parts[1])+1, 5)}
-        suggestions = [identity(row) for row in rows if row[2] in options]
+    if not candidates:
+        suggestions = _padded(rows, number)
         if suggestions:
             result["numberSuggestions"] = suggestions
             result["next"] = "No exact match. Check the leading zeros and set before using --products."
@@ -260,7 +305,7 @@ def compare_links(links, *, read=download, today=None, page_read=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("number", nargs="?", help="Exact collector number, such as 086/198")
-    parser.add_argument("--name", help="Optional part of the card name, such as Cloud")
+    parser.add_argument("--name", help="Search locally by title. A trailing number suggests printings. Use # before an exact number to fetch prices.")
     parser.add_argument("--products", nargs="+", help="1 to 10 distinct IDs or direct HTTPS TCGplayer product links")
     parser.add_argument("--links", nargs="+", help="One or two PullPrice card URLs. Public quotes cover seven sets")
     parser.add_argument("--page", type=int, help="Name search page, starting at 1 (20 results each)")

@@ -89,6 +89,17 @@ The [seven-set directory](mcp/public-directory.json) is searched locally. Keep l
 
 ## Find a card by name and compare TCGplayer IDs across sets
 
+Have a name and a number copied from a card? Try either search without an API key.
+
+```sh
+python3 quickstart.py --name "Dodrio 085/165"
+python3 quickstart.py --name "Nuu MST001"
+```
+
+Read both `candidates` and `numberSuggestions`. Only the Prize Pack Dodrio title contains 085/165, so the Pokémon 151 card appears as a suggestion. Nuu has two treatments under MST001. Confirm the artwork and set before selecting an ID. [Compare both Dodrio printings](https://api.pull-price.com/try?via=github&product=565454&compare=516654) or [both Nuu treatments](https://api.pull-price.com/try?via=github&product=543928&compare=551458).
+
+`matches` and `setCounts` count title hits only in these searches. Suggestions stay separate, never fetch prices and respect `--set`. If you import `quickstart.compare`, it reuses the bundled directory in memory until Python exits. Restart after changing the directory. Checklist prices are fetched on demand.
+
 Search the local directory by name first. Each page lists up to 20 candidates without prices. You can narrow the results by set or add the printed number once you know it.
 
 ```sh
