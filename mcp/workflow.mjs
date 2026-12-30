@@ -112,11 +112,20 @@ async function watch(call, args) {
       !positionals.length || positionals.length > (days ? 50 : 100))
     throw new Error('Invalid selection')
   const pins = new Map()
+  const finishes = new Map()
   for (const token of positionals) {
-    const pair = /^([1-9]\d{0,8}):([a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12})$/i.exec(token)
+    const pair = /^([1-9]\d{0,8}):([a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12})(?::f-([A-Za-z0-9_-]{2,342}))?$/i.exec(token)
     if (!pair || pins.has(Number(pair[1]))) throw new Error('Invalid selection')
+    if (pair[3]) {
+      // Reject noncanonical encodings, lossy UTF-8 and invisible finish labels.
+      const finish=Buffer.from(pair[3],'base64url').toString('utf8')
+      if (!finish || finish.trim()!==finish || /[\p{C}\p{Zl}\p{Zp}]/u.test(finish) ||
+          Buffer.from(finish).toString('base64url')!==pair[3]) throw new Error('Invalid selection')
+      finishes.set(Number(pair[1]),finish)
+    }
     pins.set(Number(pair[1]),pair[2].toLowerCase())
   }
+  if (finishes.size && finishes.size!==pins.size) throw new Error('Invalid selection')
   if (new Set(pins.values()).size !== pins.size) throw new Error('Invalid selection')
   const tcgplayer_ids = [...pins.keys()]
   const response = days
@@ -133,6 +142,10 @@ async function watch(call, args) {
     const row = rows.get(product)
     if (!row || row.id !== pin.id) {
       return {...pin,status:row?'printing_mismatch':'missing',...(days?{[view]:null}:{price:null})}
+    }
+    if (finishes.has(product) && row.printing!==finishes.get(product)) {
+      return {...pin,status:'finish_mismatch',expectedPrinting:finishes.get(product),
+        ...(days?{[view]:null}:{price:null})}
     }
     if (days) {
       const count = view === 'summary' ? row.summary.observedCount : row.observations.length

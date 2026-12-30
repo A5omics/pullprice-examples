@@ -35,3 +35,30 @@ for (const [status,type,retry,expected] of [
   assert.equal(out.stderr.match(/fixture-request/g)?.length,1)
   assert.doesNotMatch(out.stderr,/private_marker|b1b6bda2/)
 })
+
+test('stdio keeps the expected finish local and drops a changed headline from the total',async t=>{
+  const dir=await mkdtemp(join(import.meta.dirname,'.client-test-'))
+  t.after(()=>rm(dir,{recursive:true,force:true}))
+  for (const file of ['client.mjs','workflow.mjs','title.mjs'])
+    await copyFile(join(import.meta.dirname,file),join(dir,file))
+  const server=await readFile(join(import.meta.dirname,'pullprice-mcp.mjs'),'utf8')
+  const mock=`globalThis.fetch=async url=>{
+    console.error('fixture-request')
+    if(String(url).includes('f-')||String(url).includes('printing')) throw Error('Unexpected finish')
+    return Response.json({currency:'USD',source:'tcgcsv_tcgplayer',marketOnly:true,maxAgeDays:7,missing:[],
+      data:[1,2].map(i=>({id:'b1b6bda2-caae-44bb-82c8-36b77d75905'+i,tcgplayerProductId:i,
+        printing:i===1?'Normal':'Cold Foil',basis:'market',status:'quoted',price:i===1?99:2.25,
+        asOf:new Date().toISOString().slice(0,10)}))})
+  }\n`
+  await writeFile(join(dir,'pullprice-mcp.mjs'),mock+server)
+  const watch=pairs.slice(0,2).map(p=>p+':f-'+Buffer.from('Cold Foil').toString('base64url'))
+  const out=spawnSync(process.execPath,['client.mjs','watch',...watch],
+    {cwd:dir,timeout:10000,encoding:'utf8',env:{PATH:process.env.PATH,PULLPRICE_KEY:key}})
+  assert.equal(out.status,0,out.stderr)
+  const {data,valuation}=JSON.parse(out.stdout)
+  assert.equal(data[0].status,'finish_mismatch')
+  assert.equal(data[0].price,null)
+  assert.equal(valuation.subtotalUsdCents,225)
+  assert.equal(out.stderr.match(/fixture-request/g)?.length,1)
+  assert.doesNotMatch(out.stdout+out.stderr,/private_marker/)
+})

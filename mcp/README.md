@@ -229,6 +229,8 @@ node client.mjs watch 517045:b1b6bda2-caae-44bb-82c8-36b77d75905f 551458:68c81f5
 node client.mjs watch 517045:b1b6bda2-caae-44bb-82c8-36b77d75905f 551458:68c81f5d-d6ae-465b-930a-6d7f7bc9baf2 --days 7
 ~~~
 
+The two-ID format follows the current headline finish. To keep the finish fixed across refreshes, [generate a watch command from the card URL](#get-a-market-quote-or-price-history-from-a-card-link). Confirm the finish on the card first.
+
 Each command makes one batch request and returns `data` in your input order. It skips the search step. Supply distinct product IDs and distinct card UUIDs.
 
 - Without `--days`, request up to 100 current USD market prices. Use only rows with `status` equal to `quoted`. Show the printing, price, `asOf`, source and link. Prices older than seven days are excluded.
@@ -389,4 +391,6 @@ For your own integration, [set up the authenticated server](#try-without-a-key),
 | `apiWatch.quotes` | A USD market quote for each qualifying product up to seven days old. Only count rows marked `quoted`. |
 | `apiWatch.history` | A 30-day summary of recorded prices. Daily averages can include listings. Check the observed count and dates before reporting a trend. |
 
-Each command pairs the TCGplayer product ID with the PullPrice card UUID. A different UUID yields `printing_mismatch`. Verify the returned finish too, since a headline finish can change. Leave missing prices blank. If `apiWatch` is absent, check the [card finder](https://api.pull-price.com/find) manually before requesting prices.
+Each generated command saves the TCGplayer product ID, PullPrice card UUID and headline finish. Use the client and public server from the same checkout. Keep the `:f-` suffix on every pair. It encodes the exact finish as unpadded Base64URL of UTF-8 text and stays local. Older two-ID commands still follow the headline finish. Mixing both formats in one batch fails before the request.
+
+A different UUID yields `printing_mismatch`. If the IDs match but the headline finish changes or disappears, the client returns `finish_mismatch` and `expectedPrinting`. It withholds that card’s quote and history and excludes it from the subtotal. Check the card again before replacing the saved command. Leave missing prices blank. If `apiWatch` is absent, check the [card finder](https://api.pull-price.com/find) manually before requesting prices.

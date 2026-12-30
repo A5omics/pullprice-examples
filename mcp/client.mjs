@@ -30,7 +30,7 @@ function recovery(name, params, result) {
 
 const args = process.argv.slice(2)
 const usage = `node client.mjs estimate PRODUCTS REFRESHES_PER_MONTH DAYS
-node client.mjs watch PRODUCT_ID:CARD_UUID [...] [--max-age-days 0-7 | --days 1-90 [--view summary|observations]]
+node client.mjs watch PRODUCT_ID:CARD_UUID[:f-BASE64URL_FINISH] [...] [--max-age-days 0-7 | --days 1-90 [--view summary|observations]]
 node client.mjs title "Exact catalog title" --game CODE [--set CODE] [--number TEXT] [--page 1-20] [--id CARD_UUID [--days 1-90 [--view summary|observations]]]
 node client.mjs search "Card name" --game CODE [--set CODE] [--number TEXT] [--page 1-20]
   [--id CARD_UUID [--days 1-90 [--view summary|observations]]]

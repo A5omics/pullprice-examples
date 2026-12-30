@@ -263,3 +263,37 @@ test('ambiguous stars and conflicting numbers stay local',async()=>{
   }
   assert.equal(calls,0)
 })
+
+const lock=(pair,finish)=>pair+':f-'+Buffer.from(finish).toString('base64url')
+const locked=['watch',lock(pins[1],'Holofoil'),lock(pins[2],'Cold Foil')]
+test('same UUID with a changed or unknown finish never contributes to the subtotal',async()=>{
+  for(const printing of ['Normal',null,undefined,'holofoil']){
+    const out=await run(async()=>({currency:'USD',missing:[],data:[
+      {...second,printing:'Cold Foil',status:'quoted',price:1.25},
+      {...first,printing}
+    ]}),locked)
+    assert.deepEqual(out.data[0],{tcgplayerProductId:517045,id:a,status:'finish_mismatch',
+      expectedPrinting:'Holofoil',price:null})
+    assert.equal(out.valuation.subtotalUsdCents,125)
+    assert.equal(out.valuation.coverage,'partial')
+  }
+})
+test('finish changes suppress both types of history while preserving other products',async()=>{
+  for(const view of ['observations','summary']){
+    const detail=view==='summary'?{observedCount:1}:[{avg:20}]
+    const out=await run(async()=>({missing:[],data:[
+      {...first,printing:'Holofoil',[view]:detail},
+      {...second,printing:'Foil',[view]:detail}
+    ]}),[...locked,'--days','30','--view',view])
+    assert.equal(out.data[0].status,'observed')
+    assert.deepEqual(out.data[0][view],detail)
+    assert.deepEqual(out.data[1],{id:b,tcgplayerProductId:551458,expectedPrinting:'Cold Foil',
+      status:'finish_mismatch',[view]:null})
+  }
+})
+test('bad and incomplete finish tokens fail before a request',async()=>{
+  for(const pair of [pins[2],pins[2]+':f-',pins[2]+':f-!!',pins[2]+':f-AB',pins[2]+':f-_w',
+      lock(pins[2],' Foil'),lock(pins[2],'A\nB'),lock(pins[2],'a'.repeat(257))]){
+    await assert.rejects(run(assert.fail,['watch',locked[1],pair]),/Invalid selection/)
+  }
+})
