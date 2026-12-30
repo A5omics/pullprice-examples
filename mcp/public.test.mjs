@@ -547,6 +547,8 @@ test('public MCP guide provides parseable server settings and exact Dodrio tool 
   })
   assert.deepEqual(examples.find(x=>x.urls),{urls:links})
   assert.ok(guide.includes('node public-client.mjs links '+links.join(' ')))
+  assert.deepEqual(examples.find(x=>x.includeMarket),{urls:links,includeMarket:true})
+  assert.ok(guide.includes('node public-client.mjs prices '+links.join(' ')))
 })
 
 test('public links prepare one authenticated watch request for cards beyond the snapshot',async t=>{
@@ -596,4 +598,54 @@ test('public links prepare one authenticated watch request for cards beyond the 
   skip=''
   related=true
   assert.equal((await call([outside])).structuredContent.apiWatch,undefined)
+})
+
+test('opt-in card link prices join only verified checklist identities and preserve missing prices',async t=>{
+  const calls=[]
+  let mode='normal'
+  const server=publicServer(()=>assert.fail(),async (edition,ids)=>{
+    calls.push([edition,ids])
+    if(mode==='failed') throw Error('private problem')
+    const products=mode==='absent'?[]:ids.map(id=>({
+      tcgplayerProductId:Number(id),card:links[id==='516654'?1:0],
+      collectorNumber:'085/165',printing:'Holofoil',asOf:'2026-12-27',
+      basis:'market',status:'quoted',marketUsdCents:112,
+      ...({ask:{basis:'low_ask',status:'not_market',marketUsdCents:null},
+           stale:{status:'too_old',marketUsdCents:null},finish:{printing:'Normal'},
+           url:{card:'other'},number:{collectorNumber:'85/165'}}[mode]??{})
+    }))
+    return {matches:products.length,products,source:'https://api.pull-price.com/prices/'+edition+'.csv',checkedUTC:'2026-12-29'}
+  })
+  const client=new Client({name:'market',version:'1'})
+  const [a,b]=InMemoryTransport.createLinkedPair()
+  await Promise.all([server.connect(a),client.connect(b)])
+  t.after(async()=>{await client.close();await server.close()})
+  const prop=(name,value)=>({'@type':'PropertyValue',name,value})
+  t.mock.method(globalThis,'fetch',async url=>{
+    const i=links.indexOf(url)
+    const product={'@type':'Product',name:'Dodrio',url,'@id':url+'#card',
+      identifier:[prop('TCGplayer product ID',i?'516654':'565454'),prop('PullPrice card ID','77946dc2-4d7c-4b7d-8b11-e3a1ce36c31'+i)],
+      additionalProperty:[prop('Set','Test'),prop('Collector number','085/165'),prop('Headline printing','Holofoil')],
+      ...(mode==='related'?{isRelatedTo:{}}:{})}
+    return new Response('<link rel="canonical" href="'+url+'"><script type="application/ld+json">'+JSON.stringify(product)+'</script>',{headers:{'content-type':'text/html'}})
+  })
+  const call=(args={})=>client.callTool({name:'resolvePublicCardLinks',arguments:{urls:links,...args}})
+  assert.equal((await call()).structuredContent.cards[0].market,undefined)
+  assert.ok((await call({includeMarket:'true'})).isError)
+  assert.equal(calls.length,0)
+  const pair=await call({includeMarket:true,urls:[links[1],links[0]]})
+  assert.deepEqual(pair.structuredContent,JSON.parse(pair.content[0].text))
+  assert.deepEqual(pair.structuredContent.cards.map(c=>[c.productId,c.market.marketUsdCents]),[[516654,112],[565454,112]])
+  assert.deepEqual(calls,[['pokemon-151',['516654']],['pokemon-prize-pack-series',['565454']]])
+  for(const [key,status] of Object.entries({ask:'not_market',stale:'too_old',finish:'identity_mismatch',
+    number:'identity_mismatch',url:'identity_mismatch',absent:'missing_product',failed:'checklist_unavailable',related:'unverified_or_unsupported'})){
+    mode=key
+    const before=calls.length
+    const result=await call({includeMarket:true,urls:[links[0]]})
+    const {market}=result.structuredContent.cards[0]
+    assert.equal(market.status,status)
+    assert.equal(market.marketUsdCents,null)
+    assert.equal(calls.length,before+(mode==='related'?0:1))
+    assert.doesNotMatch(JSON.stringify(result),/private problem/)
+  }
 })

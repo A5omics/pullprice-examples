@@ -4,6 +4,8 @@
 
 [Check a card link for a current market price](#get-a-market-price-from-a-pullprice-card-link) with one Python command in seven public sets. [Save card links as a Python inventory](card-link.md#save-card-links-as-a-python-inventory) to check USD prices and history by exact printing across games. Try two Riftbound Yone foils without a key first.
 
+[Check one or two card URLs for market prices in a single MCP call](mcp/README.md#check-market-prices-from-card-urls-in-one-call) without an API key across seven Pokémon, Magic and Flesh and Blood sets.
+
 [Identify a card from a PullPrice search result with MCP](mcp/README.md#identify-a-card-from-a-pullprice-search-result) or [estimate market coverage by game](quote-coverage.md#estimate-coverage-for-your-game-mix) without an API key.
 
 For other sets, [turn a card link into a quote or history request](mcp/README.md#get-a-market-quote-or-price-history-from-a-card-link). Try two Yu-Gi-Oh! cards without a key, then use one authenticated request for the pair.

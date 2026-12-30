@@ -345,6 +345,31 @@ The server reads each public card page once, dropping query strings and fragment
 
 For this pair, confirm Prize Pack Series Cards (565454) and Scarlet & Violet 151 (516654). Pass the returned `comparisonLookup` to `lookupPublicCards` or run `node public-client.mjs auto batch 565454 516654`. For a single card, pass its `lookup` to `lookupPublicCard`. Match the returned product ID and finish before reporting any dated USD price. A null price is unavailable.
 
+## Check market prices from card URLs in one call
+
+Have an exact PullPrice card link from search? With Node.js 22.12+ and Python 3.10+ installed, run these commands from the `mcp` directory. No API key is required.
+
+```sh
+npm ci --ignore-scripts
+node public-client.mjs prices https://pull-price.com/cards/pokemon/prize-pack-series-cards-22880/dodrio-085-165-cosmos-holo-085-165 https://pull-price.com/cards/pokemon/mew-23237/dodrio-085-165
+```
+
+For an MCP client, call `resolvePublicCardLinks` with one or two exact URLs and `includeMarket` enabled.
+
+```json
+{"urls":["https://pull-price.com/cards/pokemon/prize-pack-series-cards-22880/dodrio-085-165-cosmos-holo-085-165","https://pull-price.com/cards/pokemon/mew-23237/dodrio-085-165"],"includeMarket":true}
+```
+
+Both cards say 085/165. Check each set, product ID and finish separately. For each `cards[]` entry, use `market.marketUsdCents` only when `market.status` is `quoted`. Divide by 100 for USD. Cite the card URL, `market.source` and `market.asOf`. The checklist check date is `market.checkedUTC`. A quote can be up to seven days old.
+
+The server reads each card page and downloads one checklist per eligible set. It checks the URL, product ID, collector number and printing. The seven sets cover Pokémon Prize Pack Series, 151 and Scarlet & Violet, Magic Final Fantasy and Foundations, and Flesh and Blood Part the Mistveil and Welcome to Rathe.
+
+- `not_market` and `too_old` leave the amount null. Never count null as zero.
+- For `identity_mismatch` or `unverified_or_unsupported`, check the printing manually. For `checklist_unavailable`, try again later.
+- For more sets or ongoing price history, open the returned preview and confirm the card before using `apiWatch` with a [free API key](https://api.pull-price.com/signup?via=github). Keep credentials local.
+
+Omit `includeMarket` or use the `links` command for identity only.
+
 ## Get a market quote or price history from a card link
 
 Found a card in search outside the seven free checklists? From the `mcp` directory after installing dependencies, try these two Yu-Gi-Oh! cards from Invasion of Chaos.
