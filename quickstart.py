@@ -72,13 +72,32 @@ def _search(rows, page, edition):
                 truncated=len(rows) > 20, finder=f"https://{HOST}/find", next=hint)
 
 
+def _with_history(result, products):
+    # The web form accepts at most two IDs. Never preselect a partial list.
+    signup = f"https://{HOST}/signup?via=github"
+    if len(products) == 1:
+        signup = result["products"][0]["preview"] + "#selected-api"
+    elif len(products) == 2:
+        signup = result["comparisonPreview"] + "#selected-api"
+    if sys.version_info < (3, 10):
+        result["history"] = dict(
+            signup=signup,
+            setup="Open signup in a browser. The Python history command requires Python 3.10 or later.")
+        return result
+    result["history"] = dict(
+        signup=signup,
+        setup="Set PULLPRICE_KEY locally. Daily averages can include listings. Leave missing days blank.",
+        command="python3 pullprice.py --history 30 --observed-only " + " ".join(map(str, products)))
+    return result
+
+
 def compare(number=None, name=None, *, products=None, page=None, edition=None, read=download, today=None):
     """Discover locally. Only exact collector numbers or confirmed IDs fetch prices."""
-    if page is not None or edition is not None:
-        if (products is not None or number is not None or not isinstance(name, str) or "#" in name
-                or (page is not None and (type(page) is not int or page < 1))
-                or (edition is not None and (not isinstance(edition, str) or edition not in SETS))):
-            raise ValueError("Use a positive page and a public set only with name-only discovery.")
+    if edition is not None and (not isinstance(edition, str) or edition not in SETS or products is not None):
+        raise ValueError("Choose a public set for name or collector number searches only.")
+    if page is not None and (products is not None or number is not None or not isinstance(name, str)
+                             or "#" in name or type(page) is not int or page < 1):
+        raise ValueError("Use a positive page only with name-only discovery.")
     if products is not None:
         if (number is not None or name is not None or not isinstance(products, (tuple, list))
                 or not 1 <= len(products) <= 10
@@ -90,22 +109,7 @@ def compare(number=None, name=None, *, products=None, page=None, edition=None, r
         if missing:
             raise OutsideSample(products, missing)
         result = quotes([index[pid] for pid in products], read, today)
-        # The web form accepts at most two IDs. Never preselect a partial list.
-        signup = f"https://{HOST}/signup?via=github"
-        if len(products) == 1:
-            signup = result["products"][0]["preview"] + "#selected-api"
-        elif len(products) == 2:
-            signup = result["comparisonPreview"] + "#selected-api"
-        if sys.version_info < (3, 10):
-            result["history"] = dict(
-                signup=signup,
-                setup="Open signup in a browser. The Python history command requires Python 3.10 or later.")
-            return result
-        result["history"] = dict(
-            signup=signup,
-            setup="Set PULLPRICE_KEY locally. Daily averages can include listings. Leave missing days blank.",
-            command="python3 pullprice.py --history 30 --observed-only " + " ".join(map(str, products)))
-        return result
+        return _with_history(result, products)
 
     if number is None and name is None:
         raise ValueError("Enter a collector number, --name or --products.")
@@ -125,10 +129,20 @@ def compare(number=None, name=None, *, products=None, page=None, edition=None, r
     rows = [row for row in directory() if not term or term in normalized_title(row[3])]
     if number is None:
         return _search(rows, page or 1, edition)
+    if edition is not None:
+        rows = [row for row in rows if row[0] == edition]
     candidates = [row for row in rows if row[2].lower() == number.lower()]
     if len(candidates) > 10:
         raise ValueError("Too many matches. Narrow the search with --name.")
     result = quotes(candidates, read, today)
+    if edition is not None:
+        result["edition"] = edition
+        if len(candidates) == 1:
+            return _with_history(result, [candidates[0][1]])
+        if candidates:
+            result["next"] = "Multiple products share this number. Confirm the treatment before using --products."
+        else:
+            result["next"] = "No exact match in this set. Check the number or search again without --set."
     parts = re.fullmatch(r"([0-9]{1,3})/([0-9]{1,4})", number)
     if not candidates and parts:
         options = {parts[1].zfill(width) + "/" + parts[2] for width in range(len(parts[1])+1, 5)}
@@ -250,8 +264,10 @@ if __name__ == "__main__":
     parser.add_argument("--products", nargs="+", help="1 to 10 distinct IDs or direct HTTPS TCGplayer product links")
     parser.add_argument("--links", nargs="+", help="One or two PullPrice card URLs. Public quotes cover seven sets")
     parser.add_argument("--page", type=int, help="Name search page, starting at 1 (20 results each)")
-    parser.add_argument("--set", dest="edition", choices=sorted(SETS), help="Limit a name search to one public set")
+    parser.add_argument("--set", dest="edition", choices=sorted(SETS), help="Limit a name or collector number search to one public set")
     args = parser.parse_args()
+    if args.products and args.edition is not None:
+        parser.error("Use --set with a name or collector number, not --products.")
     if args.links:
         if any(v is not None for v in (args.products, args.name, args.number, args.page, args.edition)):
             parser.error("Use --links on its own.")
@@ -280,6 +296,6 @@ if __name__ == "__main__":
     except OutsideSample as error:
         parser.exit(1, json.dumps(error.report) + "\n")
     except Exception:
-        if args.page is not None or args.edition is not None:
+        if args.page is not None:
             parser.exit(1, "Check --name without a collector number, start at --page 1 and choose --set from setCounts.\n")
         parser.exit(1, "Could not verify the comparison. Check the number, name and checklists at https://api.pull-price.com/find\n")

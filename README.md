@@ -54,6 +54,15 @@ From the repository root, run [quickstart.py](quickstart.py) with Python 3.10 or
 python3 quickstart.py 086/198
 ```
 
+If you know the set, request only its checklist. These two commands select different Gardevoir ex printings.
+
+```sh
+python3 quickstart.py 086/198 --set pokemon-prize-pack-series
+python3 quickstart.py --name "Gardevoir ex #086/198" --set pokemon-scarlet-violet
+```
+
+With one exact match in that set, open `history.signup` to preview the selected product or use `history.command` with a local API key. If multiple treatments match, check the artwork and choose a product ID with `--products`. A miss stays within the requested set, including any leading-zero suggestions.
+
 Both Pokémon cards say **Gardevoir ex 086/198** and both are Holofoil. Check the set logo before using a price.
 
 | Set | TCGplayer ID | USD market on Dec 30, 2026 |
@@ -103,7 +112,7 @@ python3 quickstart.py --name Energy --set fab-welcome-to-rathe
 python3 quickstart.py --name Token --set mtg-foundations --page 2
 ```
 
-For an agent, keep the name and set fixed and follow `nextPage` until it is `null`. Start at page 1 when changing the set. `matches` counts all rows in the current selection. `setCounts` counts all matching sets before filtering. Use `--set` and `--page` only for name searches without a collector number.
+For an agent, keep the name and set fixed and follow `nextPage` until it is `null`. Start at page 1 when changing the set. `matches` counts all rows in the current selection. `setCounts` counts all matching sets before filtering. Use `--page` only for name searches without a collector number. You can also use `--set` with an exact collector number.
 
 Compare Energy Sticker **159/165**, Dog // Beast **29 // 33** and Energy Potion **WTR170** with the live checklists after confirming the cards.
 

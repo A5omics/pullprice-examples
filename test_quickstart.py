@@ -263,3 +263,37 @@ class NamePages(unittest.TestCase):
                      dict(name="Cloud", edition="other")]:
             with self.assertRaises(ValueError):
                 compare(page=1, read=self.offline, **opts)
+
+
+class SetNumber(unittest.TestCase):
+    def test_one_set_only_and_correct_history(self):
+        for opts, edition, pid in [(dict(number="086/198"), A, 518689),
+                                   (dict(name="Gardevoir ex #086/198"), B, 487951)]:
+            calls = []
+            result = compare(**opts, edition=edition, read=lambda e: calls.append(e) or gardevoir(e), today=DAY)
+            self.assertEqual(calls, [edition])
+            self.assertEqual(result["matches"], 1)
+            self.assertEqual(result["products"][0]["tcgplayerProductId"], pid)
+            self.assertEqual(result["history"], compare(products=[pid], read=gardevoir, today=DAY)["history"])
+
+    def test_no_cross_set_fallback(self):
+        def offline(*_):
+            self.fail("Unexpected request")
+        miss = compare("086/198", edition=C, read=offline)
+        self.assertEqual(miss["matches"], 0)
+        self.assertNotIn("history", miss)
+        padded = compare("86/198", edition=A, read=offline)
+        self.assertEqual([r["tcgplayerProductId"] for r in padded["numberSuggestions"]], [518689])
+        self.assertNotIn("history", padded)
+        for opts in [dict(products=[518689], edition=A), dict(number="086/198", edition="invalid"),
+                     dict(name="Gardevoir #086/198", edition=A, page=1)]:
+            with self.assertRaises(ValueError):
+                compare(**opts, read=offline)
+
+    def test_same_set_treatments_require_selection(self):
+        data = csv(C, (551458, "MST001", "Nuu, Alluring Desire", "market", DAY),
+                   (543928, "MST001", "Nuu, Alluring Desire (Marvel)", "market", DAY))
+        result = compare("MST001", edition=C, read=lambda _: data, today=DAY)
+        self.assertEqual(result["matches"], 2)
+        self.assertNotIn("history", result)
+        self.assertIn("--products", result["next"])
