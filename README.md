@@ -2,6 +2,8 @@
 
 [Compare two Gardevoir ex cards in your browser](https://api.pull-price.com/try?via=github&product=518689&compare=487951) · [Get a free API key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Agent setup](#use-pullprice-with-a-coding-agent)
 
+[Save card links as a Python inventory](card-link.md#save-card-links-as-a-python-inventory) to check USD prices and history by exact printing across games. Try two Riftbound Yone foils without a key first.
+
 [Identify a card from a PullPrice search result with MCP](mcp/README.md#identify-a-card-from-a-pullprice-search-result) or [estimate market coverage by game](quote-coverage.md#estimate-coverage-for-your-game-mix) without an API key.
 
 ## Check a card price by collector number

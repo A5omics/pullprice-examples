@@ -1,0 +1,165 @@
+"""Resolve one or two public PullPrice card links. Python 3.10+, no key required."""
+import argparse
+from html.parser import HTMLParser
+from http.client import HTTPSConnection
+import json
+import re
+import sys
+
+HOST = "pull-price.com"
+LIMIT = 1024 * 1024
+PAGE = re.compile(r"https://pull-price\.com(/cards/([a-z0-9][a-z0-9-]{0,63})/([A-Za-z0-9_-]{1,64})/[A-Za-z0-9_-]{1,300})/?")
+
+
+def _path(link):
+    if not isinstance(link, str) or len(link) > 2048 or not link.isprintable() or "\\" in link:
+        raise ValueError("Invalid link.")
+    match = PAGE.fullmatch(re.split(r"[?#]", link.strip(), maxsplit=1)[0])
+    if not match:
+        raise ValueError("Expected an HTTPS PullPrice card page.")
+    return match.groups()
+
+
+def _download(path):
+    # The public lookup never reads PULLPRICE_KEY or sends the supplied query.
+    conn = HTTPSConnection(HOST, timeout=12)
+    try:
+        conn.request("GET", path, headers={"Accept": "text/html", "User-Agent": "PullPrice-Card-Link/1.0"})
+        response = conn.getresponse()
+        if response.status != 200 or response.headers.get_content_type() != "text/html":
+            raise ValueError("Expected a card page without redirects.")
+        size = response.length
+        raw = response.read(LIMIT + 1)
+        if len(raw) > LIMIT or (size is not None and len(raw) != size):
+            raise ValueError("Incomplete or oversized card page.")
+        return raw.decode("utf-8")
+    finally:
+        conn.close()
+
+
+def _unique(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("Ambiguous metadata.")
+    return obj
+
+
+class _Page(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = []
+        self.products = []
+        self.script = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag not in ("link", "script"):
+            return
+        a = _unique(attrs)
+        if tag == "link" and "canonical" in (a.get("rel") or "").lower().split():
+            self.links.append(a.get("href"))
+        if tag == "script" and a.get("type") == "application/ld+json":
+            self.script = []
+
+    def handle_data(self, text):
+        if self.script is not None:
+            self.script.append(text)
+
+    def handle_endtag(self, tag):
+        if tag == "script" and self.script is not None:
+            doc = json.loads("".join(self.script), object_pairs_hook=_unique)
+            self.script = None
+            if isinstance(doc, dict) and doc.get("@type") == "Product":
+                self.products.append(doc)
+
+
+def _text(value):
+    if not isinstance(value, str) or not value or value.strip() != value or not value.isprintable():
+        raise ValueError("Missing or invalid card attribute.")
+    return value
+
+
+def _field(items, label, optional=False):
+    if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
+        raise ValueError("Invalid product metadata.")
+    fields = [i for i in items if i.get("name") == label]
+    if optional and not fields:
+        return None
+    if len(fields) != 1 or fields[0].get("@type") != "PropertyValue":
+        raise ValueError("Missing or ambiguous card attribute.")
+    return _text(fields[0].get("value"))
+
+
+def _card(parts, read):
+    path, game, edition = parts
+    url = "https://" + HOST + path
+    page = _Page()
+    page.feed(read(path))
+    page.close()
+    if page.links != [url] or len(page.products) != 1 or page.script is not None:
+        raise ValueError("Cannot verify a unique canonical card.")
+    product = page.products[0]
+    if product.get("url") != url or product.get("@id") != url + "#card":
+        raise ValueError("Product belongs to a different page.")
+    uid = _field(product.get("identifier"), "PullPrice card ID")
+    pid = _field(product["identifier"], "TCGplayer product ID", True)
+    if not re.fullmatch(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", uid):
+        raise ValueError("Invalid card UUID.")
+    if pid is not None and not re.fullmatch("[1-9][0-9]{0,8}", pid):
+        raise ValueError("Invalid product ID.")
+    props = product.get("additionalProperty")
+    related = "isRelatedTo" in product
+    finish = None if related else _field(props, "Headline printing", True)
+    reason = ("related_card" if related else "missing_product" if not pid else
+              "missing_printing" if not finish else "identified")
+    return dict(url=url, game=game, setCode=edition, setName=_field(props, "Set"),
+                name=_text(product.get("name")), number=_field(props, "Collector number", True),
+                printing=finish, productId=int(pid) if pid else None, cardId=uid.lower(), status=reason)
+
+
+def resolve(links, *, read=_download):
+    """Return identities in input order. No prices or credentials are used."""
+    if not isinstance(links, (list, tuple)) or not 1 <= len(links) <= 2:
+        raise ValueError("Supply one or two links.")
+    pages = [_path(link) for link in links]
+    if len(set(pages)) != len(pages):
+        raise ValueError("Choose distinct pages.")
+    cards = [_card(page, read) for page in pages]
+    for key in ("cardId", "productId"):
+        ids = [card[key] for card in cards if card[key] is not None]
+        if len(set(ids)) != len(ids):
+            raise ValueError("Duplicate identity. Verify each card separately.")
+    return cards
+
+
+def inventory(cards):
+    if not cards or any(c["status"] != "identified" for c in cards):
+        raise ValueError("Each card needs its own product ID and a confirmed finish.")
+    return [dict(cardId=c["cardId"], productId=c["productId"], game=c["game"],
+                 printing=c["printing"], quantity=1) for c in cards]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("links", nargs="+")
+    parser.add_argument("--save", metavar="NEW_FILE", help="Save all identified printings as inventory JSON")
+    args = parser.parse_args()
+    try:
+        cards = resolve(args.links)
+        result = {"cards": cards}
+        if all(c["status"] == "identified" for c in cards):
+            result["preview"] = "https://api.pull-price.com/try?via=github&product=" + "&compare=".join(
+                str(c["productId"]) for c in cards)
+        if args.save is not None:
+            data = json.dumps(inventory(cards), indent=2) + "\n"
+            with open(args.save, "x", encoding="utf-8") as file:
+                file.write(data)
+            result["saved"] = len(cards)
+        print(json.dumps(result, indent=2))
+    except FileExistsError:
+        parser.exit(1, "Choose a new inventory filename. Existing file left unchanged.\n")
+    except Exception:
+        parser.exit(1, "Check the card URLs, printing and output path. Try https://api.pull-price.com/find\n")
+
+
+if __name__ == "__main__":
+    main()

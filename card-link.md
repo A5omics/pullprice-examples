@@ -4,6 +4,42 @@ Two Pokémon cards can both say **Dodrio 085/165** and **Holofoil**. Which price
 
 [Compare their price histories](https://api.pull-price.com/try?via=github&product=565454&compare=516654) without a key. Prefer the browser? Paste one link into the [card finder](https://api.pull-price.com/find).
 
+## Save card links as a Python inventory
+
+Use [card_links.py](card_links.py) with Python 3.10 or later. The script reads one or two public PullPrice pages across games, including sets outside the seven sample checklists. No packages, API key or account are needed to identify the cards.
+
+For example, the star in `181*/167` distinguishes two Riftbound Yone foils. Use clean URLs in your shell. Run these commands from the examples directory in Bash or Zsh.
+
+```sh
+signature='https://pull-price.com/cards/riftbound-league-of-legends-trad/rad-24819/yone-blademaster-heartsteel-signature-181-167'
+showcase='https://pull-price.com/cards/riftbound-league-of-legends-trad/rad-24819/yone-blademaster-showcase-181-167'
+python3 card_links.py "$signature" "$showcase"
+```
+
+| Printed number | TCGplayer product ID | Finish |
+| --- | ---: | --- |
+| `181*/167` | 724662 | Foil |
+| `181/167` | 721354 | Foil |
+
+Check the name, set, number, product ID and finish against your cards. [Preview the two histories](https://api.pull-price.com/try?via=github&product=724662&compare=721354) or follow the returned `preview` link. The preview form lets you check availability. A page match alone says nothing about the price.
+
+```sh
+python3 card_links.py "$signature" "$showcase" --save yone.json
+```
+
+The new file holds one copy per card in input order and works with both Python clients below. The command leaves existing files untouched. It sends only the card paths to pull-price.com, drops query strings and fragments and refuses redirects. If either card lacks its own confirmed finish or product ID, neither is saved. Omit `--save` to inspect `missing_product`, `missing_printing` or `related_card`. A related product has its own history.
+
+### Refresh prices from the saved file
+
+[Get a free API key](https://api.pull-price.com/signup?via=github) and set `PULLPRICE_KEY` locally for the following requests. Keep [pullprice.py](pullprice.py), [uuid_prices.py](uuid_prices.py) and [uuid_history.py](uuid_history.py) together.
+
+```sh
+python3 uuid_prices.py --inventory yone.json
+python3 uuid_history.py --inventory yone.json --days 7 --observed-only
+```
+
+Use `priceUSD` only when the [price check](uuid-prices.md) returns `quoted`. Keep missing days blank. The [history client](uuid-history.md) reports daily averages that may include listing prices. Reuse the file for subsequent refreshes to avoid rereading card pages.
+
 ## Identify one or two cards without an API key
 
 Save [card-link.mjs](card-link.mjs) and [inventory.mjs](inventory.mjs) to the same folder. Use Node.js 20 or newer. No packages are required. Run these commands in Bash or Zsh.
