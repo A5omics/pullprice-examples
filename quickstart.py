@@ -131,12 +131,38 @@ def quotes(candidates, read, today):
     return result
 
 
+def compare_links(links, *, read=download, today=None, page_read=None):
+    """Verify the public page and checklist agree before returning a quote."""
+    import card_links
+
+    cards = card_links.resolve(links, **({} if page_read is None else {"read": page_read}))
+    inventory = card_links.inventory(cards)
+    ids = [item["productId"] for item in inventory]
+    result = compare(products=ids, read=read, today=today)
+    for card, quote in zip(cards, result["products"], strict=True):
+        if (card["url"] != quote["card"] or card["printing"] != quote["printing"]
+                or card["number"] != quote["collectorNumber"] or card["productId"] != quote["tcgplayerProductId"]):
+            raise ValueError("Card and checklist disagree. Verify the exact printing.")
+        quote.update(cardId=card["cardId"], setName=card["setName"])
+    return result
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("number", nargs="?", help="Exact collector number, such as 086/198")
     parser.add_argument("--name", help="Optional part of the card name, such as Cloud")
     parser.add_argument("--products", nargs="+", help="1 to 10 confirmed TCGplayer IDs across sample sets")
+    parser.add_argument("--links", nargs="+", help="One or two PullPrice card URLs in the seven public sets")
     args = parser.parse_args()
+    if args.links:
+        if args.products or args.name is not None or args.number is not None:
+            parser.error("Use --links on its own.")
+        try:
+            print(json.dumps(compare_links(args.links), indent=2))
+        except Exception:
+            parser.exit(1, "Could not verify the links against the seven public sets. "
+                        "For other sets use card_links.py or https://api.pull-price.com/collection-value\n")
+        sys.exit(0)
     try:
         ids = None
         if args.products:

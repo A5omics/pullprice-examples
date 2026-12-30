@@ -115,3 +115,48 @@ class Links(unittest.TestCase):
                 with self.assertRaises(SystemExit), redirect_stdout(io.StringIO()) as out:
                     c.main()
                 self.assertEqual(out.getvalue(), "")
+
+
+class CardLinks(unittest.TestCase):
+    def compare(self, links, *, html=None, transform=lambda s: s):
+        from quickstart import compare_links
+        url = A
+        from datetime import date
+        from public_prices import HEADER
+        DAY = date(2026, 12, 30)
+
+        def read(edition):
+            self.assertEqual(edition, "pokemon-151")
+            return transform(HEADER + f"\n516654,1,085/165,Dodrio,Holofoil,2.34,market,{DAY},{url}\n")
+        return compare_links(links, today=DAY, page_read=lambda _: html or page(), read=read)
+
+    def test_verified_link(self):
+        url = A
+        r = self.compare([url + "?private=hidden#fragment"])
+        q, = r["products"]
+        self.assertEqual((q["cardId"], q["card"], q["marketUsdCents"]), (UID, url, 234))
+        self.assertNotIn("private", str(r))
+        self.assertTrue(r["history"]["command"].endswith(" 516654"))
+
+    def test_no_market(self):
+        url = A
+        DAY = "2026-12-30"
+        for replacement in ["2.34,low_ask," + str(DAY), "2.34,market,2020-01-01", ",,"]:
+            q, = self.compare([url], transform=lambda s: s.replace("2.34,market," + str(DAY), replacement))["products"]
+            self.assertIsNone(q["marketUsdCents"])
+
+    def test_reject_identity_drift(self):
+        url = A
+        for html in [page(finish="Normal"), page(pid=None), page(isRelatedTo={}), page(finish=None),
+                     page().replace("085/165", "085/166")]:
+            with self.assertRaises(ValueError):
+                self.compare([url], html=html)
+        with self.assertRaises(ValueError):
+            self.compare([url], transform=lambda s: s.replace(url, url + "-other"))
+
+    def test_invalid_pair_never_fetches(self):
+        from quickstart import compare_links
+        url = A
+        for bad in [url + "?other=1", url.replace(".com", ".com.example"), url + "/more"]:
+            with self.assertRaises(ValueError):
+                compare_links([url, bad], page_read=lambda _: self.fail(), read=lambda _: self.fail())

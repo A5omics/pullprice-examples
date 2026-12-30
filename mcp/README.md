@@ -4,6 +4,8 @@ Connect a local Model Context Protocol client to PullPrice over stdio. Estimate 
 
 ## Identify a card from a PullPrice search result
 
+To check a price before installing MCP, [run the Python link example](../README.md#get-a-market-price-from-a-pullprice-card-link). It verifies one or two card pages against public checklists and prints dated market quotes when available.
+
 [Gardevoir ex in Prize Pack Series](https://pull-price.com/cards/pokemon/prize-pack-series-cards-22880/gardevoir-ex-086-198-086-198) and [Gardevoir ex in Scarlet & Violet](https://pull-price.com/cards/pokemon/svi-22873/gardevoir-ex-086-198-086-198) share **086/198**. A link identifies which set to check. From the repository root with Node.js 22.12+, run this offline.
 
 ```sh

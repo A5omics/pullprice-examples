@@ -2,9 +2,25 @@
 
 [Compare two Gardevoir ex cards in your browser](https://api.pull-price.com/try?via=github&product=518689&compare=487951) · [Get a free API key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Agent setup](#use-pullprice-with-a-coding-agent)
 
-[Save card links as a Python inventory](card-link.md#save-card-links-as-a-python-inventory) to check USD prices and history by exact printing across games. Try two Riftbound Yone foils without a key first.
+[Check a card link for a current market price](#get-a-market-price-from-a-pullprice-card-link) with one Python command in seven public sets. [Save card links as a Python inventory](card-link.md#save-card-links-as-a-python-inventory) to check USD prices and history by exact printing across games. Try two Riftbound Yone foils without a key first.
 
 [Identify a card from a PullPrice search result with MCP](mcp/README.md#identify-a-card-from-a-pullprice-search-result) or [estimate market coverage by game](quote-coverage.md#estimate-coverage-for-your-game-mix) without an API key.
+
+## Get a market price from a PullPrice card link
+
+Paste one or two card URLs into [quickstart.py](quickstart.py) from the repository root. Python 3.10+ uses only the standard library. No account or API key is needed for this check.
+
+```sh
+python3 quickstart.py --links \
+  https://pull-price.com/cards/pokemon/prize-pack-series-cards-22880/dodrio-085-165-cosmos-holo-085-165 \
+  https://pull-price.com/cards/pokemon/mew-23237/dodrio-085-165
+```
+
+Both cards say **Dodrio 085/165**. The Prize Pack Cosmos Holo is product **565454**. The 151 card is **516654**. Check the set and finish before valuing your copy. [Open their history comparison](https://api.pull-price.com/try?via=github&product=565454&compare=516654).
+
+For an agent, use the products in input order. Cite each `card` and `source` with `printing` and `asOf`. Divide `marketUsdCents` by 100 only for `status: quoted`. Leave missing values blank. If either page disagrees with the checklist on its URL, product, number or finish, the command stops without a partial comparison.
+
+This works for Pokémon Prize Pack Series, 151 and Scarlet & Violet, Magic Final Fantasy and Foundations, and Flesh and Blood Part the Mistveil and Welcome to Rathe. Try [Cloud](https://pull-price.com/cards/magic/fin-24219/cloud-midgar-mercenary-10) or [Nuu](https://pull-price.com/cards/flesh-blood-tcg/mst-23476/nuu-alluring-desire-mst001). For other sets, [identify the card and save an inventory](card-link.md#save-card-links-as-a-python-inventory). For ongoing tracking, [get a free key](https://api.pull-price.com/signup?via=github), set `PULLPRICE_KEY` locally and run the returned `history.command` for the confirmed products.
 
 ## Check a card price by collector number
 
