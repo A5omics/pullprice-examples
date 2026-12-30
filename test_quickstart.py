@@ -1,4 +1,5 @@
 import unittest
+import sys
 from datetime import date
 from public_prices import HEADER, SETS
 from quickstart import compare
@@ -112,6 +113,7 @@ class Quickstart(unittest.TestCase):
             compare(products=[518689, 487951], today=DAY,
                     read=lambda e: gardevoir(e) if e == A else gardevoir(e).replace(",086/198,", ",086/999,"))
 
+    @unittest.skipIf(sys.version_info < (3, 10), "The history client requires Python 3.10+")
     def test_history_handoff_only_for_verified_explicit_ids(self):
         from unittest.mock import patch
         from pullprice import get_history
@@ -130,3 +132,68 @@ class Quickstart(unittest.TestCase):
             get_history(command[5:], days=int(command[3]), observed_only=True, key="fixture")
             read.assert_called_once_with(
                 "/v1/history?tcgplayer_ids=518689,487951&days=30&observed_only=true", "fixture")
+
+    def test_overlap_is_bounded_and_does_not_reorder_ids(self):
+        from threading import Barrier, Event, Lock
+        from unittest.mock import patch
+        import quickstart
+        # A cannot finish until B and C have both been scheduled.
+        first = Barrier(2, timeout=4)
+        third = Event()
+        lock = Lock()
+        active = peak = 0
+        calls = []
+
+        def read(edition):
+            nonlocal active, peak
+            with lock:
+                active += 1
+                peak = max(peak, active)
+                calls.append(edition)
+            try:
+                if edition in (A, B):
+                    first.wait()
+                    if edition == A:
+                        self.assertTrue(third.wait(4))
+                    return gardevoir(edition)
+                third.set()
+                return csv(C, (551458, "MST001", "Nuu, Alluring Desire", "market", DAY))
+            finally:
+                with lock:
+                    active -= 1
+
+        ids = [518689, 487951, 551458]
+        with patch.object(quickstart, "download", read):
+            result = compare(products=ids, read=read, today=DAY)
+        self.assertEqual(peak, 2)
+        self.assertCountEqual(calls, [A, B, C])
+        self.assertEqual([p["tcgplayerProductId"] for p in result["products"]], ids)
+
+    def test_failure_does_not_launch_queued_sets(self):
+        from unittest.mock import patch
+        import quickstart
+        calls = []
+
+        def read(edition):
+            calls.append(edition)
+            raise OSError("Unavailable checklist")
+
+        with patch.object(quickstart, "download", read), self.assertRaises(OSError):
+            compare(products=[518689, 487951, 551458], read=read, today=DAY)
+        self.assertNotIn(C, calls)
+
+    def test_download_crossing_utc_midnight_cannot_return_yesterdays_quote(self):
+        from unittest.mock import patch
+        with patch("quickstart.datetime") as clock, patch("public_prices.datetime") as start:
+            start.now.return_value.date.return_value = DAY
+            clock.now.return_value.date.return_value = date(2026, 12, 31)
+            with self.assertRaisesRegex(ValueError, "UTC date changed"):
+                compare(products=[518689], read=gardevoir)
+
+    def test_older_python_keeps_prices_and_explains_history_requirement(self):
+        from unittest.mock import patch
+        with patch("quickstart.sys.version_info", (3, 9, 6)):
+            result = compare(products=[518689], read=gardevoir, today=DAY)
+        self.assertEqual(result["products"][0]["marketUsdCents"], 234)
+        self.assertNotIn("command", result["history"])
+        self.assertIn("Python 3.10", result["history"]["setup"])

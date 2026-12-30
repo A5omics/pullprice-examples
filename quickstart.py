@@ -2,6 +2,8 @@
 import argparse
 import json
 import re
+import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 from public_prices import SETS, HOST, download, lookup, normalized_title
@@ -34,6 +36,9 @@ def compare(number=None, name=None, *, products=None, read=download, today=None)
         if any(pid not in index for pid in products):
             raise ValueError("An ID is outside the seven sample sets. Check the full catalog.")
         result = quotes([index[pid] for pid in products], read, today)
+        if sys.version_info < (3, 10):
+            result["history"] = dict(setup="Price history requires Python 3.10 or later. Rerun this lookup with a supported interpreter.")
+            return result
         result["history"] = dict(
             signup=f"https://{HOST}/signup?via=github",
             setup="Set PULLPRICE_KEY locally. Daily averages can include listings. Leave missing days blank.",
@@ -75,13 +80,40 @@ def compare(number=None, name=None, *, products=None, read=download, today=None)
     return result
 
 
+def _checklists(groups, read, today):
+    def fetch(edition):
+        return lookup(edition, products=groups[edition], read=read, today=today)
+
+    # Custom readers may have shared state. Only the built-in HTTPS reader
+    # opens an independent connection per set and can safely overlap work.
+    if len(groups) < 2 or read is not download:
+        return {edition: fetch(edition) for edition in groups}
+
+    from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+    editions = iter(groups)
+    feeds = {}
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        pending = {}
+        while True:
+            while len(pending) < 2:
+                edition = next(editions, None)
+                if edition is None:
+                    break
+                pending[pool.submit(fetch, edition)] = edition
+            if not pending:
+                return feeds
+            done, _ = wait(pending, return_when=FIRST_COMPLETED)
+            for task in done:
+                feeds[pending.pop(task)] = task.result()
+
+
 def quotes(candidates, read, today):
     groups = {}
     for edition, pid, _, _ in candidates:
         groups.setdefault(edition, []).append(pid)
-    feeds = {edition: lookup(edition, products=ids, read=read, today=today)
-             for edition, ids in groups.items()}
-    if len({feed["checkedUTC"] for feed in feeds.values()}) > 1:
+    feeds = _checklists(groups, read, today)
+    checked = (today or datetime.now(timezone.utc).date()).isoformat()
+    if any(feed["checkedUTC"] != checked for feed in feeds.values()):
         raise ValueError("UTC date changed during comparison. Run again.")
     products = []
     for edition, pid, number, title in candidates:

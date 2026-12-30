@@ -46,11 +46,11 @@ python3 quickstart.py --products 518689 487951
 python3 quickstart.py --products 517045 630870 551458
 ```
 
-The second list checks Charizard ex, Cloud and Nuu together. Supply up to ten distinct IDs from the seven sets. The script reads each selected set once, verifies the title and collector number, and returns products in your input order. An unknown ID stops the whole lookup before any download. For larger lists, [refresh up to 100 IDs with one API request](#refresh-trading-card-prices-in-one-python-request).
+The second list checks Charizard ex, Cloud and Nuu together. Supply up to ten distinct IDs from the seven sets. The script downloads each selected set once, with at most two downloads at a time. It verifies titles and collector numbers and returns products in your input order. If any checklist fails or the UTC date changes during a download, rerun the command to get a consistent result. An unknown ID stops the whole lookup before any download. For larger lists, [refresh up to 100 IDs with one API request](#refresh-trading-card-prices-in-one-python-request).
 
 ### Get 30 days of price history for your selection
 
-After a successful `--products` lookup, copy `history.command` from the JSON. It uses only the IDs you selected. [Get a free API key](https://api.pull-price.com/signup?via=github) and set `PULLPRICE_KEY` in your local environment. For the two Gardevoir cards, run the following from the same directory.
+Check that `python3 --version` reports Python 3.10 or later. After a successful `--products` lookup, copy `history.command` from the JSON. It uses only the IDs you selected. [Get a free API key](https://api.pull-price.com/signup?via=github) and set `PULLPRICE_KEY` in your local environment. For the two Gardevoir cards, run the following from the same directory.
 
 ```sh
 python3 pullprice.py --history 30 --observed-only 518689 487951
