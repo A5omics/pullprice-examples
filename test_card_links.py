@@ -160,3 +160,75 @@ class CardLinks(unittest.TestCase):
         for bad in [url + "?other=1", url.replace(".com", ".com.example"), url + "/more"]:
             with self.assertRaises(ValueError):
                 compare_links([url, bad], page_read=lambda _: self.fail(), read=lambda _: self.fail())
+
+
+class DirectRequests(unittest.TestCase):
+    def run_cli(self, *args, reply=None, key="private", read=lambda _: page(), exit_code=0):
+        out, err = io.StringIO(), io.StringIO()
+        with patch.dict(c.os.environ, {"PULLPRICE_KEY": key}), patch("sys.argv", ["card_links.py", *args]), \
+                redirect_stdout(out), redirect_stderr(err), patch.object(c, "_download", side_effect=read) as fetch, \
+                patch.object(uuid_prices.api, "_request", side_effect=[reply]) as request:
+            if exit_code:
+                with self.assertRaises(SystemExit) as failure:
+                    c.main()
+                self.assertEqual(failure.exception.code, exit_code)
+                self.assertEqual(out.getvalue(), "")
+            else:
+                c.main()
+        self.assertNotIn("private", out.getvalue() + err.getvalue() + str(fetch.call_args_list))
+        return json.loads(out.getvalue()) if not exit_code else err.getvalue(), request, fetch
+
+    def test_concurrent_pages_one_batch_reversed_response(self):
+        from threading import Barrier
+        from test_uuid_prices import batch, card
+        from datetime import date
+        gate = Barrier(2, timeout=5)
+        def read(path):
+            gate.wait()
+            return page(B, OTHER, "710257") if "OP-PR" in path else page()
+        first = dict(card(UID), tcgplayerProductId=516654)
+        second = dict(card(OTHER), tcgplayerProductId=710257, game="onepiece")
+        with patch.object(uuid_prices, "_today", return_value=date(2026, 12, 30)):
+            result, request, _ = self.run_cli("--prices", A + "?private", B, read=read, reply=batch(second, first))
+        request.assert_called_once_with("/v1/cards?ids=" + UID + "," + OTHER +
+                                        "&fields=game,name,tcgplayerProductId,market", "private")
+        self.assertEqual([r["cardId"] for r in result["prices"]], [UID, OTHER])
+        self.assertEqual([r["priceUSD"] for r in result["prices"]], ["1.23", "1.23"])
+
+    def test_wrong_product_has_no_price(self):
+        from test_uuid_prices import batch, card
+        result, _, _ = self.run_cli("--prices", A, reply=batch(card(UID)))
+        self.assertIsNone(result["prices"][0]["priceUSD"])
+
+    def test_history_cap_and_mismatch(self):
+        from test_uuid_history import batch
+        for finish in ["Normal", "Foil"]:
+            result, request, _ = self.run_cli("--history", "90", A, reply=batch(UID),
+                                              read=lambda _: page(finish=finish))
+            request.assert_called_once_with("/v1/history?ids=" + UID + "&days=90", "private")
+            row, = result["history"]
+            self.assertTrue(row["windowLimited"])
+            self.assertEqual(row["days"], 30)
+            self.assertEqual(row["status"], "ok" if finish == "Normal" else "printing_mismatch")
+            self.assertEqual(len(row["points"]), 2 if finish == "Normal" else 0)
+
+    def test_no_key_selection(self):
+        err, req, _ = self.run_cli("--prices", B, A + "#private", key="", exit_code=1,
+                                   read=lambda path: page(B, OTHER, "710257") if "OP-PR" in path else page())
+        self.assertIn("https://api.pull-price.com/try?via=github&product=710257&compare=516654#selected-api", err)
+        req.assert_not_called()
+
+    def test_public_and_unidentified_never_use_key(self):
+        self.run_cli(A)[1].assert_not_called()
+        for html in [page(finish=None), page(pid=None), page(isRelatedTo={})]:
+            self.run_cli(A, "--prices", read=lambda _: html, exit_code=1)[1].assert_not_called()
+
+    def test_invalid_before_network(self):
+        for flags in [["--history", "0"], ["--history", "91"], ["--prices", "--save", "file"]]:
+            _, req, fetch = self.run_cli(A, *flags, exit_code=2)
+            req.assert_not_called()
+            fetch.assert_not_called()
+
+    def test_failure_redacted(self):
+        err, _, _ = self.run_cli(A, "--prices", reply=RuntimeError("private"), exit_code=1)
+        self.assertIn("No verified result", err)

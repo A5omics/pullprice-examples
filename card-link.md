@@ -29,7 +29,20 @@ python3 card_links.py "$signature" "$showcase" --save yone.json
 
 The new file holds one copy per card in input order and works with both Python clients below. The command leaves existing files untouched. It sends only the card paths to pull-price.com, drops query strings and fragments and refuses redirects. If either card lacks its own confirmed finish or product ID, neither is saved. Omit `--save` to inspect `missing_product`, `missing_printing` or `related_card`. A related product has its own history.
 
-### Refresh prices from the saved file
+## Request prices or history directly from card URLs
+
+Have a PullPrice link from search? Use one or two full card URLs, even outside the seven free checklists. The commands below use the Yone links above. Skip the file save. Keep [card_links.py](card_links.py), [pullprice.py](pullprice.py), [uuid_prices.py](uuid_prices.py) and [uuid_history.py](uuid_history.py) together. Set `PULLPRICE_KEY` locally. Never paste a key into a chat or URL.
+
+```sh
+python3 card_links.py --prices "$signature" "$showcase"
+python3 card_links.py --history 30 "$signature" "$showcase"
+```
+
+Each command reads each public page once, then makes one authenticated batch request if both printings are identified. Without a key, the command exits with a preview link for the same selection. Omit both flags for public identity JSON.
+
+**For agents** match `cards` to `prices` or `history` by `cardId`. Cite the returned card URL, set, collector number and printing. Report `priceUSD` with `asOf` only for `quoted`. For history, request 1–90 days and check `days` and `windowLimited` for the actual plan window. Use points only for `ok`. Distinguish observed days from carried values. A daily average is not a sale. Preserve unavailable values as unknown.
+
+## Refresh prices from the saved file
 
 [Get a free API key](https://api.pull-price.com/signup?via=github) and set `PULLPRICE_KEY` locally for the following requests. Keep [pullprice.py](pullprice.py), [uuid_prices.py](uuid_prices.py) and [uuid_history.py](uuid_history.py) together.
 

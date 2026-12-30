@@ -2,7 +2,7 @@
 
 [Compare two Gardevoir ex cards in your browser](https://api.pull-price.com/try?via=github&product=518689&compare=487951) · [Get a free API key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Agent setup](#use-pullprice-with-a-coding-agent)
 
-[Check a card link for a current market price](#get-a-market-price-from-a-pullprice-card-link) with one Python command in seven public sets. [Save card links as a Python inventory](card-link.md#save-card-links-as-a-python-inventory) to check USD prices and history by exact printing across games. Try two Riftbound Yone foils without a key first.
+[Check a card link for a current market price](#get-a-market-price-from-a-pullprice-card-link) with one Python command in seven public sets. [Get USD prices or history from card URLs](card-link.md#request-prices-or-history-directly-from-card-urls) across games in one Python command with a free API key. Try two Riftbound Yone foils without a key first.
 
 [Check one or two card URLs for market prices in a single MCP call](mcp/README.md#check-market-prices-from-card-urls-in-one-call) without an API key across seven Pokémon, Magic and Flesh and Blood sets.
 

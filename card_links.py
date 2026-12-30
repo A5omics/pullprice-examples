@@ -1,8 +1,9 @@
-"""Resolve one or two public PullPrice card links. Python 3.10+, no key required."""
+"""Resolve one or two public PullPrice card links. Python 3.10+. Only prices and history need a key."""
 import argparse
 from html.parser import HTMLParser
 from http.client import HTTPSConnection
 import json
+import os
 import re
 import sys
 
@@ -116,14 +117,19 @@ def _card(parts, read):
                 printing=finish, productId=int(pid) if pid else None, cardId=uid.lower(), status=reason)
 
 
-def resolve(links, *, read=_download):
+def resolve(links, *, read=None):
     """Return identities in input order. No prices or credentials are used."""
     if not isinstance(links, (list, tuple)) or not 1 <= len(links) <= 2:
         raise ValueError("Supply one or two links.")
     pages = [_path(link) for link in links]
     if len(set(pages)) != len(pages):
         raise ValueError("Choose distinct pages.")
-    cards = [_card(page, read) for page in pages]
+    if read is None and len(pages) == 2:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            cards = list(pool.map(lambda page: _card(page, _download), pages))
+    else:
+        cards = [_card(page, _download if read is None else read) for page in pages]
     for key in ("cardId", "productId"):
         ids = [card[key] for card in cards if card[key] is not None]
         if len(set(ids)) != len(ids):
@@ -141,7 +147,11 @@ def inventory(cards):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("links", nargs="+")
-    parser.add_argument("--save", metavar="NEW_FILE", help="Save all identified printings as inventory JSON")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--prices", action="store_true", help="Request current USD prices with PULLPRICE_KEY")
+    mode.add_argument("--history", type=int, choices=range(1, 91), metavar="DAYS",
+                      help="Request 1–90 days of USD history with PULLPRICE_KEY")
+    mode.add_argument("--save", metavar="NEW_FILE", help="Save all identified printings as inventory JSON")
     args = parser.parse_args()
     try:
         cards = resolve(args.links)
@@ -154,7 +164,23 @@ def main():
             with open(args.save, "x", encoding="utf-8") as file:
                 file.write(data)
             result["saved"] = len(cards)
-        print(json.dumps(result, indent=2))
+        elif args.prices or args.history:
+            items = inventory(cards)
+            if not os.getenv("PULLPRICE_KEY"):
+                parser.exit(1, "Set PULLPRICE_KEY locally or preview your selection at " +
+                            result["preview"] + "#selected-api\n")
+            try:
+                if args.prices:
+                    from uuid_prices import prices
+                    result["prices"] = prices(items)
+                else:
+                    from uuid_history import history
+                    result["history"] = history(items, days=args.history)
+            except ImportError:
+                parser.exit(1, "Keep pullprice.py, uuid_prices.py and uuid_history.py beside card_links.py.\n")
+            except Exception:
+                parser.exit(1, "No verified result. Check PULLPRICE_KEY, quota and API availability.\n")
+        print(json.dumps(result, default=str, indent=2))
     except FileExistsError:
         parser.exit(1, "Choose a new inventory filename. Existing file left unchanged.\n")
     except Exception:
