@@ -794,6 +794,7 @@ test('automatic batches keep all IDs in order for local full catalog checks on a
     assert.equal(data.fullCatalog.signup,ids.length<=2?'https://api.pull-price.com/try?via=github&product='+ids.join('&compare=')+'#selected-api':'https://api.pull-price.com/signup?via=github')
     assert.equal(data.fullCatalog.prices,'python3 pullprice.py '+ids.join(' '))
     assert.equal(data.fullCatalog.history,'python3 pullprice.py --history 30 --observed-only '+ids.join(' '))
+    assert.equal(data.fullCatalog.nodeHistory,"node history-report.mjs "+ids.join(" "))
   }
   assert.equal(reads.length,3)
   assert.equal((await call(['517045','630870'])).structuredContent.fullCatalog,undefined)
@@ -806,6 +807,7 @@ test('automatic batches keep all IDs in order for local full catalog checks on a
     assert.deepEqual(JSON.parse(r.content[0].text),data)
     assert.deepEqual(data.fullCatalog.productIds,ids.map(Number))
     assert.equal(data.fullCatalog.history,'python3 pullprice.py --history 30 --observed-only '+ids.join(' '))
+    assert.equal(data.fullCatalog.nodeHistory,"node history-report.mjs "+ids.join(" "))
     assert.equal(data.fullCatalog.estimate,'https://api.pull-price.com/v1/estimate?products='+ids.length+'&refreshes=1&days=30')
     assert.equal(data.fullCatalog.signup,'https://api.pull-price.com/signup?via=github')
     assert.doesNotMatch(JSON.stringify(r),/hidden|compare=/)

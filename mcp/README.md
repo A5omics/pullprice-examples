@@ -36,9 +36,19 @@ Pass one to ten distinct TCGplayer product IDs or direct product links. The loca
 
 ### Export the same cards to 30 days of price history
 
-For three to ten IDs, the report now includes a request estimate and one command for the entire list. In an MCP client, ask “Show the estimate and history command for these IDs in order. Do not run it.” Look for `fullCatalog.estimate`, `fullCatalog.signup` and `fullCatalog.history` in the result of `lookupPublicCards`. Opening signup leaves the selection in your local command.
+For three to ten IDs, the report now includes a request estimate and a choice of Node.js or Python for the entire list. In an MCP client, ask “Show the estimate and history command for these IDs in order. Do not run it.” Look for `fullCatalog.estimate`, `fullCatalog.signup` and `fullCatalog.history` in the result of `lookupPublicCards`. Opening signup leaves the selection in your local command.
 
-For the four-card example, [check the call count](https://api.pull-price.com/v1/estimate?products=4&refreshes=1&days=30) and [get a free key](https://api.pull-price.com/signup?via=github). With Python 3.10+ and `PULLPRICE_KEY` set locally through your secret manager, run from the repository root. Keep credentials out of prompts.
+For the four-card example, [check the call count](https://api.pull-price.com/v1/estimate?products=4&refreshes=1&days=30) and [get a free key](https://api.pull-price.com/signup?via=github). Set `PULLPRICE_KEY` locally through your secret manager. Keep credentials out of prompts. Choose **one** of the following commands to avoid using quota twice.
+
+From the `mcp` directory, use the same Node.js installation you used for setup. The history command requires no Python. An agent can show it as `fullCatalog.nodeHistory`. It runs separately from the public MCP server.
+
+```sh
+node history-report.mjs 517045 630870 551458 516654
+```
+
+The JSON array follows the input order. Each product includes `quoteStatus` for its current quote and `observations` for dated USD averages. An unknown product has status `unknown_product`. An empty array means there are no observed values in this window. Carried prices and null amounts are omitted.
+
+Alternatively, from the repository root with Python 3.10+
 
 ```sh
 python3 pullprice.py --history 30 --observed-only 517045 630870 551458 516654

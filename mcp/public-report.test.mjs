@@ -55,6 +55,7 @@ test('a successful multi-game report carries the full selection into observed hi
   data.products.push({...data.products[0],...row,source:'https://api.pull-price.com/prices/'+row.edition+'.csv'})
   data.matches++
   const text=report([...ids,'https://tcgplayer.com/product/551458?private=hidden'],data)
+  assert.ok(text.includes("node history-report.mjs 517045 630870 551458"))
   assert.ok(text.includes('python3 pullprice.py --history 30 --observed-only 517045 630870 551458'))
   assert.ok(text.includes('estimate?products=3&refreshes=1&days=30'))
   assert.ok(text.includes('/signup?via=github'))

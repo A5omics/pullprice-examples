@@ -265,7 +265,8 @@ export function publicServer(read = lookup, batch = lookupBatch) {
           estimate:'https://api.pull-price.com/v1/estimate?products='+ids.length+'&refreshes=1&days=30',
           prices:'python3 pullprice.py '+all,
           history:'python3 pullprice.py --history 30 --observed-only '+all,
-          setup:'From the repository root with Python 3.10+, set PULLPRICE_KEY locally. Keep keys out of chat. Only IDs are used. Verify each set and printing. Never total a partial list. History can include listings.'
+          nodeHistory:'node history-report.mjs '+all,
+          setup:'Run nodeHistory from mcp with Node.js or use the Python commands from the repository root with Python 3.10+. Set PULLPRICE_KEY locally. Keep keys out of chat. Only IDs are used. Verify each set and printing. Never total a partial list. History can include listings.'
         }})
       }
       return batchResponse(data)

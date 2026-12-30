@@ -59,7 +59,10 @@ export function report(values,data) {
   } else {
     lines.push('### Get 30 days of history for all '+ids.length+' IDs','',
       '[Estimate API calls](https://api.pull-price.com/v1/estimate?products='+ids.length+'&refreshes=1&days=30) · [Get a free key](https://api.pull-price.com/signup?via=github)','',
-      'From the repository root with Python 3.10+, set PULLPRICE_KEY locally. Keep it out of chat. The command uses your API quota.','',
+      'Set PULLPRICE_KEY locally and keep it out of chat. Run one command only. Each uses API quota.','',
+      'From the mcp directory with Node.js (no Python needed for history)','',
+      '```sh','node history-report.mjs '+ids.join(' '),'```','',
+      'Alternatively, from the repository root with Python 3.10+','',
       '```sh','python3 pullprice.py --history 30 --observed-only '+ids.join(' '),'```','',
       'Check each printing. Daily observations may include asks. Leave gaps blank.')
     if (missing.length) lines.push('','Check current coverage for all IDs with `python3 pullprice.py '+ids.join(' ')+'`.')
