@@ -12,7 +12,7 @@ async function connect(t,read) {
   await Promise.all([server.connect(a),client.connect(b)])
   t.after(async()=>{await client.close();await server.close()})
   const {tools} = await client.listTools()
-  assert.deepEqual(tools.map(tool=>tool.name),['lookupPublicCard','discoverPublicCard','lookupPublicCards'])
+  assert.deepEqual(tools.map(tool=>tool.name),['lookupPublicCard','discoverPublicCard','lookupPublicCards','resolvePublicCardLinks'])
   assert.equal(tools[0].annotations.readOnlyHint,true)
   return params=>client.callTool({name:'lookupPublicCard',arguments:{...query,...params}})
 }
@@ -463,4 +463,55 @@ test('a literal title hit cannot hide an alternate printing with the same number
   assert.deepEqual(r.candidates.map(c=>c.tcgplayerProductId),[565454])
   assert.deepEqual(r.numberSuggestions.map(c=>c.tcgplayerProductId),[516654])
   assert.ok(!r.comparisonLookup)
+})
+
+const links=['https://pull-price.com/cards/pokemon/prize-pack-series-cards-22880/dodrio-085-165-cosmos-holo-085-165',
+  'https://pull-price.com/cards/pokemon/mew-23237/dodrio-085-165']
+async function linkTool(t){
+  const server=publicServer()
+  const client=new Client({name:'links',version:'1'})
+  const [a,b]=InMemoryTransport.createLinkedPair()
+  await Promise.all([server.connect(a),client.connect(b)])
+  t.after(async()=>{await client.close();await server.close()})
+  return urls=>client.callTool({name:'resolvePublicCardLinks',arguments:{urls}})
+}
+test('malformed, repeated and foreign links never start requests or expose fetch errors',async t=>{
+  const call=await linkTool(t)
+  let calls=0
+  t.mock.method(globalThis,'fetch',async()=>{calls++;throw Error('private details')})
+  for (const urls of [[],[...links,links[0]],[links[0],links[0]+'?test'],[links[0],'https://example.com'],['http://localhost']]){
+    assert.equal((await call(urls)).isError,true)
+  }
+  assert.equal(calls,0)
+  const failed=await call(links)
+  assert.equal(failed.isError,true)
+  assert.equal(calls,1)
+  assert.doesNotMatch(JSON.stringify(failed),/private details/)
+})
+test('resolve same-number printings in input order and withhold unverified price handoffs',async t=>{
+  const call=await linkTool(t)
+  const prop=(name,value)=>({'@type':'PropertyValue',name,value})
+  let patch={}
+  const seen=[]
+  t.mock.method(globalThis,'fetch',async url=>{
+    seen.push(url)
+    const i=links.indexOf(url)
+    const product={'@type':'Product',name:'Dodrio',url,'@id':url+'#card',
+      identifier:[prop('TCGplayer product ID',i?'516654':'565454'),prop('PullPrice card ID','77946dc2-4d7c-4b7d-8b11-e3a1ce36c31'+i)],
+      additionalProperty:[prop('Set',i?'151':'Prize Pack'),prop('Collector number','085/165'),prop('Headline printing','Holofoil')],
+      ...(i?patch:{})}
+    return new Response('<link rel="canonical" href="'+url+'"><script type="application/ld+json">'+JSON.stringify(product)+'</script>',{headers:{'content-type':'text/html'}})
+  })
+  const r=await call([links[1]+'?private=1',links[0]+'#card'])
+  assert.deepEqual(seen,[links[1],links[0]])
+  assert.deepEqual(JSON.parse(r.content[0].text),r.structuredContent)
+  assert.deepEqual(r.structuredContent.comparisonLookup,{edition:'auto',values:['516654','565454']})
+  assert.deepEqual(r.structuredContent.cards[0].lookup,{edition:'pokemon-151',by:'product',value:'516654'})
+  assert.equal((await call([links[0]])).structuredContent.comparisonLookup,undefined)
+  for(patch of [{isRelatedTo:{}},{additionalProperty:[prop('Set','151'),prop('Collector number','85/165'),prop('Headline printing','Holofoil')]},
+    {identifier:[prop('TCGplayer product ID','999999999'),prop('PullPrice card ID','77946dc2-4d7c-4b7d-8b11-e3a1ce36c311')]}]){
+    const result=(await call(links)).structuredContent
+    assert.equal(result.cards[1].lookup,undefined)
+    assert.equal(result.comparisonLookup,undefined)
+  }
 })

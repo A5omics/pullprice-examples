@@ -295,3 +295,24 @@ node client.mjs search "Charizard ex" --game pokemon --set mew-23237 --number 19
 Each confirmed command repeats the search and checks the selected card is still on that page before spending a second call. Use `--days` with any integer from 1 through 90 for history. The default history view is `summary`.
 
 Run `node client.mjs --help` for syntax or `node --test workflow.test.mjs` for offline tests. For agent configuration see the [MCP guide](https://api.pull-price.com/agents#mcp) and [OpenAPI schema](https://api.pull-price.com/agents/openapi.json).
+
+### Identify a card from a PullPrice link
+
+After [connecting the public server](#connect-an-agent-over-stdio), ask “Use resolvePublicCardLinks on these two Dodrio links. Show me the sets and finishes before looking up either price.” The cards share the number 085/165. Their histories belong to different products.
+
+```json
+{"urls":["https://pull-price.com/cards/pokemon/prize-pack-series-cards-22880/dodrio-085-165-cosmos-holo-085-165","https://pull-price.com/cards/pokemon/mew-23237/dodrio-085-165"]}
+```
+
+To try the same request from the mcp directory with Node.js 22.12+ and no API key, run
+
+```sh
+npm ci --ignore-scripts
+node public-client.mjs links https://pull-price.com/cards/pokemon/prize-pack-series-cards-22880/dodrio-085-165-cosmos-holo-085-165 https://pull-price.com/cards/pokemon/mew-23237/dodrio-085-165
+```
+
+The server reads each public card page once, dropping query strings and fragments and rejecting redirects. It returns the original product and card IDs in order. It never follows a related printing. A missing finish stays unknown. Preview links let you check for history and do not guarantee a price.
+
+For this pair, confirm Prize Pack Series Cards (565454) and Scarlet & Violet 151 (516654). Pass the returned `comparisonLookup` to `lookupPublicCards` or run `node public-client.mjs auto batch 565454 516654`. For a single card, pass its `lookup` to `lookupPublicCard`. Match the returned product ID and finish before reporting any dated USD price. A null price is unavailable.
+
+Links can identify cards outside the seven checklists. If lookup arguments are missing, keep the exact IDs and [check the inventory workflow](../card-link.md) or review the card manually.

@@ -3,11 +3,13 @@ import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js'
 import {fileURLToPath} from 'node:url'
 
 const [edition,by,value,page='1',extra] = process.argv.slice(2)
+const links=edition==='links'
 const batch=by==='batch'
 const values=process.argv.slice(4)
-if (!value || (batch ? values.length>10 : extra !== undefined || !/^[1-9][0-9]*$/.test(page))) {
+if (links ? !by || process.argv.length>5 : !value || (batch ? values.length>10 : extra !== undefined || !/^[1-9][0-9]*$/.test(page))) {
   console.error('Usage: node public-client.mjs EDITION number|name|product VALUE [PAGE]')
   console.error('   or: node public-client.mjs EDITION batch PRODUCT_ID [PRODUCT_ID ...]')
+  console.error('   or: node public-client.mjs links CARD_URL [CARD_URL]')
   process.exit(1)
 }
 const client = new Client({name:'pullprice-public-example',version:'1.0.0'})
@@ -16,7 +18,8 @@ try {
     command:process.execPath,env:{PATH:process.env.PATH},
     args:[fileURLToPath(new URL('public-server.mjs',import.meta.url))]
   }))
-  const result = await client.callTool(batch ? {name:'lookupPublicCards',arguments:{edition,values}} :
+  const result = await client.callTool(links ? {name:'resolvePublicCardLinks',arguments:{urls:process.argv.slice(3)}} :
+    batch ? {name:'lookupPublicCards',arguments:{edition,values}} :
     {name:'lookupPublicCard',arguments:{edition,by,value,page:Number(page)}})
   if (result.isError || !result.structuredContent) {
     console.error(result.content[0]?.text || 'Lookup failed')
