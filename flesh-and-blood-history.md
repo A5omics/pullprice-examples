@@ -32,7 +32,7 @@ Each pair has two products in one set with a shared collector number, matching n
 
 ## Request the last 30 days
 
-[Get a free API key](https://api.pull-price.com/signup?via=github&product=551458&compare=543928). Set PULLPRICE_KEY in your local environment. Keep it out of chat, command arguments and source control.
+[Open the Nuu preview](https://api.pull-price.com/try?via=github&product=551458&compare=543928), submit both products and use the free key form below the charts to keep the selection. Set PULLPRICE_KEY in your local environment. Keep it out of chat, command arguments and source control.
 
 ```sh
 python3 fab_marvel.py MST001 --history
