@@ -1,28 +1,34 @@
 # PullPrice card price API examples for Python, Node.js and Google Sheets
 
-**Know the card but not the set?** Run `node mcp/discover.mjs number 086/198` from this folder with Node.js 22.12+ alone. [Find the right printing across seven sets](mcp/#find-the-set-before-checking-a-price) by name, collector number or TCGplayer ID, then check its price. To narrow a search with both clues, try `node mcp/discover.mjs name "Cloud #10"`. The search runs offline. [See how agents handle Cloud 10, Nuu MST001 and Gardevoir ex 86/198](mcp/#search-without-a-number-sign). With exactly two matches, open the returned `comparisonPreview` to check both histories. [Try Gardevoir ex 086/198](https://api.pull-price.com/try?via=github&product=518689&compare=487951).
+[Compare two Gardevoir ex cards in your browser](https://api.pull-price.com/try?via=github&product=518689&compare=487951) · [Get a free API key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Agent setup](#use-pullprice-with-a-coding-agent)
 
-[Compare up to ten printings in one checklist download](mcp/#compare-multiple-printings-in-one-download) with the free MCP server. [Start with a TCGplayer product link](mcp/#look-up-a-tcgplayer-product-link-with-mcp) and verify the exact printing before quoting a price. [Try the free MCP card lookup](mcp/#look-up-real-card-prices-without-a-key) for Pokémon, Magic and Flesh and Blood. Ask for Charizard ex by collector number, compare two versions of Nuu or find Cloud by name. No signup required.
+## Check a card price by collector number
 
-[Search long and split card names with MCP](mcp/#match-a-long-or-split-card-title) using an API key. Check a double-sided Magic token or a Star Wars Unlimited foil by full title and collector number before requesting a price.
+From the repository root, run [quickstart.py](quickstart.py) with Python 3.10 or later. No API key or package installation required.
 
-[Try seven sets without a key](#look-up-a-card-price-without-an-api-key), [search for a card by name in Python](#find-a-card-by-name-and-get-its-price-in-python), [refresh up to 100 confirmed cards in one Python call](#refresh-trading-card-prices-in-one-python-request), chart price history, [compare inventory exports](#compare-two-inventory-exports-offline) or check a price target in Google Sheets. [Build a local SQLite price database](#import-card-prices-and-history-into-sqlite) for apps and agents.
+```sh
+python3 quickstart.py 086/198
+```
 
-**[Try two cards without signing up](https://api.pull-price.com/try?via=github)** · [Get a free key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Coverage and status](https://api.pull-price.com/v1/status)
+Both Pokémon cards say **Gardevoir ex 086/198** and both are Holofoil. Check the set logo before using a price.
 
-[Estimate price coverage for your game mix](quote-coverage.md#estimate-coverage-for-your-game-mix) offline with Python. [Download the December 29, 2026 CSV](quote-coverage-2026-12-29.csv) for all 54 games. The seven-day market filter covered 96.37% of Pokémon product IDs, 94.85% of Magic and 83.51% of Flesh and Blood. [Measure your actual inventory](quote-coverage.md#measure-a-priced-inventory) by game, printing status and copies.
+| Set | TCGplayer ID | USD market on Dec 30, 2026 |
+| --- | ---: | ---: |
+| [Prize Pack Series](https://api.pull-price.com/try?via=github&product=518689) | 518689 | $2.69 |
+| [Scarlet & Violet](https://api.pull-price.com/try?via=github&product=487951) | 487951 | $0.64 |
 
-[Find One Piece card variants by number](one-piece.md) offline. Match Luffy OP05-119 and Nami OP01-016 to the right artwork, then refresh the selected prices in one request.
+The command reads current data, so your prices may differ. Each JSON result includes the set, printing, source and date. Use `marketUsdCents` only when `status` is `quoted`. Missing prices, listings, unknown finishes and quotes older than seven days return null. For exactly two products, open `comparisonPreview` to check both histories.
 
-[Turn a PullPrice link into a TCGplayer ID](card-link.md) and compare two Dodrio 085/165 printings in Node.js. [Resolve both links in an MCP agent](mcp/#identify-a-card-from-a-pullprice-link) without a key. Save the exact IDs and refresh both market prices in one API call.
+Try Magic with a title filter or compare the two Flesh and Blood treatments of Nuu.
 
-[Price a collection in Node.js](inventory.md) with quantities, exact finishes and an explicit count of copies excluded from the market subtotal. Try four Pokémon cards in one request.
+```sh
+python3 quickstart.py 10 --name Cloud
+python3 quickstart.py MST001
+```
 
-**Missing a Japanese Pokémon collector number?** [Search 367 singles across 24 sets by name](pokemon-japan.md#find-japanese-pokémon-cards-without-a-collector-number) offline. [Identify Japanese Pikachu, Eevee, Charmander and Switch by TCGplayer ID](pokemon-japan.md#which-japanese-pikachu-is-tcgplayer-product-609120). Try `python3 japanese_singles.py Dunsparce --exact` or [compare the two Dunsparce histories](https://api.pull-price.com/try?via=github&product=609124&compare=617272).
+The [seven-set directory](mcp/public-directory.json) is searched locally. Keep leading zeros. Only matching set names go to PullPrice, once per checklist. If a download fails or a product identity changes, the command exits with an error and prints no partial prices. Zero matches just means the sample has no match. [Search the full catalog](https://api.pull-price.com/find) for other cards.
 
-[Compare Japanese Pokémon prices for Hoopa, Pikachu and Latias](pokemon-japan.md) when similar catalog records have different product IDs. Run the market and history checks and see why a stale price stays blank.
-
-[Compare two printings with Node.js](compare-printings.md) using tested pairs for Charizard ex, Gardevoir ex, Cloud, Llanowar Elves, Nuu and Welcome to Rathe. See how many days have an observed price before you chart a trend.
+**Building an app?** [Get a free key](https://api.pull-price.com/signup?via=github), then [refresh up to 100 confirmed IDs](#refresh-trading-card-prices-in-one-python-request) or [chart price history](#get-card-price-history-with-python). Use public CSVs for occasional checks.
 
 ## Look up a card price without an API key
 
@@ -60,6 +66,32 @@ For an agent, ask “Run the MST001 example. Show all products with their card l
 Use `marketUsdCents` only for `quoted` results. Divide by 100 for USD. The guide shows one finish per product. Asking prices, unknown finishes, missing prices and market quotes older than seven days return null. A successful lookup with zero matches differs from a failed download, which exits with an error.
 
 Open the matching `preview` link for a history example. For other sets or scheduled refreshes, [get a free key](https://api.pull-price.com/signup?via=github) and [batch your confirmed product IDs](#refresh-trading-card-prices-in-one-python-request). Use the public guides for occasional lookups.
+
+## More examples by task
+
+**[Try two cards without signing up](https://api.pull-price.com/try?via=github)** · [Get a free key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Coverage and status](https://api.pull-price.com/v1/status)
+
+**Know the card but not the set?** Run `node mcp/discover.mjs number 086/198` from this folder with Node.js 22.12+ alone. [Find the right printing across seven sets](mcp/#find-the-set-before-checking-a-price) by name, collector number or TCGplayer ID, then check its price. To narrow a search with both clues, try `node mcp/discover.mjs name "Cloud #10"`. The search runs offline. [See how agents handle Cloud 10, Nuu MST001 and Gardevoir ex 86/198](mcp/#search-without-a-number-sign). With exactly two matches, open the returned `comparisonPreview` to check both histories. [Try Gardevoir ex 086/198](https://api.pull-price.com/try?via=github&product=518689&compare=487951).
+
+[Compare up to ten printings in one checklist download](mcp/#compare-multiple-printings-in-one-download) with the free MCP server. [Start with a TCGplayer product link](mcp/#look-up-a-tcgplayer-product-link-with-mcp) and verify the exact printing before quoting a price. [Try the free MCP card lookup](mcp/#look-up-real-card-prices-without-a-key) for Pokémon, Magic and Flesh and Blood. Ask for Charizard ex by collector number, compare two versions of Nuu or find Cloud by name. No signup required.
+
+[Search long and split card names with MCP](mcp/#match-a-long-or-split-card-title) using an API key. Check a double-sided Magic token or a Star Wars Unlimited foil by full title and collector number before requesting a price.
+
+[Try seven sets without a key](#look-up-a-card-price-without-an-api-key), [search for a card by name in Python](#find-a-card-by-name-and-get-its-price-in-python), [refresh up to 100 confirmed cards in one Python call](#refresh-trading-card-prices-in-one-python-request), chart price history, [compare inventory exports](#compare-two-inventory-exports-offline) or check a price target in Google Sheets. [Build a local SQLite price database](#import-card-prices-and-history-into-sqlite) for apps and agents.
+
+[Estimate price coverage for your game mix](quote-coverage.md#estimate-coverage-for-your-game-mix) offline with Python. [Download the December 29, 2026 CSV](quote-coverage-2026-12-29.csv) for all 54 games. The seven-day market filter covered 96.37% of Pokémon product IDs, 94.85% of Magic and 83.51% of Flesh and Blood. [Measure your actual inventory](quote-coverage.md#measure-a-priced-inventory) by game, printing status and copies.
+
+[Find One Piece card variants by number](one-piece.md) offline. Match Luffy OP05-119 and Nami OP01-016 to the right artwork, then refresh the selected prices in one request.
+
+[Turn a PullPrice link into a TCGplayer ID](card-link.md) and compare two Dodrio 085/165 printings in Node.js. [Resolve both links in an MCP agent](mcp/#identify-a-card-from-a-pullprice-link) without a key. Save the exact IDs and refresh both market prices in one API call.
+
+[Price a collection in Node.js](inventory.md) with quantities, exact finishes and an explicit count of copies excluded from the market subtotal. Try four Pokémon cards in one request.
+
+**Missing a Japanese Pokémon collector number?** [Search 367 singles across 24 sets by name](pokemon-japan.md#find-japanese-pokémon-cards-without-a-collector-number) offline. [Identify Japanese Pikachu, Eevee, Charmander and Switch by TCGplayer ID](pokemon-japan.md#which-japanese-pikachu-is-tcgplayer-product-609120). Try `python3 japanese_singles.py Dunsparce --exact` or [compare the two Dunsparce histories](https://api.pull-price.com/try?via=github&product=609124&compare=617272).
+
+[Compare Japanese Pokémon prices for Hoopa, Pikachu and Latias](pokemon-japan.md) when similar catalog records have different product IDs. Run the market and history checks and see why a stale price stays blank.
+
+[Compare two printings with Node.js](compare-printings.md) using tested pairs for Charizard ex, Gardevoir ex, Cloud, Llanowar Elves, Nuu and Welcome to Rathe. See how many days have an observed price before you chart a trend.
 
 ## Use PullPrice with a coding agent
 
