@@ -2,6 +2,20 @@
 
 Connect a local Model Context Protocol client to PullPrice over stdio. Estimate your batch history costs without creating an account. Then [search for your own card](#search-your-own-catalog) and confirm a printing before asking for its USD market price.
 
+## Identify a card from a PullPrice search result
+
+[Gardevoir ex in Prize Pack Series](https://pull-price.com/cards/pokemon/prize-pack-series-cards-22880/gardevoir-ex-086-198-086-198) and [Gardevoir ex in Scarlet & Violet](https://pull-price.com/cards/pokemon/svi-22873/gardevoir-ex-086-198-086-198) share **086/198**. A link identifies which set to check. From the repository root with Node.js 22.12+, run this offline.
+
+```sh
+node mcp/discover.mjs card https://pull-price.com/cards/pokemon/svi-22873/gardevoir-ex-086-198-086-198
+```
+
+In MCP use `discoverPublicCard` with `{"by":"card","value":"https://pull-price.com/cards/pokemon/svi-22873/gardevoir-ex-086-198-086-198"}`. Expect product **487951**. The seven-set snapshot ignores query strings and fragments. A miss only means this local sample lacks the link.
+
+For a live check, use `resolvePublicCardLinks` to verify the page. Confirm the printing, pass its `lookup` to `lookupPublicCard` when available and compare the returned ID and card URL. Cite the card page for the printing and the live checklist for the USD market observation with its date. If the identities disagree or the quote is unavailable, leave the price out.
+
+The same workflow works for [Cloud, Midgar Mercenary in Final Fantasy](https://pull-price.com/cards/magic/fin-24219/cloud-midgar-mercenary-10) and [Nuu, Alluring Desire in Part the Mistveil](https://pull-price.com/cards/flesh-blood-tcg/mst-23476/nuu-alluring-desire-mst001).
+
 ## Find the set before checking a price
 
 From the repository root, try these offline searches with Node.js 22.12+ alone. No API key or package installation is needed for this step.
@@ -46,7 +60,7 @@ Some cards still need a choice. **Nuu #MST001** has both a standard and a Marvel
 | Pokémon Prize Pack Series | 518689 | [Check Prize Pack](https://api.pull-price.com/prices/pokemon-prize-pack-series#product-518689) |
 | Pokémon Scarlet & Violet | 487951 | [Check Scarlet & Violet](https://api.pull-price.com/prices/pokemon-scarlet-violet#product-487951) |
 
-The Dec 29, 2026 directory lists 3,387 products across seven sets. It contains no prices. Keep leading zeros. For a miss, try [the full catalog](https://api.pull-price.com/find).
+The Dec 30, 2026 directory lists 3,387 products across seven sets. It contains no prices. Keep leading zeros. For a miss, try [the full catalog](https://api.pull-price.com/find).
 
 With [the public server connected](#connect-an-agent-over-stdio), ask your agent to call `discoverPublicCard` with `{"by":"number","value":"086/198"}`. Follow `nextPage` using the same query and the returned page number as `page`. Ask the collector to confirm the printing. Pass the chosen candidate’s `lookup` unchanged to `lookupPublicCard`. Verify the ID, name, number and finish against the live result. If the identity changed or the price is unavailable, leave it blank.
 

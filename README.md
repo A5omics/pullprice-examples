@@ -2,6 +2,8 @@
 
 [Compare two Gardevoir ex cards in your browser](https://api.pull-price.com/try?via=github&product=518689&compare=487951) · [Get a free API key](https://api.pull-price.com/signup?via=github) · [API docs](https://api.pull-price.com/docs?via=github) · [Agent setup](#use-pullprice-with-a-coding-agent)
 
+[Identify a card from a PullPrice search result with MCP](mcp/README.md#identify-a-card-from-a-pullprice-search-result) or [estimate market coverage by game](quote-coverage.md#estimate-coverage-for-your-game-mix) without an API key.
+
 ## Check a card price by collector number
 
 From the repository root, run [quickstart.py](quickstart.py) with Python 3.10 or later. No API key or package installation required.

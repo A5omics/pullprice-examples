@@ -6,6 +6,7 @@ const rows = JSON.parse(readFileSync(new URL('public-directory.json',import.meta
 const normalize = s => s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
   .replace(/[’']/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const printedNumber = /^[A-Za-z0-9][A-Za-z0-9./ -]{0,49}$/
+const pages = new Map(rows.map(row=>[row[4],row]))
 const names = rows.map(row=>normalize(row[3]))
 
 // Never follow pasted links. Only a decimal ID can reach the checklist reader.
@@ -44,8 +45,8 @@ export function catalogCheck(value,edition) {
   return check
 }
 
-function candidate([edition,tcgplayerProductId,collectorNumber,name]) {
-  return {name,collectorNumber,edition,tcgplayerProductId,
+function candidate([edition,tcgplayerProductId,collectorNumber,name,card]) {
+  return {name,collectorNumber,edition,tcgplayerProductId,card,
     preview:catalogCheck(String(tcgplayerProductId)).preview,
     source:'https://api.pull-price.com/prices/'+edition+'#product-'+tcgplayerProductId,
     lookup:{edition,by:'product',value:String(tcgplayerProductId)}}
@@ -95,7 +96,7 @@ export function numberHelp({by,value,edition},matched=[]) {
 }
 
 export function discover({by,value,page=1}) {
-  if (typeof value!=='string' || /\p{C}/u.test(value) || value.length>(by==='product'?512:160) ||
+  if (typeof value!=='string' || /\p{C}/u.test(value) || value.length>(by==='product'||by==='card'?512:160) ||
       !Number.isSafeInteger(page) || page<1) throw Error('Check the search term and page.')
   value=value.trim()
   let matches
@@ -103,20 +104,27 @@ export function discover({by,value,page=1}) {
     const {term,number}=parseName(value)
     matches=rows.filter((_,i)=>names[i].includes(term) &&
       (number===undefined || rows[i][2].toLowerCase()===number))
+  } else if (by==='card') {
+    // Match a local identity only. Never request or echo a pasted URL.
+    const url=value.split(/[?#]/,1)[0].replace(/\/$/,'')
+    if (!/^https:\/\/pull-price\.com\/cards\/[a-z0-9-]+\/[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+$/.test(url))
+      throw Error('Use an HTTPS PullPrice card page.')
+    const row=pages.get(url)
+    matches=row?[row]:[]
   } else if (by==='product') {
     const id=productId(value)
     if (!id) throw Error('Use a TCGplayer product link or product ID.')
     matches=rows.filter(row=>String(row[1])===id)
   } else if (by==='number' && printedNumber.test(value)) {
     matches=rows.filter(row=>row[2].toLowerCase()===value.toLowerCase())
-  } else throw Error('Use name, number or product with a valid value.')
+  } else throw Error('Use card, name, number or product with a valid value.')
   const offset=(page-1)*10
   if (page>1 && offset>=matches.length) throw Error('Page outside results. Start at page 1.')
   // Count all matches. The last page of a larger search can also have two rows.
   const pair=matches.length===2 && matches[0][1]!==matches[1][1]
   const candidates=matches.slice(offset,offset+10).map(candidate)
   return {
-    directoryUTC:'2026-12-29',sets:7,matches:matches.length,page,
+    directoryUTC:'2026-12-30',sets:7,matches:matches.length,page,
     nextPage:offset+10<matches.length?page+1:null,
     ...(pair ? {
       comparisonLookup:{edition:'auto',values:candidates.map(c=>c.lookup.value)},
@@ -124,6 +132,7 @@ export function discover({by,value,page=1}) {
     } : {}),
     next:pair ? 'Confirm the printing or compare both with lookupPublicCards using comparisonLookup. The history preview is a form. Verify each live identity, printing and date before quoting.' :
       matches.length ? 'Confirm the printing before using lookupPublicCard with lookup. Verify the returned identity and date.' :
+      by==='card' ? 'Outside this snapshot. Use resolvePublicCardLinks for live identity verification. No price has been checked.' :
       by==='product' ? 'No match in the seven-set snapshot. Offer the catalogChecks preview to check this ID. Verify the printing and availability before quoting.' :
       'No match in this snapshot. Check the full catalog at https://api.pull-price.com/find',
     ...(!matches.length && by==='product' ? {catalogChecks:[catalogCheck(value)]} : {}),
@@ -135,7 +144,7 @@ export function discover({by,value,page=1}) {
 if (process.argv[1]===fileURLToPath(import.meta.url)) {
   const [by,value,page='1',extra]=process.argv.slice(2)
   try {
-    if (extra!==undefined || !/^[1-9]\d*$/.test(page)) throw Error('Usage: node discover.mjs name|number|product VALUE [PAGE]')
+    if (extra!==undefined || !/^[1-9]\d*$/.test(page)) throw Error('Usage: node discover.mjs card|name|number|product VALUE [PAGE]')
     console.log(JSON.stringify(discover({by,value,page:Number(page)}),null,2))
   } catch (error) {
     console.error(error.message)

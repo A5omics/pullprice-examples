@@ -155,8 +155,11 @@ export function publicServer(read = lookup, batch = lookupBatch) {
     }
   })
   server.registerTool('discoverPublicCard',{
-    description:'Unknown set? Find candidate printings by name, exact collector number or TCGplayer product link or ID in a local snapshot of seven sets. For both name and number use by=name and value="Cloud #10". Keep leading zeros. On a miss, confirm numberSuggestions with the user before any lookup. No prices. For exactly two matches, pass comparisonLookup to lookupPublicCards to compare both or offer comparisonPreview for history. Each candidate has a preview form. Follow nextPage, ask which printing, then pass its lookup to lookupPublicCard for a live check.',
-    inputSchema:inputSchema.omit({edition:true}),
+    description:'Use by=card for an offline PullPrice card URL lookup. The card field links to the exact catalog page. Verify live identity with resolvePublicCardLinks before citing. Unknown set? Find candidate printings by name, exact collector number or TCGplayer product link or ID in a local snapshot of seven sets. For both name and number use by=name and value="Cloud #10". Keep leading zeros. On a miss, confirm numberSuggestions with the user before any lookup. No prices. For exactly two matches, pass comparisonLookup to lookupPublicCards to compare both or offer comparisonPreview for history. Each candidate has a preview form. Follow nextPage, ask which printing, then pass its lookup to lookupPublicCard for a live check.',
+    inputSchema:inputSchema.omit({edition:true}).extend({
+      by:z.enum(['number','name','product','card']),
+      value:inputSchema.shape.value.describe('Exact number, name optionally followed by #number, TCGplayer product ID or link, or HTTPS pull-price.com/cards/ URL for by=card.')
+    }),
     annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}
   },async args=>{
     try {

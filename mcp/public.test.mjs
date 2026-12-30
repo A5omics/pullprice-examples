@@ -515,3 +515,22 @@ test('resolve same-number printings in input order and withhold unverified price
     assert.equal(result.comparisonLookup,undefined)
   }
 })
+
+test('every public card page maps to its own directory identity offline',()=>{
+  const rows=JSON.parse(readFileSync(new URL('public-directory.json',import.meta.url)))
+  for(const [edition,id,number,name,card] of rows){
+    const r=discover({by:'card',value:card+'/?ref=search#details'})
+    assert.equal(r.matches,1)
+    const [c]=r.candidates
+    assert.deepEqual([c.edition,c.tcgplayerProductId,c.collectorNumber,c.name,c.card],[edition,id,number,name,card])
+    assert.equal(c.marketUsdCents,undefined)
+    assert.ok(!JSON.stringify(r).includes('ref=search'))
+  }
+})
+test('card lookup distinguishes missing pages and unsafe input',()=>{
+  const missing=discover({by:'card',value:'https://pull-price.com/cards/pokemon/unknown/unknown'})
+  assert.equal(missing.matches,0)
+  assert.match(missing.next,/resolvePublicCardLinks/)
+  for(const value of ['https://pull-price.com.example/cards/game/set/id','https://pull-price.com/cards/game/../id','http://pull-price.com/cards/game/set/id','https://pull-price.com/cards/game/set/id%2Fx'])
+    assert.throws(()=>discover({by:'card',value}))
+})
