@@ -4,6 +4,43 @@ Which price belongs in your collection when a search returns two records for Hoo
 
 Use the links below to compare your card with the artwork, set, number and finish on each record. The two IDs are candidates for inspection. Keep your existing ID unless you confirm a different catalog entry. Leave an unresolved price blank.
 
+## Find Japanese Pokémon cards without a collector number
+
+Two Japanese cards named Dunsparce have different TCGplayer IDs. The [DP2 deck card](https://pull-price.com/cards/pokemon-japan/dp2-25007/dunsparce) is **609124**. The [promotional card](https://pull-price.com/cards/pokemon-japan/pokemon-card-information-promoti-24198/dunsparce) is **617272**. On December 30, 2026, only the promo had a market quote. Using the name as a database key would assign a price to the wrong card.
+
+[Compare both price histories without a key](https://api.pull-price.com/try?via=github&product=609124&compare=617272). Check both IDs and submit the form. A card can have no observed prices.
+
+### Search offline with Python
+
+[Download the December 30 directory](japanese-singles-2026-12-30.csv) and [the Python script](japanese_singles.py) into the same folder, or use the repository root. This sample covers 367 unnumbered Japanese singles from 24 sets. It contains product IDs, names, set codes and source links. Prices change, so the file leaves them out.
+
+Run with Python 3.10 or newer. No packages, API key or network connection are needed for the search.
+
+```sh
+python3 japanese_singles.py Dunsparce --exact
+python3 japanese_singles.py Dunsparce --set dp2-25007
+python3 japanese_singles.py Pikachu --exact
+```
+
+The first search returns two candidates. The set filter narrows the second to one. The third returns three. An agent can read the JSON, show each candidate’s set and source URL, and ask which card matches. Only a two-result search returns `comparisonPreview`. A miss covers this sample alone. [Search the full catalog](https://api.pull-price.com/find) for other sets.
+
+### Check a market price, an asking price and a missing quote
+
+From the repository root, set `PULLPRICE_KEY` in your environment using a [free key](https://api.pull-price.com/signup?via=github). Each command requests three IDs together.
+
+```sh
+python3 pullprice.py 609101 609098 609124
+python3 pullprice.py 609101 609098 609124 --include-asks
+```
+
+| DP2 product | Default result on December 30, 2026 | With asking prices included |
+| --- | --- | --- |
+| [Shieldon 609101](https://pull-price.com/cards/pokemon-japan/dp2-25007/shieldon) | USD 2.00 market, Unlimited | USD 2.00 market, Unlimited |
+| [Armor Fossil 609098](https://pull-price.com/cards/pokemon-japan/dp2-25007/armor-fossil) | `not_market` | USD 3.95 low listing, Unlimited |
+| Dunsparce 609124 | `no_quote` | `no_quote` |
+
+Shieldon also has a 1st Edition printing. Check the returned printing before valuing your copy. Keep the listing separate from market prices and leave missing quotes blank.
+
 ## Run a comparison
 
 From the repository root, use Node.js 22.12 or newer and a [free API key](https://api.pull-price.com/signup?via=github). Set PULLPRICE_KEY in your local environment. Keep credentials out of command arguments and chat. The [Node script](skills/pullprice/scripts/pullprice.mjs) needs no installed packages.
