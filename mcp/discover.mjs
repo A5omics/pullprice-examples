@@ -6,6 +6,8 @@ const rows = JSON.parse(readFileSync(new URL('public-directory.json',import.meta
 const normalize = s => s.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
   .replace(/[’']/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const printedNumber = /^[A-Za-z0-9][A-Za-z0-9./ -]{0,49}$/
+const urls = JSON.parse(readFileSync(new URL('public-pages.json',import.meta.url),'utf8'))
+for (const row of rows) row.push(urls[row[1]])
 const pages = new Map(rows.map(row=>[row[4],row]))
 const names = rows.map(row=>normalize(row[3]))
 

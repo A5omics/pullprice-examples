@@ -518,7 +518,10 @@ test('resolve same-number printings in input order and withhold unverified price
 
 test('every public card page maps to its own directory identity offline',()=>{
   const rows=JSON.parse(readFileSync(new URL('public-directory.json',import.meta.url)))
-  for(const [edition,id,number,name,card] of rows){
+  const urls=JSON.parse(readFileSync(new URL('public-pages.json',import.meta.url)))
+  assert.equal(Object.keys(urls).length,rows.length)
+  for(const [edition,id,number,name] of rows){
+    const card=urls[id]
     const r=discover({by:'card',value:card+'/?ref=search#details'})
     assert.equal(r.matches,1)
     const [c]=r.candidates
