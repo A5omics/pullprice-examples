@@ -256,6 +256,8 @@ For other sets, [turn a card link into a quote or history request](mcp/README.md
 
 **Master Ball or Poké Ball?** [Find 1,653 Japanese Pokémon products by pattern, title or number](japanese-patterns.md) across Pokémon Card 151, Terastal Fest ex, Black Bolt and White Flare. [Compare Pikachu 025/165 without a key](https://api.pull-price.com/try?via=github&product=566726&compare=566573) or match daily prices by UTC date in Python.
 
+[Match Japanese Pokémon IDs in MCP](mcp/README.md#match-japanese-pokémon-cardmarket-ids-to-tcgplayer-ids) offline, then check recorded price dates with Node.js.
+
 [Match Japanese Pokémon TCGplayer and Cardmarket IDs](pokemon-japan.md#match-japanese-pokémon-tcgplayer-ids-to-cardmarket-ids) offline for 421 products in 116 sets. Compare a local EUR guide with up to 100 live USD market quotes in one Python request.
 
 [Check Japanese Pokémon market prices and archived listings with Python](pokemon-japan.md#check-japanese-pokémon-market-prices-and-archived-listings-with-python). Get separate JSON fields for a recent market price, a seller’s asking price or a dated archive reference.

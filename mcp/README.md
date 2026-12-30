@@ -11,7 +11,7 @@ npm ci --ignore-scripts
 node public-config.mjs --verify
 ```
 
-The command starts a temporary stdio server, checks five tools and looks up Charizard ex, Cloud, Nuu and Dodrio using three public set checklists. It writes a Markdown table to stderr with card links, set sources, finishes, market prices, individual quote dates and history previews. Only the configuration JSON goes to stdout. Run `node public-config.mjs` without the flag to check the connection offline after installing the dependencies.
+The command starts a temporary stdio server, checks six tools and looks up Charizard ex, Cloud, Nuu and Dodrio using three public set checklists. It writes a Markdown table to stderr with card links, set sources, finishes, market prices, individual quote dates and history previews. Only the configuration JSON goes to stdout. Run `node public-config.mjs` without the flag to check the connection offline after installing the dependencies.
 
 Merge the `pullprice-public` entry into your [client’s local MCP settings](#connect-an-agent-over-stdio). Keep your other servers. The command writes no settings and includes no API key. Keep the generated paths local and regenerate them after moving the checkout or changing runtimes.
 
@@ -78,6 +78,31 @@ This starts the local stdio server and calls `getBatchHistory` once. The client 
 ```
 
 Count entries in each matching card’s `observations`. Report the dates, printing, product link and USD averages. These can include listings. Never substitute carried days or zeroes for missing observations. To reproduce a chart with gaps, [use the Python CSV exporter](../uuid-history.md#pokémon-tcg-batch-price-history-in-python).
+
+## Match Japanese Pokémon Cardmarket IDs to TCGplayer IDs
+
+The public MCP tool `matchJapanesePokemonIds` uses an offline directory of 421 Japanese cards across 116 sets. It makes no network requests. [Try the browser lookup](https://api.pull-price.com/japanese-pokemon-ids) or run these equivalent commands from the mcp directory after setup.
+
+```sh
+node public-client.mjs japanese cardmarket 557270 551691
+node public-client.mjs japanese tcgplayer 573596 574858
+```
+
+An agent can call the tool with the following arguments.
+
+```json
+{"market":"cardmarket","ids":[557270,551691]}
+```
+
+Check Viridian Forest 068/054 and Altaria GX 239/150 against the linked cards. Supply one to ten distinct numbers from the same marketplace. Results preserve input order. An `outside_sample` result leaves `next` null for the whole batch. An ID match alone gives no price or finish guarantee.
+
+For one or two matches, `next.resolvePublicCardLinks` contains arguments for a live identity check. Use it only if the user wants those card links checked. After confirming the products and printings, [preview the pair without a key](https://api.pull-price.com/try?via=github&product=573596&compare=574858) or run the optional command from `next.observedHistory` with a local `PULLPRICE_KEY`. This separate client uses API requests.
+
+```sh
+node history-report.mjs 573596 574858
+```
+
+Check each returned card ID and printing. Count the entries in `observations` for recorded dates. Prices carried forward are excluded, averages can include listings and a single observation cannot establish a trend. [Directory sources, limitations and Python guide](../pokemon-japan.md#match-japanese-pokémon-tcgplayer-ids-to-cardmarket-ids).
 
 ## Compare Magic retail prices by language and finish
 

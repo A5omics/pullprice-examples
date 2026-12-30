@@ -12,7 +12,7 @@ async function connect(t,read) {
   await Promise.all([server.connect(a),client.connect(b)])
   t.after(async()=>{await client.close();await server.close()})
   const {tools} = await client.listTools()
-  assert.deepEqual(tools.map(tool=>tool.name),['lookupPublicCard','discoverPublicCard','lookupPublicCards','resolvePublicCardLinks','lookupMagicRetail'])
+  assert.deepEqual(tools.map(tool=>tool.name),['lookupPublicCard','discoverPublicCard','lookupPublicCards','resolvePublicCardLinks','lookupMagicRetail','matchJapanesePokemonIds'])
   assert.equal(tools[0].annotations.readOnlyHint,true)
   return params=>client.callTool({name:'lookupPublicCard',arguments:{...query,...params}})
 }
