@@ -64,15 +64,17 @@ def compare(number=None, name=None, *, products=None, page=None, edition=None, r
         if any(pid not in index for pid in products):
             raise ValueError("An ID is outside the seven sample sets. Check the full catalog.")
         result = quotes([index[pid] for pid in products], read, today)
-        if sys.version_info < (3, 10):
-            result["history"] = dict(setup="Price history requires Python 3.10 or later. Rerun this lookup with a supported interpreter.")
-            return result
         # The web form accepts at most two IDs. Never preselect a partial list.
         signup = f"https://{HOST}/signup?via=github"
         if len(products) == 1:
             signup = result["products"][0]["preview"] + "#selected-api"
         elif len(products) == 2:
             signup = result["comparisonPreview"] + "#selected-api"
+        if sys.version_info < (3, 10):
+            result["history"] = dict(
+                signup=signup,
+                setup="Open signup in a browser. The Python history command requires Python 3.10 or later.")
+            return result
         result["history"] = dict(
             signup=signup,
             setup="Set PULLPRICE_KEY locally. Daily averages can include listings. Leave missing days blank.",

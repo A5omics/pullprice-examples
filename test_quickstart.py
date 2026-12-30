@@ -203,7 +203,11 @@ class Quickstart(unittest.TestCase):
         from unittest.mock import patch
         with patch("quickstart.sys.version_info", (3, 9, 6)):
             result = compare(products=[518689], read=gardevoir, today=DAY)
+            pair = compare(products=[487951, 518689], read=gardevoir, today=DAY)
         self.assertEqual(result["products"][0]["marketUsdCents"], 234)
+        self.assertEqual(pair["history"]["signup"], pair["comparisonPreview"] + "#selected-api")
+        self.assertNotIn("command", pair["history"])
+        self.assertEqual(result["history"]["signup"], result["products"][0]["preview"] + "#selected-api")
         self.assertNotIn("command", result["history"])
         self.assertIn("Python 3.10", result["history"]["setup"])
 

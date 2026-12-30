@@ -10,7 +10,7 @@ python3 quickstart.py --products 518689 487951
 
 Check `products` in order. **518689** is the Prize Pack printing and **487951** is Scarlet & Violet. Both are **086/198**. Read `marketUsdCents` only for `quoted` results and check the quote date. A missing price stays blank.
 
-Open `history.signup` to get a free key with both cards selected. Then [run the 30-day history command](#get-30-days-of-price-history-for-your-selection). For three to ten IDs the signup form opens without a selection and `history.command` keeps the full list.
+Open `history.signup` to get a free key with both cards selected. Python 3.9 can open the same signup link, but only Python 3.10+ returns a history command. With Python 3.10+, [run the 30-day history command](#get-30-days-of-price-history-for-your-selection). For three to ten IDs the signup form opens without a selection and `history.command` keeps the full list.
 
 [Search by name](#find-a-card-by-name-and-compare-tcgplayer-ids-across-sets) · [Check a collector number](#check-a-card-price-by-collector-number) · [Set up an MCP agent](mcp/#start-with-a-public-lookup) · [API docs](https://api.pull-price.com/docs?via=github)
 
