@@ -7,6 +7,7 @@ import io
 import json
 import re
 import unicodedata
+import zlib
 
 SETS = {
     "pokemon-prize-pack-series": "pokemon/prize-pack-series-cards-22880",
@@ -28,13 +29,27 @@ def download(edition):
     conn = http.client.HTTPSConnection(HOST, timeout=15)
     try:
         conn.request("GET", f"/prices/{edition}.csv", headers={
-            "Accept": "text/csv", "User-Agent": "PullPrice-Examples/1.0"})
+            "Accept": "text/csv", "Accept-Encoding": "gzip", "User-Agent": "PullPrice-Examples/1.0"})
         response = conn.getresponse()
         if response.status != 200 or response.headers.get_content_type() != "text/csv":
             raise ValueError(f"Cannot read the checklist (HTTP {response.status}).")
         expected = response.length
         data = response.read(LIMIT + 1)
-        if (expected is not None and len(data) != expected) or len(data) > LIMIT or not data.endswith(b"\n"):
+        if (expected is not None and len(data) != expected) or len(data) > LIMIT:
+            raise ValueError("Incomplete or oversized checklist.")
+        encoding = response.getheader("Content-Encoding", "identity").strip().lower()
+        if encoding == "gzip":
+            # Bound the expanded body too. Reject a truncated trailer or any extra member.
+            decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+            try:
+                data = decoder.decompress(data, LIMIT + 1)
+            except zlib.error as error:
+                raise ValueError("Invalid compressed checklist.") from error
+            if not decoder.eof or decoder.unused_data or decoder.unconsumed_tail:
+                raise ValueError("Incomplete or oversized compressed checklist.")
+        elif encoding != "identity":
+            raise ValueError("Unsupported checklist encoding.")
+        if len(data) > LIMIT or not data.endswith(b"\n"):
             raise ValueError("Incomplete or oversized checklist.")
         return data.decode("utf-8-sig")
     finally:
