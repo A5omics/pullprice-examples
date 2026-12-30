@@ -7,18 +7,20 @@ const args=process.argv.slice(2)
 const markdown=args[0]==='report'
 const [edition,by,value,page='1',extra] = markdown ? ['auto','batch',...args.slice(1)] : args
 const includeMarket=edition==='prices'
+const fab=edition==='fab'
 const japanese=edition==='japanese'
 const retail=edition==='retail'
 const links=edition==='links'||includeMarket||retail
 const batch=by==='batch'
 const values=args.slice(markdown?1:2)
-if (japanese ? !['cardmarket','tcgplayer'].includes(by) || !values.length || values.length>10 ||
+if (fab ? args.length!==2 : japanese ? !['cardmarket','tcgplayer'].includes(by) || !values.length || values.length>10 ||
     values.some(v=>!(/^[1-9][0-9]{0,8}$/).test(v)) : links ? !by || process.argv.length>5 : !value || (batch ? values.length>10 : extra !== undefined || !/^[1-9][0-9]*$/.test(page))) {
   console.error('Usage: node public-client.mjs EDITION number|name|product VALUE [PAGE]')
   console.error('   or: node public-client.mjs EDITION batch PRODUCT_ID [PRODUCT_ID ...]')
   console.error('   or: node public-client.mjs links|prices|retail CARD_URL [CARD_URL]')
   console.error('   or: node public-client.mjs report PRODUCT_ID [PRODUCT_ID ...]')
   console.error('   or: node public-client.mjs japanese cardmarket|tcgplayer ID [ID ...]')
+  console.error('   or: node public-client.mjs fab COLLECTOR_NUMBER_OR_PRODUCT_ID')
   process.exit(1)
 }
 const client = new Client({name:'pullprice-public-example',version:'1.0.0'})
@@ -27,7 +29,7 @@ try {
     command:process.execPath,env:readerEnv(process.env.PATH),
     args:[fileURLToPath(new URL('public-server.mjs',import.meta.url))]
   }))
-  const result = await client.callTool(japanese ?
+  const result = await client.callTool(fab ? {name:'matchFabMarvelPair',arguments:{value:by}} : japanese ?
     {name:'matchJapanesePokemonIds',arguments:{market:by,ids:values.map(Number)}} :
     retail ? {name:'lookupMagicRetail',arguments:{urls:process.argv.slice(3)}} :
     links ? {name:'resolvePublicCardLinks',arguments:{urls:process.argv.slice(3),includeMarket}} :

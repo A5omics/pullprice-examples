@@ -1,3 +1,4 @@
+import {matchFabPair} from './fab-pairs.mjs'
 import {japaneseMatches} from './japanese-ids.mjs'
 import {readerEnv} from './public-env.mjs'
 import {cardLinks} from '../card-link.mjs'
@@ -339,6 +340,18 @@ export function publicServer(read = lookup, batch = lookupBatch) {
       return {structuredContent:data,content:[{type:'text',text:JSON.stringify(data)}]}
     } catch {
       return {isError:true,content:[{type:'text',text:'Use distinct numeric marketplace IDs and check the Japanese directory revision.'}]}
+    }
+  })
+  server.registerTool('matchFabMarvelPair',{
+    description:'Find both Normal and Marvel Cold Foil Flesh and Blood printings offline by collector number (MST001) or TCGplayer product ID (543928). Covers 133 pairs in 17 sets. No price or key. A number alone selects neither finish. Preserve outside_sample. Use lookup for public quotes with dates and sources, or preview for history. Never infer a price from the other finish.',
+    inputSchema:z.strictObject({value:z.string().trim().regex(/^(?:[a-zA-Z]{3}[0-9]{3}|[1-9][0-9]{0,8})$/)}),
+    annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false,idempotentHint:true}
+  },async ({value})=>{
+    try{
+      const data=matchFabPair(value)
+      return {structuredContent:data,content:[{type:'text',text:JSON.stringify(data)}]}
+    }catch{
+      return {isError:true,content:[{type:'text',text:'Check the local Flesh and Blood pair directory revision.'}]}
     }
   })
   return server

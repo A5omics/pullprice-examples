@@ -81,6 +81,17 @@ Count entries in each matching card’s `observations`. Report the dates, printi
 
 ## Find Flesh and Blood Marvel pairs
 
+Use the public MCP server to identify the two products behind a printed number. The December 30, 2026 directory covers 133 pairs in 17 sets. The lookup runs offline after setup.
+
+```sh
+node public-client.mjs fab MST001
+node public-client.mjs fab 543928
+```
+
+Ask an agent to call `matchFabMarvelPair` with `{"value":"MST001"}`. Both Nuu cards say MST001. The result keeps Normal (551458) and Marvel Cold Foil (543928) separate. A collector number leaves `selectedProductId` null. A TCGplayer ID selects that exact product while keeping both rows in Normal, Cold Foil order. An `outside_sample` result means the directory has no match.
+
+For quotes, call the tool named in `lookup.name` with `lookup.arguments`. Check both product IDs, card IDs and printings against the directory. Use only `quoted` market amounts, divide cents by 100 and cite each page, source and quote date. Public checklists cover only a subset of sets. Leave unavailable amounts blank. Open [the Nuu history preview](https://api.pull-price.com/try?via=github&product=551458&compare=543928) or use the returned `preview` for another pair. Choose **Value your copies** under the charts to set quantities when both cards have a price on a shared date.
+
 [Resolve 133 Normal and Marvel Cold Foil pairs offline](../flesh-and-blood-history.md) with Python 3.10+. From this directory run `python3 ../fab_marvel.py MST001`. Check both product links before using the returned IDs. From the repository root, run the returned Node.js command locally with PULLPRICE_KEY to get observed history. Keep credentials out of agent prompts.
 
 ## Match Japanese Pokémon Cardmarket IDs to TCGplayer IDs

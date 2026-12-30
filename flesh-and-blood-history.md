@@ -9,6 +9,8 @@ Nuu, Alluring Desire and its Marvel version both say **MST001**. A collector num
 
 [December 2026 API snapshot](nuu-history-2026-12-30.json) from TCGplayer through TCGCSV. The history series records a daily average that can include listings. The market quote uses its own date and basis. Neither figure establishes a completed sale.
 
+Using an agent? [Look up both products with the public MCP server](mcp/#find-flesh-and-blood-marvel-pairs) and follow the returned links to check dated quotes.
+
 ## Run the offline comparison
 
 ```sh
