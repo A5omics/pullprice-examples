@@ -47,3 +47,23 @@ class PublicBatch(unittest.TestCase):
         for read in (feed(), feed(row(1), row(2), row(2)), feed(row(1), row(3, "NaN"))):
             with self.assertRaises(ValueError):
                 batch(EDITION, [1, 2], read)
+
+    def test_one_parse_and_full_validation_even_after_all_matches(self):
+        from unittest.mock import patch
+        parse = reader["csv"].reader
+        with patch.object(reader["csv"], "reader", wraps=parse) as parser:
+            result = batch(EDITION, [2, 3, 1, 4], feed(row(1), row(2)))
+            self.assertEqual(result["missingProductIds"], [3, 4])
+            self.assertEqual(parser.call_count, 1)
+        with self.assertRaises(ValueError):
+            batch(EDITION, [1], feed(row(1), row(2, "NaN")))
+
+    def test_no_mixed_query_or_invalid_list_before_download(self):
+        read = feed(row(1))
+        for params in [dict(product=1), dict(number="MST001"), dict(name="Nuu")]:
+            with self.assertRaises(ValueError):
+                reader["lookup"](EDITION, products=[1], read=read, **params)
+        for bad in ("1", {1}, [1.0], [False], [0], []):
+            with self.assertRaises(ValueError):
+                reader["lookup"](EDITION, products=bad, read=read)
+        read.assert_not_called()

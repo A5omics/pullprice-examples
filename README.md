@@ -44,6 +44,12 @@ python3 public_prices.py fab-part-the-mistveil MST001
 python3 public_prices.py fab-welcome-to-rathe WTR000
 ```
 
+**Have several TCGplayer IDs in one set?** Compare the Marvel and regular versions of Nuu with one checklist download. Pass up to ten distinct IDs. The reader validates the entire file once, returns matches in request order and lists absent IDs in `missingProductIds`. A matched product can still have a blank price.
+
+```sh
+python3 public_prices.py fab-part-the-mistveil --products 543928 551458
+```
+
 **Already know the name and number?** Use both to check a live price. The name can be partial. The number after `#` must match exactly, including leading zeros. The first example narrows Final Fantasy #10 to Cloud. The second keeps both Nuu printings.
 
 ```sh

@@ -48,10 +48,10 @@ def normalized_title(value):
     return " ".join("".join(c if c.isalnum() else " " for c in chars).split())
 
 
-def lookup(edition, number=None, *, name=None, product=None, read=download, today=None):
+def lookup(edition, number=None, *, name=None, product=None, products=None, read=download, today=None):
     """Return every matching product. Never combine treatments or infer a selection."""
-    if edition not in SETS or sum(x is not None for x in (number, name, product)) != 1:
-        raise ValueError("Choose a supported set and exactly one of number, name or product ID.")
+    if edition not in SETS or sum(x is not None for x in (number, name, product, products)) != 1:
+        raise ValueError("Choose a supported set and exactly one of number, name, product ID or product list.")
     if number is not None and (not isinstance(number, str) or number != number.strip()
                                or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9./ -]{0,49}", number)):
         raise ValueError("Use the exact collector number, including leading zeros.")
@@ -60,6 +60,13 @@ def lookup(edition, number=None, *, name=None, product=None, read=download, toda
         raise ValueError("Use at least three characters of the card name.")
     if product is not None and (type(product) is not int or not 1 <= product <= 999999999):
         raise ValueError("Use a numeric TCGplayer product ID.")
+    ids = None
+    if products is not None:
+        if (not isinstance(products, (list, tuple)) or not 1 <= len(products) <= 10
+                or any(type(i) is not int or not 1 <= i <= 999999999 for i in products)
+                or len(set(products)) != len(products)):
+            raise ValueError("Use 1 to 10 distinct product IDs.")
+        ids = set(products)
     term = name.strip().casefold() if name is not None else None
     # Keep literal matches, including short punctuation-heavy titles. Only
     # broaden a name when at least three letters or digits remain.
@@ -108,15 +115,22 @@ def lookup(edition, number=None, *, name=None, product=None, read=download, toda
                 or (printed is not None and num.lower() == printed and term in normalized_title(title))
                 or (printed is None and term is not None
                     and (term in title.casefold() or (folded and folded in normalized_title(title))))
-                or product == int(pid)):
+                or product == int(pid) or (ids is not None and int(pid) in ids)):
             matches.append(dict(tcgplayerProductId=int(pid), name=title, collectorNumber=num,
                                 printing=finish or None, status=status, marketUsdCents=cents,
                                 asOf=stamp or None, basis=basis or None, card=url,
                                 preview=f"https://{HOST}/try?via=github&product={pid}"))
     if not seen:
         raise ValueError("Empty checklist.")
-    return dict(source=f"https://{HOST}/prices/{edition}.csv", checkedUTC=today.isoformat(),
-                matches=len(matches), products=matches)
+    # Finish validating the entire checklist before exposing any price.
+    if ids is not None:
+        index = {item["tcgplayerProductId"]: item for item in matches}
+        matches = [index[i] for i in products if i in index]
+    result = dict(source=f"https://{HOST}/prices/{edition}.csv", checkedUTC=today.isoformat(),
+                  matches=len(matches), products=matches)
+    if ids is not None:
+        result["missingProductIds"] = [i for i in products if i not in index]
+    return result
 
 
 if __name__ == "__main__":
@@ -124,9 +138,11 @@ if __name__ == "__main__":
     parser.add_argument("edition", choices=SETS)
     parser.add_argument("--name", help="Part of the name, optionally followed by # and the exact number, e.g. Cloud #10")
     parser.add_argument("--product", type=int, help="Exact TCGplayer product ID")
+    parser.add_argument("--products", nargs="+", type=int, help="Up to ten distinct TCGplayer IDs in one set")
     parser.add_argument("number", nargs="?", help="Exact number on the card, for example 199/165")
     args = parser.parse_args()
     try:
-        print(json.dumps(lookup(args.edition, args.number, name=args.name, product=args.product), indent=2))
+        print(json.dumps(lookup(args.edition, args.number, name=args.name, product=args.product,
+                                products=args.products), indent=2))
     except (ValueError, OSError, http.client.HTTPException, csv.Error) as exc:
         parser.exit(1, f"Lookup failed. {exc}\n")
