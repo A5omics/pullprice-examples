@@ -11,10 +11,10 @@ test('setup rejects unreviewed bytes before writing a server',async t=>{
  const path=join(dir,'setup.mjs')
  await copyFile(new URL('./setup.mjs',import.meta.url),path)
  t.mock.method(globalThis,'fetch',async (url,options)=>{
-   assert.equal(url,'https://api.pull-price.com/agents/pullprice-mcp.mjs?version=1.4.0')
+   assert.equal(url,'https://api.pull-price.com/agents/pullprice-mcp.mjs?version=1.4.1')
    assert.equal(options.redirect,'error')
    return new Response('unexpected download')
  })
- await assert.rejects(import(pathToFileURL(path).href),/differs from v1.4.0/)
+ await assert.rejects(import(pathToFileURL(path).href),/differs from v1.4.1/)
  assert.deepEqual(await readdir(dir),['setup.mjs'])
 })

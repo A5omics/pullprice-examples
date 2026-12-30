@@ -19,15 +19,25 @@ def valid_number(number):
             and not re.search(r"pp_(live|test)_|bearer |://|www\.|\S//\S", number, re.I))
 
 
+def valid_title(name):
+    """Accept printed punctuation. Keep links, emails and credentials out of requests."""
+    if not isinstance(name, str) or not 1 <= len(name) <= 300 or name.strip() != name or not name.isprintable():
+        return False
+    if name in ("_____", "______") or name.lower() == r"mm:\copy":
+        return True
+    return (any(c.isalnum() for c in name)
+            and not re.search(r"\\|://|^//|^.{0,2}//.{0,2}$|www\.|pp_(?:live|test)_|"
+                              r"\bbearer\s+[a-z0-9._~+/-]{10,}|^bearer\s+[a-z0-9._~+/-]+$|"
+                              r"@(?!(?:ignister|gic|r\b|tell1te|ze|ster))|@[^ ]*\.", name, re.I))
+
+
 def search(name, game, *, set_code=None, number=None, page=1, key=None, exact_title=None, exact=False):
     """Fetch one page of candidates, preserving separate cards with a shared product."""
     if type(exact) is not bool or (exact and exact_title is not None):
         raise ValueError("Choose either exact search or a local title filter.")
     if exact:
-        if (not isinstance(name, str) or not 1 <= len(name) <= 300 or name.strip() != name
-                or not name.isprintable() or not any(c.isalnum() for c in name)
-                or re.search(r"@|_|://|www\.|bearer |\S//|//\S", name, re.I)):
-            raise ValueError("Use a full catalog title of 1–300 characters. Separate // with spaces.")
+        if not valid_title(name):
+            raise ValueError("Use a full catalog title of 1–300 characters. Preserve punctuation and spacing.")
     elif (not isinstance(name, str) or not 3 <= len(name) <= 80 or name.strip() != name
             or not name.isprintable() or not 1 <= len(name.split()) <= 6
             or not any(c.isalnum() for c in name) or any(x in name.lower() for x in

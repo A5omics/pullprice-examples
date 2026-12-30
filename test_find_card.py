@@ -125,3 +125,12 @@ class Search(unittest.TestCase):
         with self.assertRaises(app.api.PullPriceError):
             app.lookup(**ARGS, exact=True, card_id=CARD["id"], days=30)
         self.request.assert_called_once()
+
+    def test_literal_catalog_symbols_and_credential_guards(self):
+        for title in ["Pikari @Ignister", "Madoka//Dub", "Bearer of Memory", "Island Bearer Francis",
+                      "_____", "______", "MM:\\Copy", "100%", "Yami_Makina", "A…B"]:
+            self.request.return_value = page(dict(CARD, name=title))
+            self.assertEqual(app.search(title, "pokemon", key=ARGS["key"], exact=True)["data"][0]["name"], title)
+            self.assertEqual(parse_qs(urlsplit(self.request.call_args.args[0]).query)["exact_name"], [title])
+        for value in ["user@ignister.com", "//example.org", "some pp_live_abc", "Authorization: Bearer abc123456789"]:
+            self.assertFalse(app.valid_title(value))

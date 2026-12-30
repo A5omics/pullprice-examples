@@ -308,3 +308,15 @@ test('exact mode keeps a printed star and page without making a choice by rank',
  assert.equal((await run(call,cmd)).data[0].id,card.id)
  await assert.rejects(run(async()=>({data:[{...card,name:'Goro'}]}),[...cmd,'--id',card.id]),/Unconfirmed/)
 })
+
+test('exact mode preserves catalog punctuation and rejects credentials before searching',async()=>{
+ for(const title of ['Pikari @Ignister','Madoka//Dub','Island Bearer Francis','_____','______','MM:\\Copy','Cloud…','Yami_Makina']){
+  await run(async(_,args)=>{
+    assert.equal(args.exact_name,title)
+    return {data:[]}
+  },['exact',title,'--game','magic'])
+ }
+ for(const value of ['user@ignister.com','//example.org','some pp_live_abc','Bearer secret','Authorization: Bearer abc123456789']){
+  await assert.rejects(run(assert.fail,['exact',value,'--game','magic']),/Invalid title/)
+ }
+})

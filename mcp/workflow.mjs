@@ -11,7 +11,7 @@ function integer(value, max) {
   return Number(value)
 }
 
-const exactTitle = new RegExp(String.raw`^(?! )(?!.* $)(?=.*[\p{L}\p{N}])(?!.*(?:[\p{C}@_]|:\/\/|[Ww]{3}\.|[Bb][Ee][Aa][Rr][Ee][Rr]\s|\S\/\/|\/\/\S))[\p{L}\p{N}\p{M} .,!?'"’():+#&/–*%$\[\]|-]+$`, 'u')
+const exactTitle = new RegExp(String.raw`^(?:_{5,6}|[Mm][Mm]:\\[Cc][Oo][Pp][Yy]|(?! )(?!.* $)(?=.*[\p{L}\p{N}])(?!\/\/)(?!.{0,2}\/\/.{0,2}$)(?!.*(?:[\p{C}]|:\/\/|[Ww]{3}\.|[Pp]{2}_(?:[Tt][Ee][Ss][Tt]|[Ll][Ii][Vv][Ee])_|\b[Bb][Ee][Aa][Rr][Ee][Rr]\s+[a-zA-Z0-9._~+\/-]{10,}|^[Bb][Ee][Aa][Rr][Ee][Rr]\s+[a-zA-Z0-9._~+\/-]+$|@(?![Ii][Gg][Nn][Ii][Ss][Tt][Ee][Rr]|[Gg][Ii][Cc]|[Rr]\b|[Tt][Ee][Ll]{2}1[Tt][Ee]|[Zz][Ee]|[Ss][Tt][Ee][Rr])|@[^ ]*\.))[\p{L}\p{N}\p{M} .,!?'"’():+#&/–*%$\[\]|…_=~@“”·\x60;{}—•-]+)$`, 'u')
 function custom(args, exact) {
   const options = Object.fromEntries(['game','set','number','page','id','days','view'].map(k=>[k,{type:'string'}]))
   const {values:v, positionals, tokens} = parseArgs({args, options, allowPositionals:true, tokens:true})
