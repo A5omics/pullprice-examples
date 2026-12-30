@@ -311,6 +311,8 @@ node client.mjs search "Nuu" --game flesh-blood-tcg --set mst-23476 --number MST
 node client.mjs search "Yone #181*/167" --game riftbound-league-of-legends-trad --set rad-24819
 ~~~
 
+In the Yone example, keep the star in `181*/167`. The search sends `q=Yone` and `collector_number=181*/167`. Dropping the star selects a different printing.
+
 Search returns up to five candidates. If `nextPage` is present and non-null, repeat the same search with `--page` and that number. Keep all filters and the page when confirming. Choose by printing details and card link. If you confirm the Charizard printing from the earlier example, these commands fetch its quote and history.
 
 ~~~sh
@@ -322,14 +324,13 @@ Each confirmed command repeats the search and checks the selected card is still 
 
 Run `node client.mjs --help` for syntax or `node --test workflow.test.mjs` for offline tests. For agent configuration see the [MCP guide](https://api.pull-price.com/agents#mcp) and [OpenAPI schema](https://api.pull-price.com/agents/openapi.json).
 
-### Identify a card from a PullPrice link
+## Identify a card from a PullPrice link
 
 After [connecting the public server](#connect-an-agent-over-stdio), ask “Use resolvePublicCardLinks on these two Dodrio links. Show me the sets and finishes before looking up either price.” The cards share the number 085/165. Their histories belong to different products.
 
+Pass this JSON to `resolvePublicCardLinks` on the public server. No API key is needed.
+
 ```json
-
-Keep the star when copying a collector number. The quoted search above sends `q=Yone` and literal `collector_number=181*/167`. Dropping the star selects a different printing. If a number is shared, confirm the title and product ID before requesting prices.
-
 {"urls":["https://pull-price.com/cards/pokemon/prize-pack-series-cards-22880/dodrio-085-165-cosmos-holo-085-165","https://pull-price.com/cards/pokemon/mew-23237/dodrio-085-165"]}
 ```
 

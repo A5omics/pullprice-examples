@@ -537,3 +537,13 @@ test('card lookup distinguishes missing pages and unsafe input',()=>{
   for(const value of ['https://pull-price.com.example/cards/game/set/id','https://pull-price.com/cards/game/../id','http://pull-price.com/cards/game/set/id','https://pull-price.com/cards/game/set/id%2Fx'])
     assert.throws(()=>discover({by:'card',value}))
 })
+
+test('public MCP guide provides parseable server settings and exact Dodrio tool arguments',()=>{
+  const guide=readFileSync(new URL('README.md',import.meta.url),'utf8')
+  const examples=Array.from(guide.matchAll(/^```json\r?\n([\s\S]*?)^```\r?$/gm),m=>JSON.parse(m[1]))
+  assert.deepEqual(examples.find(x=>x.mcpServers)?.mcpServers['pullprice-public'],{
+    command:'node',args:['/absolute/path/to/pullprice-examples/mcp/public-server.mjs']
+  })
+  assert.deepEqual(examples.find(x=>x.urls),{urls:links})
+  assert.ok(guide.includes('node public-client.mjs links '+links.join(' ')))
+})
