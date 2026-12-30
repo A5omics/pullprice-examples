@@ -11,7 +11,7 @@ npm ci --ignore-scripts
 node public-config.mjs --verify
 ```
 
-The command starts a temporary stdio server, checks six tools and looks up Charizard ex, Cloud, Nuu and Dodrio using three public set checklists. It writes a Markdown table to stderr with card links, set sources, finishes, market prices, individual quote dates and history previews. Only the configuration JSON goes to stdout. Run `node public-config.mjs` without the flag to check the connection offline after installing the dependencies.
+The command starts a temporary stdio server, checks seven tools and looks up Charizard ex, Cloud, Nuu and Dodrio using three public set checklists. It writes a Markdown table to stderr with card links, set sources, finishes, market prices, individual quote dates and history previews. Only the configuration JSON goes to stdout. Run `node public-config.mjs` without the flag to check the connection offline after installing the dependencies.
 
 Merge the `pullprice-public` entry into your [client’s local MCP settings](#connect-an-agent-over-stdio). Keep your other servers. The command writes no settings and includes no API key. Keep the generated paths local and regenerate them after moving the checkout or changing runtimes.
 
