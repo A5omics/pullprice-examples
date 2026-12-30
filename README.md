@@ -12,7 +12,21 @@ Check `products` in order. **518689** is the Prize Pack printing and **487951** 
 
 Open `history.signup` to get a free key with both cards selected. Python 3.9 can open the same signup link, but only Python 3.10+ returns a history command. With Python 3.10+, [run the 30-day history command](#get-30-days-of-price-history-for-your-selection). For three to ten IDs the signup form opens without a selection and `history.command` keeps the full list.
 
-[Check up to ten IDs across Pokémon, Magic and Flesh and Blood with MCP](mcp/#compare-pokémon-magic-and-flesh-and-blood-prices-without-a-key) · [Search by name](#find-a-card-by-name-and-compare-tcgplayer-ids-across-sets) · [Check a collector number](#check-a-card-price-by-collector-number) · [Set up an MCP agent](mcp/#start-with-a-public-lookup) · [API docs](https://api.pull-price.com/docs?via=github)
+[Check up to ten IDs across Pokémon, Magic and Flesh and Blood with MCP](mcp/#compare-pokémon-magic-and-flesh-and-blood-prices-without-a-key) · [Paste a TCGplayer link](#check-a-tcgplayer-product-url-with-python) · [Search by name](#find-a-card-by-name-and-compare-tcgplayer-ids-across-sets) · [Check a collector number](#check-a-card-price-by-collector-number) · [Set up an MCP agent](mcp/#start-with-a-public-lookup) · [API docs](https://api.pull-price.com/docs?via=github)
+
+## Check a TCGplayer product URL with Python
+
+Paste a direct HTTPS product link into `--products`. You can mix up to ten distinct links and numeric IDs from the [seven public sets](#look-up-a-card-price-without-an-api-key). This example compares Pokémon 151 Charizard ex with Magic Final Fantasy Cloud.
+
+```sh
+python3 quickstart.py --products https://www.tcgplayer.com/product/517045 630870
+```
+
+The script extracts the ID locally and downloads only the matching PullPrice checklists. Use a clean link without tracking parameters. Verify the returned name, set and printing. A link filtered by condition, language or finish still identifies only a product. A market quote does not establish the cost of a specific listing.
+
+[Preview the same two histories](https://api.pull-price.com/try?via=github&product=517045&compare=630870) or run the returned `history.command` with a local key. For PullPrice card pages use `--links` below.
+
+If any ID falls outside the seven sets, the command exits with status 1 before downloading prices. Read `outsideProductIds` in the JSON on standard error. For one or two products, open `preview` to check the entire selection. For larger lists, use the [full catalog finder](https://api.pull-price.com/find). A sample miss does not establish whether PullPrice has a price.
 
 ## Get a market price from a PullPrice card link
 

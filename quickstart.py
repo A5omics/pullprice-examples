@@ -9,6 +9,31 @@ from pathlib import Path
 from public_prices import SETS, HOST, download, lookup, normalized_title
 
 
+def product_id(text):
+    """Extract a decimal ID locally. Never request the pasted URL or copy its tracking fields."""
+    if isinstance(text, str) and len(text) <= 512 and text.isprintable() and "\\" not in text:
+        if re.fullmatch(r"[1-9][0-9]{0,8}", text):
+            return int(text)
+        match = re.fullmatch(
+            r"https://(?:www\.)?tcgplayer\.com/product/([1-9][0-9]{0,8})"
+            r"(?:/[a-z0-9_-]+)?/?(?:[?#]\S*)?", text, re.ASCII | re.IGNORECASE)
+        if match:
+            return int(match[1])
+    raise ValueError("Use a numeric ID or direct HTTPS TCGplayer product link.")
+
+
+class OutsideSample(ValueError):
+    """A directory miss is not proof of missing coverage in the full catalog."""
+
+    def __init__(self, ids, missing):
+        super().__init__("An ID is outside the seven sample sets. Check the full catalog.")
+        self.report = dict(status="outside_sample", sampleSets=len(SETS), matches=0, products=[],
+                           outsideProductIds=missing, finder=f"https://{HOST}/find",
+                           next="Check each product and finish in the full catalog. No prices returned.")
+        if len(ids) <= 2:
+            self.report["preview"] = f"https://{HOST}/try?via=github&product=" + "&compare=".join(map(str, ids))
+
+
 def directory():
     path = Path(__file__).with_name("mcp") / "public-directory.json"
     rows = json.loads(path.read_text(encoding="utf-8"))
@@ -61,8 +86,9 @@ def compare(number=None, name=None, *, products=None, page=None, edition=None, r
                 or len(set(products)) != len(products)):
             raise ValueError("Use only 1 to 10 distinct numeric product IDs.")
         index = {row[1]: row for row in directory()}
-        if any(pid not in index for pid in products):
-            raise ValueError("An ID is outside the seven sample sets. Check the full catalog.")
+        missing = [pid for pid in products if pid not in index]
+        if missing:
+            raise OutsideSample(products, missing)
         result = quotes([index[pid] for pid in products], read, today)
         # The web form accepts at most two IDs. Never preselect a partial list.
         signup = f"https://{HOST}/signup?via=github"
@@ -221,7 +247,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("number", nargs="?", help="Exact collector number, such as 086/198")
     parser.add_argument("--name", help="Optional part of the card name, such as Cloud")
-    parser.add_argument("--products", nargs="+", help="1 to 10 confirmed TCGplayer IDs across sample sets")
+    parser.add_argument("--products", nargs="+", help="1 to 10 distinct IDs or direct HTTPS TCGplayer product links")
     parser.add_argument("--links", nargs="+", help="One or two PullPrice card URLs. Public quotes cover seven sets")
     parser.add_argument("--page", type=int, help="Name search page, starting at 1 (20 results each)")
     parser.add_argument("--set", dest="edition", choices=sorted(SETS), help="Limit a name search to one public set")
@@ -240,10 +266,19 @@ if __name__ == "__main__":
     try:
         ids = None
         if args.products:
-            if any(not re.fullmatch(r"[1-9][0-9]{0,8}", value) for value in args.products):
-                raise ValueError("Invalid product ID.")
-            ids = [int(value) for value in args.products]
-        print(json.dumps(compare(args.number, args.name, products=ids, page=args.page, edition=args.edition), indent=2))
+            try:
+                ids = [product_id(value) for value in args.products]
+            except ValueError:
+                parser.exit(1, "Use a numeric ID or a direct https://www.tcgplayer.com/product/ID link.\n")
+            if len(ids) > 10 or len(set(ids)) != len(ids):
+                parser.exit(1, "Use up to ten distinct TCGplayer products.\n")
+        result = compare(args.number, args.name, products=ids, page=args.page, edition=args.edition)
+        if args.products and any("/" in value for value in args.products):
+            result["linkScope"] = ("Only product IDs were used. Check the returned printing. Link filters for "
+                                   "condition, language and finish do not select the quote.")
+        print(json.dumps(result, indent=2))
+    except OutsideSample as error:
+        parser.exit(1, json.dumps(error.report) + "\n")
     except Exception:
         if args.page is not None or args.edition is not None:
             parser.exit(1, "Check --name without a collector number, start at --page 1 and choose --set from setCounts.\n")
