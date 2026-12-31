@@ -32,7 +32,22 @@ node public-client.mjs report 543928 551458
 
 The first command returns a Markdown table across three games. The second compares two versions of Nuu, Alluring Desire with collector number MST001. Check the card links for the artwork and verify the finish before using the [two-card history preview](https://api.pull-price.com/try?via=github&product=543928&compare=551458). To save a report, redirect stdout to a new Markdown file.
 
-Pass one to ten distinct TCGplayer product IDs, direct product links or complete PullPrice card page titles. The local client calls `lookupPublicCards` once with edition `auto`. Each row links to the set CSV and shows its own USD market date. The check date records when the checklist was read. Quotes can have different dates. Blank amounts include missing finishes, asking prices and observations older than seven days. A missing match only describes the seven public sets. The report keeps the original order and never totals an incomplete collection.
+Pass one to ten distinct TCGplayer product IDs, direct product links, HTTPS PullPrice card links or complete PullPrice card page titles. The local client calls `lookupPublicCards` once with edition `auto`. Each row links to the set CSV and shows its own USD market date. The check date records when the checklist was read. Quotes can have different dates. Blank amounts include missing finishes, asking prices and observations older than seven days. A missing match only describes the seven public sets. The report keeps the original order and never totals an incomplete collection.
+
+### Compare prices from card links
+
+Copy the card page address from a search result or browser. From the mcp directory, try this three-game report.
+
+```sh
+node public-client.mjs report \
+  https://pull-price.com/cards/pokemon/mew-23237/charizard-ex-199-165-199-165 \
+  https://pull-price.com/cards/magic/fin-24219/cloud-midgar-mercenary-10 \
+  https://pull-price.com/cards/flesh-blood-tcg/mst-23476/nuu-alluring-desire-marvel-mst001
+```
+
+For an agent, call `lookupPublicCards` with `edition` set to `auto` and the three URLs in `values`. Expect IDs 517045, 630870 and 543928 in order. You can mix links, titles and IDs. Use each product once.
+
+The client matches links locally against seven public sets, ignores query strings and fragments, and checks the matched products against public set files. It never follows the pasted address. Use clean links without private parameters. If any card link falls outside the directory, the batch stops before downloading prices. Check one or two such links with `node public-client.mjs links CARD_URL` and confirm the printing before requesting history.
 
 ### Check prices from copied page titles
 

@@ -78,3 +78,31 @@ test('a title absent in the current feed keeps its place without a price or comp
   assert.equal(data.comparisonPreview,undefined)
   assert.match(report([nuu,cloud],data),/543928 .*No public match.*\n\| 630870/)
 })
+
+test('card links, titles and IDs share a single ordered report with private parameters stripped',async t=>{
+  const {run,calls}=await session(t)
+  const url=id=>discover({by:'product',value:id}).candidates[0].card
+  const values=[url('543928')+'/?token=private#secret',cloud,link,'551458']
+  const data=(await run(values)).structuredContent
+  assert.deepEqual(data.products.map(p=>p.tcgplayerProductId),[543928,630870,517045,551458])
+  const text=report(values,data)
+  assert.match(text,/node history-report.mjs 543928 630870 517045 551458/)
+  assert.ok(text.includes(url('543928')))
+  assert.equal(calls.length,3)
+  assert.doesNotMatch(text+JSON.stringify([data,calls]),/private|secret/)
+  const broken=await session(t,{row:{card:url('517045')}})
+  assert.equal((await broken.run([url('543928')])).isError,true)
+})
+
+test('unrecognized, duplicate or out-of-scope card pages stop before any reader call',async t=>{
+  const {run,calls}=await session(t)
+  const url=discover({by:'product',value:'543928'}).candidates[0].card
+  for(const value of [url+'/../other',url+'-unknown',url.replace('.com/','.com.evil/'),
+      url.replace('https','http'),url.replace('/cards/','/cards/%2e/'),url+'?x=private\n',nuu,'543928']){
+    const result=await run([url,value])
+    assert.equal(result.isError,true)
+    assert.doesNotMatch(JSON.stringify(result),/private|evil/)
+  }
+  assert.equal((await run([url],'fab-part-the-mistveil')).isError,true)
+  assert.equal(calls.length,0)
+})

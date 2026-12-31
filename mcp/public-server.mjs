@@ -239,7 +239,7 @@ export function publicServer(read = lookup, batch = lookupBatch) {
     }
   })
   server.registerTool('lookupPublicCards',{
-    description:'Use edition=auto for 1 to 10 distinct TCGplayer IDs, product links or full PullPrice browser titles across seven public sets, including different games. Keep the set and | PullPrice suffix. Confirm the selected printings before comparing. Never guess from partial names. Downloads each matched set once. Check each row’s source, edition and checkedUTC. unresolvedProductIds have no unique directory match. For 3–10 IDs or incomplete auto results, offer fullCatalog.signup and fullCatalog.history for the entire selection. Show fullCatalog.estimate before any keyed request. Do not run commands without approval. Never ask for a key in chat or total a partial list. Or compare 1 to 10 distinct TCGplayer IDs or product links from one public set in one checklist download. Matched products retain input order. missingProductIds are absent from this set. A null marketUsdCents means no qualifying price. Keep printings and dates separate. For a fully matched two-ID request, offer comparisonPreview for both price histories. Each row also has a preview link. A single product lookup can reuse the matching row for up to 60 seconds.',
+    description:'Use edition=auto for 1 to 10 distinct TCGplayer IDs, product links, HTTPS PullPrice card URLs or full PullPrice browser titles across seven public sets, including different games. For titles keep the set and | PullPrice suffix. For links outside these sets use resolvePublicCardLinks. Confirm the selected printings before comparing. Never guess from partial names. Downloads each matched set once. Check each row’s source, edition and checkedUTC. unresolvedProductIds have no unique directory match. For 3–10 IDs or incomplete auto results, offer fullCatalog.signup and fullCatalog.history for the entire selection. Show fullCatalog.estimate before any keyed request. Do not run commands without approval. Never ask for a key in chat or total a partial list. Or compare 1 to 10 distinct TCGplayer IDs or product links from one public set in one checklist download. Matched products retain input order. missingProductIds are absent from this set. A null marketUsdCents means no qualifying price. Keep printings and dates separate. For a fully matched two-ID request, offer comparisonPreview for both price histories. Each row also has a preview link. A single product lookup can reuse the matching row for up to 60 seconds.',
     inputSchema:z.strictObject({edition:z.union([edition,z.literal('auto')]),values:z.array(z.string().min(1).max(512)).min(1).max(10)}),
     annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:true}
   },async ({edition,values})=>{
@@ -248,7 +248,7 @@ export function publicServer(read = lookup, batch = lookupBatch) {
       if (edition==='auto') ({ids,titles}=batchSelection(values))
       else ids=values.map(productId)
     } catch {
-      return {isError:true,content:[{type:'text',text:'Use distinct IDs, TCGplayer links or complete PullPrice titles from the seven sets. Check each title with discoverPublicCard.'}]}
+      return {isError:true,content:[{type:'text',text:'Use distinct IDs, TCGplayer links, PullPrice card URLs or complete titles from the seven sets. Check other links with resolvePublicCardLinks.'}]}
     }
     if (ids.includes(null) || new Set(ids).size!==ids.length)
       return {isError:true,content:[{type:'text',text:'Use distinct product IDs or direct TCGplayer product links.'}]}
