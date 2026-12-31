@@ -32,7 +32,19 @@ node public-client.mjs report 543928 551458
 
 The first command returns a Markdown table across three games. The second compares two versions of Nuu, Alluring Desire with collector number MST001. Check the card links for the artwork and verify the finish before using the [two-card history preview](https://api.pull-price.com/try?via=github&product=543928&compare=551458). To save a report, redirect stdout to a new Markdown file.
 
-Pass one to ten distinct TCGplayer product IDs or direct product links. The local client calls `lookupPublicCards` once with edition `auto`. Each row links to the set CSV and shows its own USD market date. The check date records when the checklist was read. Quotes can have different dates. Blank amounts include missing finishes, asking prices and observations older than seven days. A missing match only describes the seven public sets. The report keeps the original order and never totals an incomplete collection.
+Pass one to ten distinct TCGplayer product IDs, direct product links or complete PullPrice card page titles. The local client calls `lookupPublicCards` once with edition `auto`. Each row links to the set CSV and shows its own USD market date. The check date records when the checklist was read. Quotes can have different dates. Blank amounts include missing finishes, asking prices and observations older than seven days. A missing match only describes the seven public sets. The report keeps the original order and never totals an incomplete collection.
+
+### Check prices from copied page titles
+
+From the `mcp` directory, put each complete browser title in quotes. This command looks up Cloud and Nuu by title and Charizard ex by ID.
+
+```sh
+node public-client.mjs report "Cloud, Midgar Mercenary 10 · FINAL FANTASY price history | PullPrice" "Nuu, Alluring Desire (Marvel) MST001 · Cold Foil · Part the Mistveil price history | PullPrice" 517045
+```
+
+The first column should read **630870**, **543928**, **517045** in that order. Check the finish and date on each row. The report includes the same IDs in the optional history commands. Reading the public report uses no API key.
+
+For an agent, pass the same strings to `lookupPublicCards` with `edition` set to `auto`. The tool resolves titles offline before requesting the relevant public checklists. Partial names, unknown titles and duplicates stop the batch before any download. If a title fails, [find the exact product](https://api.pull-price.com/find?via=github) and check its set and finish. A conflicting live identity stops the report. A product missing from its checklist keeps its place with a blank price.
 
 ### Export the same cards to 30 days of price history
 

@@ -1,5 +1,6 @@
 // Format one lookupPublicCards auto response without another network request.
-import {discover,productId} from './discover.mjs'
+import {batchSelection,verifyTitles} from './title-batch.mjs'
+import {discover} from './discover.mjs'
 
 const check = value => {
   if (!value) throw Error('Cannot verify the public comparison. Check IDs, editions, dates and market sources.')
@@ -15,11 +16,11 @@ function label(value) {
 }
 
 export function report(values,data) {
-  const ids=values.map(productId)
-  check(ids.length && ids.length<=10 && !ids.includes(null) && new Set(ids).size===ids.length)
+  const {ids,titles}=batchSelection(values)
   const {products,missingProductIds:missing}=data
   check(Array.isArray(products) && Array.isArray(missing) && products.length===data.matches &&
     products.length+missing.length===ids.length && new Set(missing).size===missing.length)
+  verifyTitles(titles,products)
   const rows=[]
   let checked, index=0
   for (const id of ids) {

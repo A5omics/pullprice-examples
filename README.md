@@ -4,7 +4,7 @@
 
 **Try it in your browser** · [Open the Pokémon price history notebook in Google Colab](https://colab.research.google.com/github/A5omics/pullprice-examples/blob/main/pokemon-price-history.ipynb) or [view the chart on GitHub](pokemon-price-history.ipynb). Compare two Dodrio 085/165 printings over 30 days, then refresh both market quotes. No clone or PullPrice key required. The chart uses a dated snapshot. Only the quote cell fetches current data.
 
-[Find a card by its PullPrice browser title](mcp/#find-a-card-by-browser-title) with a local MCP agent and verify the printing before quoting.
+[Find a card by its PullPrice browser title](mcp/#find-a-card-by-browser-title) with a local MCP agent or [compare up to ten card titles and IDs in one price report](mcp/#check-prices-from-copied-page-titles) without an API key.
 
 **Flesh and Blood** · [Identify Normal and Marvel cards by collector number with MCP](mcp/#find-flesh-and-blood-marvel-pairs). [Compare Normal and Marvel Cold Foil price history in Python](flesh-and-blood-history.md). Look up 133 pairs by collector number or TCGplayer ID, then try the offline Nuu MST001 example.
 
