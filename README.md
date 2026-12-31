@@ -1,5 +1,7 @@
 # PullPrice card price API examples for Python, Node.js and Google Sheets
 
+[JavaScript SDK](javascript/) · [Python SDK](python-client.md) · [Shopify price section](shopify/) · [Public MCP server](mcp/)
+
 **Have a CSV?** [Price a Pokémon, Magic or Flesh and Blood inventory without a key](sample-inventory.md). Try five products, check the finishes and see which copies count toward the USD subtotal.
 
 **Install with pip** · [Look up TCGplayer product IDs in Python](python-client.md). Run `pullprice sample` without a key, then use the same IDs for batch quotes and history.

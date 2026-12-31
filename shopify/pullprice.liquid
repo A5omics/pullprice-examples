@@ -1,0 +1,17 @@
+{% comment %} Display only. Use a product URL metafield named custom.pullprice_card. {% endcomment %}
+{% assign card = product.metafields.custom.pullprice_card.value | strip | split: '?' | first | split: '#' | first %}
+{% assign base = 'https://pull-price.com/cards/' %}
+{% assign prefix = card | slice: 0, 29 %}
+{% assign parts = card | remove_first: base | split: '/' %}
+{% if prefix == base and parts.size == 3 %}
+  {% unless card contains '..' or card contains '%' or card contains '\' %}
+  <div style="max-width:360px;margin:16px auto">
+    <iframe src="{{ card | escape }}/embed" title="{{ product.title | escape }} card market price" width="360" height="182" style="display:block;width:100%;border:0" loading="lazy" referrerpolicy="no-referrer"></iframe>
+  </div>
+  {% endunless %}
+{% elsif request.design_mode %}
+  <p>Add a PullPrice card URL to this product’s custom.pullprice_card metafield.</p>
+{% endif %}
+{% schema %}
+{"name":"PullPrice reference","tag":"section","enabled_on":{"templates":["product"]},"settings":[],"presets":[{"name":"PullPrice reference"}]}
+{% endschema %}
