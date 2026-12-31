@@ -41,7 +41,34 @@ export function pageMarket(props,source,checkedUTC){
   if(!Number.isSafeInteger(cents)||cents<=0)return blank('unverified_or_unsupported')
   return {source,checkedUTC,status:'quoted',asOf:date,basis:'market',marketUsdCents:cents}
 }
-async function resolveCard(page,signal,withMarket){
+// Dated European product guides have their own namespace. Never use a trend
+// as a missing US quote or as evidence of a particular language or finish.
+function regionalTrend(product,page,html){
+  const props=product.additionalProperty
+  if(!['magic','pokemon-japan'].includes(page.game)||'isRelatedTo' in product||'offers' in product||
+    props.some(p=>/^(TCGplayer |Archived |Headline printing|Current price status)/.test(p?.name)))return null
+  const rows=props.filter(p=>p?.name?.startsWith?.('Cardmarket '))
+  if(rows.length!==3)return null
+  try{
+    const id=field(rows,'Cardmarket product ID')
+    const scope=field(rows,'Cardmarket reference scope')
+    const trend=rows.find(p=>p.name.startsWith('Cardmarket trend (EUR) on '))
+    const asOf=trend?.name.match(/^Cardmarket trend \(EUR\) on (\d{4}-\d{2}-\d{2})$/)?.[1]
+    const amount=field(rows,trend.name)
+    const checkedUTC=new Date().toISOString().slice(0,10)
+    if(!/^[1-9]\d{0,8}$/.test(id)||!/^€(?:0|[1-9]\d{0,7})\.\d{2}$/.test(amount)||
+       !asOf||asOf>checkedUTC||new Date(asOf).toISOString().slice(0,10)!==asOf)return null
+    const cents=Number(amount.slice(1).replace('.',''))
+    const foil=scope==='Japanese foil'
+    if(!cents||scope!==(page.set==='psal-2989'?'Product trend, not language-specific':
+      page.game==='magic'&&foil?'Japanese foil':'Product trend')||
+      !html.includes('<b>Cardmarket trend · '+amount+(foil?' · Japanese foil':'')+'</b>')||
+      !html.includes('European guide for product #'+id+' on '+asOf+'.'))return null
+    return {source:page.url,provider:'Cardmarket',productId:Number(id),currency:'EUR',basis:'trend',
+      cents,scope,asOf,checkedUTC,methodology:'https://api.pull-price.com/docs#regional'}
+  }catch{return null}
+}
+async function resolveCard(page,signal,withMarket,includeRegional){
   const {url}=page
   const response=await fetch(url,{redirect:'error',credentials:'omit',signal,
     headers:{Accept:'text/html','User-Agent':process.env.PULLPRICE_SYNTHETIC_CHECK==='1'?'PullPrice/1.0 (synthetic check)':'PullPrice-Card-Link/1.0'}})
@@ -70,12 +97,13 @@ async function resolveCard(page,signal,withMarket){
   const number=field(product.additionalProperty,'Collector number',true)
   return {...page,cardId,productId:Number(id),name:product.name,setName:field(product.additionalProperty,'Set'),
     number,printing,
+    ...(includeRegional?{regional:regionalTrend(product,page,html)}:{}),
     ...(withMarket?{market:number&&printing&&!('isRelatedTo' in product)
       ?pageMarket(product.additionalProperty,url,new Date().toISOString().slice(0,10))
       :{status:'unverified_or_unsupported',marketUsdCents:null}}:{}),
     preview:product.isRelatedTo?null:'https://api.pull-price.com/try?via=github&product='+id}
 }
-export async function cardLinks(inputs,{includeMarket=false}={}){
+export async function cardLinks(inputs,{includeMarket=false,includeRegional=false}={}){
   requireMatch(Array.isArray(inputs) && inputs.length>=1 && inputs.length<=10)
   const pages=inputs.map(canonical)
   requireMatch(new Set(pages.map(p=>p.url)).size===pages.length)
@@ -88,7 +116,7 @@ export async function cardLinks(inputs,{includeMarket=false}={}){
     async function worker(){
       while(next<pages.length&&!controller.signal.aborted){
         const i=next++
-        cards[i]=await resolveCard(pages[i],controller.signal,includeMarket)
+        cards[i]=await resolveCard(pages[i],controller.signal,includeMarket,includeRegional)
       }
     }
     await Promise.all([worker(),worker()])
@@ -113,7 +141,8 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
     const args=process.argv.slice(2)
     const inventory=args[0]==='--inventory'
     const includeMarket=args[0]==='--prices'
-    const result=await cardLinks(inventory||includeMarket?args.slice(1):args,{includeMarket})
+    const includeRegional=args[0]==='--regional'
+    const result=await cardLinks(inventory||includeMarket||includeRegional?args.slice(1):args,{includeMarket,includeRegional})
     console.log(JSON.stringify(inventory?inventoryRows(result):result,null,2))
   }catch{
     console.error('No output. Check one to ten distinct HTTPS PullPrice card links. Inventory requires a headline finish for each card.')

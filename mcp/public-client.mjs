@@ -10,14 +10,15 @@ const includeMarket=edition==='prices'
 const fab=edition==='fab'
 const japanese=edition==='japanese'
 const retail=edition==='retail'
-const links=edition==='links'||includeMarket||retail
+const includeRegional=edition==='regional'
+const links=edition==='links'||includeMarket||includeRegional||retail
 const batch=by==='batch'
 const values=args.slice(markdown?1:2)
 if (fab ? args.length!==2 : japanese ? !['cardmarket','tcgplayer'].includes(by) || !values.length || values.length>10 ||
     values.some(v=>!(/^[1-9][0-9]{0,8}$/).test(v)) : links ? !by || args.length>(retail?3:11) : !value || (batch ? values.length>10 : extra !== undefined || !/^[1-9][0-9]*$/.test(page))) {
   console.error('Usage: node public-client.mjs EDITION number|name|product VALUE [PAGE]')
   console.error('   or: node public-client.mjs EDITION batch PRODUCT_ID [PRODUCT_ID ...]')
-  console.error('   or: node public-client.mjs links|prices CARD_URL [CARD_URL ...] (up to ten)')
+  console.error('   or: node public-client.mjs links|prices|regional CARD_URL [CARD_URL ...] (up to ten)')
   console.error('   or: node public-client.mjs retail CARD_URL [CARD_URL]')
   console.error('   or: node public-client.mjs report ID_OR_URL_OR_TITLE [ID_OR_URL_OR_TITLE ...]')
   console.error('   or: node public-client.mjs japanese cardmarket|tcgplayer ID [ID ...]')
@@ -33,7 +34,7 @@ try {
   const result = await client.callTool(fab ? {name:'matchFabMarvelPair',arguments:{value:by}} : japanese ?
     {name:'matchJapanesePokemonIds',arguments:{market:by,ids:values.map(Number)}} :
     retail ? {name:'lookupMagicRetail',arguments:{urls:process.argv.slice(3)}} :
-    links ? {name:'resolvePublicCardLinks',arguments:{urls:process.argv.slice(3),includeMarket}} :
+    links ? {name:'resolvePublicCardLinks',arguments:{urls:process.argv.slice(3),includeMarket,includeRegional}} :
     batch ? {name:'lookupPublicCards',arguments:{edition,values}} :
     {name:'lookupPublicCard',arguments:{edition,by,value,page:Number(page)}})
   if (result.isError || !result.structuredContent) {

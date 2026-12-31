@@ -630,3 +630,19 @@ For your own integration, [set up the authenticated server](#try-without-a-key),
 Each generated command saves the TCGplayer product ID, PullPrice card UUID and headline finish. Use the client and public server from the same checkout. Keep the `:f-` suffix on every pair. It encodes the exact finish as unpadded Base64URL of UTF-8 text and stays local. Older two-ID commands still follow the headline finish. Mixing both formats in one batch fails before the request.
 
 A different UUID yields `printing_mismatch`. If the IDs match but the headline finish changes or disappears, the client returns `finish_mismatch` and `expectedPrinting`. It withholds that card’s quote and history and excludes it from the subtotal. Check the card again before replacing the saved command. Leave missing prices blank. If `apiWatch` is absent, check the [card finder](https://api.pull-price.com/find) manually before requesting prices.
+
+## Read a dated Cardmarket trend in euros
+
+From the mcp folder, run this public lookup without an API key.
+
+```sh
+node public-client.mjs regional https://pull-price.com/cards/magic/sld-2576/plains-godzilla-lands-63 https://pull-price.com/cards/pokemon-japan/sm2l-23678/tapu-lele-gx-057-050-057-050
+```
+
+Call `resolvePublicCardLinks` with `includeRegional` enabled and up to ten exact links.
+
+```json
+{"urls":["https://pull-price.com/cards/magic/sld-2576/plains-godzilla-lands-63"],"includeRegional":true}
+```
+
+Read `cards[].regional`. Cite the source URL, Cardmarket product ID, scope and asOf date. Divide cents by 100 for EUR. A product trend can cover multiple languages. Null means no verified trend. Keep these references separate from US prices, sales and offers. For a regular sync use [the API](https://api.pull-price.com/docs#regional) and read regionalQuote.

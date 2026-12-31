@@ -144,3 +144,30 @@ test('only explicit current page market properties count, including grouped USD 
     ...['$0.00','$1,23.00','€4.00','$1.1','$01.23','$-3.99','$100.00 USD'].map(value=>[{...p,value}])])
     assert.equal(check(rows).marketUsdCents,null)
 })
+
+test('only report dated euro trends on request and never fill a US market price',async t=>{
+  const url='https://pull-price.com/cards/magic/sld-2576/plains-godzilla-lands-63'
+  const p={...product(0),url,'@id':url+'#card',additionalProperty:[
+    prop('Set','Secret Lair'),prop('Cardmarket product ID','464464'),
+    prop('Cardmarket trend (EUR) on 2026-01-01','€11.27'),prop('Cardmarket reference scope','Japanese foil')]}
+  const source=markup(p)+'<b>Cardmarket trend · €11.27 · Japanese foil</b>European guide for product #464464 on 2026-01-01.'
+  let body=source
+  t.mock.method(globalThis,'fetch',async()=>html(body))
+  const lookup=async(opts={includeRegional:true,includeMarket:true})=>(await cardLinks([url],opts)).cards[0]
+  assert.equal('regional' in await lookup({}),false)
+  const {regional,market}=await lookup()
+  assert.equal(market.marketUsdCents,null)
+  assert.equal(regional.source,url)
+  assert.equal(regional.cents,1127)
+  assert.equal(regional.scope,'Japanese foil')
+  assert.equal(regional.productId,464464)
+  assert.equal(regional.currency,'EUR')
+  for(const bad of [source.replace('€11.27','€11.28'),source.replaceAll('€11.27','€0.00'),source.replace('464464','2'),
+    source.replaceAll('2026-01-01','2026-02-30'),source.replaceAll('2026-01-01','2999-01-01'),
+    source.replace('Japanese foil','Product trend'),source.replace('€11.27','$11.27'),
+    source.replace('"additionalProperty":[','"additionalProperty":['+JSON.stringify(p.additionalProperty[1])+','),
+    ...['isRelatedTo','offers'].map(k=>source.replace('"additionalProperty":','"'+k+'":{},"additionalProperty":'))]){
+    body=bad
+    assert.equal((await lookup()).regional,null)
+  }
+})
