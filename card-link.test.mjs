@@ -108,3 +108,39 @@ test('an invalid page cancels the other read without a partial result',async t=>
   await assert.rejects(cardLinks(urls),/unique card identity/)
   assert.equal(cancelled,true)
 })
+
+test('ten pages stay ordered with two outstanding reads and validate the last link before starting',async t=>{
+  let active=0, peak=0, count=0
+  const list=Array.from({length:10},(_,i)=>'https://pull-price.com/cards/onepiece/OP-01/id-'+i)
+  t.mock.method(globalThis,'fetch',async url=>{
+    const i=list.indexOf(url)
+    assert.ok(i>=0)
+    count++
+    peak=Math.max(peak,++active)
+    await new Promise(resolve=>setTimeout(resolve,i===0?15:1))
+    active--
+    return html(markup({...product(0),url,'@id':url+'#card',
+      identifier:[prop('TCGplayer product ID',String(100+i)),prop('PullPrice card ID',ids[0].slice(0,-1)+i)]}))
+  })
+  for(const values of [[...list,list[0]+'x'],[...list.slice(1),'https://other.example/'],[...list.slice(1),list[9]+'?private']])
+    await assert.rejects(cardLinks(values))
+  assert.equal(count,0)
+  const result=await cardLinks(list.map(s=>s+'?secret'))
+  assert.equal(peak,2)
+  assert.equal(count,10)
+  assert.equal(result.comparisonPreview,undefined)
+  assert.deepEqual(result.cards.map(c=>c.url),list)
+})
+
+test('only explicit current page market properties count, including grouped USD amounts',async()=>{
+  const {pageMarket}=await import('./card-link.mjs')
+  const p=prop('TCGplayer market price on 2026-12-24','$1,234.56')
+  const check=rows=>pageMarket(rows,urls[0],'2026-12-31')
+  assert.equal(check([p]).marketUsdCents,123456)
+  for(const rows of [[p,p],[],[p,prop('Quote freshness','Older')],[p,prop('Current price status','Unknown')],
+    [prop('TCGplayer low listing (ask) on 2026-12-31','$2.99')],[prop('TCGplayer market price on 2026-12-23','$2.99')],
+    [prop('TCGplayer market price on 2027-01-01','$2.99')],[prop('TCGplayer market price on 2026-12-32','$2.99')],
+    [p,prop('TCGplayer price on 2026-12-31','$2.99')],[{...p,'@type':'Offer'}],
+    ...['$0.00','$1,23.00','€4.00','$1.1','$01.23','$-3.99','$100.00 USD'].map(value=>[{...p,value}])])
+    assert.equal(check(rows).marketUsdCents,null)
+})

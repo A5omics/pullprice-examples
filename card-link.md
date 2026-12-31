@@ -89,6 +89,21 @@ The script compares structured references with the visible table. For `retail_on
 
 Keep dated store prices out of market charts, collection values and alerts. They do not establish stock, condition or completed sales. [Use the same check in MCP](mcp/README.md#compare-magic-retail-prices-by-language-and-finish).
 
+## Check One Piece and Yu-Gi-Oh market prices
+
+Download [card-link.mjs](https://api.pull-price.com/examples/card-link.mjs). Run this in a terminal with Node.js 20 or later. No packages or key required.
+
+```sh
+node card-link.mjs --prices \
+  https://pull-price.com/cards/onepiece/OP-05/nami-sp-op01-016 \
+  https://pull-price.com/cards/onepiece/OP-09/nami-sp-op08-106 \
+  https://pull-price.com/cards/yugioh/ioc-237/dark-magician-of-chaos-ioc-065
+```
+
+Check the two Nami printings against IDs 527035 and 596918, then Dark Magician of Chaos against 23152. Confirm the set, number and headline finish. Use one to ten distinct card links. The script reads up to two pages at a time and preserves input order. If any identity fails, no batch is returned.
+
+For each card, divide `market.marketUsdCents` by 100 only when `market.status` is `quoted`. Cite `market.source` and `market.asOf`. Only dated TCGplayer market prices up to seven UTC days old qualify. Asking prices, related printings and missing quotes stay blank. For recurring updates, keep the IDs and use the batch API below.
+
 ## Identify one or two cards without an API key
 
 Save [card-link.mjs](card-link.mjs) and [inventory.mjs](inventory.mjs) to the same folder. Use Node.js 20 or newer. No packages are required. Run these commands in Bash or Zsh.

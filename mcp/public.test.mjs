@@ -928,3 +928,38 @@ test('MCP discovers a Pokémon card by browser title locally and offers the matc
   assert.equal(result.structuredContent.matches,1)
   assert.equal(result.structuredContent.candidates[0].price,undefined)
 })
+
+test('live multi-game batches keep page sources and bind the whole selection to watch commands',async t=>{
+  const server=publicServer()
+  const client=new Client({name:'catalog-links',version:'1'})
+  const [a,b]=InMemoryTransport.createLinkedPair()
+  await Promise.all([server.connect(a),client.connect(b)])
+  t.after(async()=>{await client.close();await server.close()})
+  const urls=Array.from({length:10},(_,i)=>'https://pull-price.com/cards/'+(i%2?'yugioh':'onepiece')+'/abc/card-'+i)
+  const prop=(name,value)=>({'@type':'PropertyValue',name,value})
+  const day=new Date().toISOString().slice(0,10)
+  let related=false
+  t.mock.method(globalThis,'fetch',async url=>{
+    const i=urls.indexOf(url)
+    assert.ok(i>=0)
+    const product={'@type':'Product',name:'Card '+i,url,'@id':url+'#card',
+      identifier:[prop('TCGplayer product ID',String(900000000+i)),prop('PullPrice card ID','77946dc2-4d7c-4b7d-8b11-e3a1ce36c31'+i)],
+      additionalProperty:[prop('Set','Test'),prop('Collector number','00'+i),prop('Headline printing','Foil'),
+        prop('TCGplayer '+(i===1?'low listing (ask)':'market price')+' on '+day,'$12.34')],
+      ...(related&&i===9?{isRelatedTo:{}}:{})}
+    return new Response('<link rel="canonical" href="'+url+'"><script type="application/ld+json">'+JSON.stringify(product)+'</script>',{headers:{'content-type':'text/html'}})
+  })
+  const run=async includeMarket=>(await client.callTool({name:'resolvePublicCardLinks',arguments:{urls,includeMarket}})).structuredContent
+  const plain=await run(false)
+  assert.ok(plain.cards.every(c=>!c.market))
+  const data=await run(true)
+  assert.deepEqual(data.cards.map(c=>c.market.source),urls)
+  assert.deepEqual(data.cards.map(c=>c.market.marketUsdCents),urls.map((_,i)=>i===1?null:1234))
+  assert.equal(data.apiWatch.signup,'https://api.pull-price.com/signup?via=github')
+  assert.equal(data.apiWatch.history.split(' ').length,15)
+  assert.equal(data.comparisonPreview,undefined)
+  related=true
+  const incomplete=await run(true)
+  assert.equal(incomplete.apiWatch,undefined)
+  assert.equal(incomplete.cards[9].market.marketUsdCents,null)
+})

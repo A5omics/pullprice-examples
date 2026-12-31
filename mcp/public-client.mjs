@@ -14,10 +14,11 @@ const links=edition==='links'||includeMarket||retail
 const batch=by==='batch'
 const values=args.slice(markdown?1:2)
 if (fab ? args.length!==2 : japanese ? !['cardmarket','tcgplayer'].includes(by) || !values.length || values.length>10 ||
-    values.some(v=>!(/^[1-9][0-9]{0,8}$/).test(v)) : links ? !by || process.argv.length>5 : !value || (batch ? values.length>10 : extra !== undefined || !/^[1-9][0-9]*$/.test(page))) {
+    values.some(v=>!(/^[1-9][0-9]{0,8}$/).test(v)) : links ? !by || args.length>(retail?3:11) : !value || (batch ? values.length>10 : extra !== undefined || !/^[1-9][0-9]*$/.test(page))) {
   console.error('Usage: node public-client.mjs EDITION number|name|product VALUE [PAGE]')
   console.error('   or: node public-client.mjs EDITION batch PRODUCT_ID [PRODUCT_ID ...]')
-  console.error('   or: node public-client.mjs links|prices|retail CARD_URL [CARD_URL]')
+  console.error('   or: node public-client.mjs links|prices CARD_URL [CARD_URL ...] (up to ten)')
+  console.error('   or: node public-client.mjs retail CARD_URL [CARD_URL]')
   console.error('   or: node public-client.mjs report ID_OR_URL_OR_TITLE [ID_OR_URL_OR_TITLE ...]')
   console.error('   or: node public-client.mjs japanese cardmarket|tcgplayer ID [ID ...]')
   console.error('   or: node public-client.mjs fab COLLECTOR_NUMBER_OR_PRODUCT_ID')

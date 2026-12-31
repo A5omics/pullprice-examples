@@ -47,7 +47,7 @@ node public-client.mjs report \
 
 For an agent, call `lookupPublicCards` with `edition` set to `auto` and the three URLs in `values`. Expect IDs 517045, 630870 and 543928 in order. You can mix links, titles and IDs. Use each product once.
 
-The client matches links locally against seven public sets, ignores query strings and fragments, and checks the matched products against public set files. It never follows the pasted address. Use clean links without private parameters. If any card link falls outside the directory, the batch stops before downloading prices. Check one or two such links with `node public-client.mjs links CARD_URL` and confirm the printing before requesting history.
+The client matches links locally against seven public sets, ignores query strings and fragments, and checks the matched products against public set files. It never follows the pasted address. Use clean links without private parameters. If any card link falls outside the directory, the batch stops before downloading prices. Check up to ten such links with `node public-client.mjs links CARD_URL` and confirm the printing before requesting history.
 
 ### Check prices from copied page titles
 
@@ -570,6 +570,19 @@ The server reads each public card page once, dropping query strings and fragment
 
 For this pair, confirm Prize Pack Series Cards (565454) and Scarlet & Violet 151 (516654). Pass the returned `comparisonLookup` to `lookupPublicCards` or run `node public-client.mjs auto batch 565454 516654`. For a single card, pass its `lookup` to `lookupPublicCard`. Match the returned product ID and finish before reporting any dated USD price. A null price is unavailable.
 
+## Check One Piece and Yu-Gi-Oh links with MCP
+
+From the mcp directory after setup, compare Nami across two sets with Dark Magician of Chaos. For a stand-alone script, [download the Node.js example](../card-link.md#check-one-piece-and-yu-gi-oh-market-prices).
+
+```sh
+node public-client.mjs prices \
+  https://pull-price.com/cards/onepiece/OP-05/nami-sp-op01-016 \
+  https://pull-price.com/cards/onepiece/OP-09/nami-sp-op08-106 \
+  https://pull-price.com/cards/yugioh/ioc-237/dark-magician-of-chaos-ioc-065
+```
+
+Expect product IDs 527035, 596918 and 23152 in order. For cards outside the seven checklists, the server reads each card’s own dated TCGplayer market price. Use `market.source` to cite that page. A listing or an ambiguous match gives no market amount. For three to ten verified cards, signup opens without a selection. Keep the returned `apiWatch` commands to refresh the whole batch after confirming the finishes.
+
 ## Check market prices from card URLs in one call
 
 Have an exact PullPrice card link from search? With Node.js 22.12+ and Python 3.10+ installed, run these commands from the `mcp` directory. No API key is required.
@@ -579,7 +592,7 @@ npm ci --ignore-scripts
 node public-client.mjs prices https://pull-price.com/cards/pokemon/prize-pack-series-cards-22880/dodrio-085-165-cosmos-holo-085-165 https://pull-price.com/cards/pokemon/mew-23237/dodrio-085-165
 ```
 
-For an MCP client, call `resolvePublicCardLinks` with one or two exact URLs and `includeMarket` enabled.
+For an MCP client, call `resolvePublicCardLinks` with one to ten distinct card URLs and `includeMarket` enabled.
 
 ```json
 {"urls":["https://pull-price.com/cards/pokemon/prize-pack-series-cards-22880/dodrio-085-165-cosmos-holo-085-165","https://pull-price.com/cards/pokemon/mew-23237/dodrio-085-165"],"includeMarket":true}
@@ -587,7 +600,7 @@ For an MCP client, call `resolvePublicCardLinks` with one or two exact URLs and 
 
 Both cards say 085/165. Check each set, product ID and finish separately. For each `cards[]` entry, use `market.marketUsdCents` only when `market.status` is `quoted`. Divide by 100 for USD. Cite the card URL, `market.source` and `market.asOf`. The checklist check date is `market.checkedUTC`. A quote can be up to seven days old.
 
-The server reads each card page and downloads one checklist per eligible set. It checks the URL, product ID, collector number and printing. The seven sets cover Pokémon Prize Pack Series, 151 and Scarlet & Violet, Magic Final Fantasy and Foundations, and Flesh and Blood Part the Mistveil and Welcome to Rathe.
+The server reads up to two card pages at a time and downloads one checklist per eligible set. For these seven sets it requires a matching checklist quote. Other games and sets use the dated card page. It checks the URL, product ID, collector number and printing. The seven sets cover Pokémon Prize Pack Series, 151 and Scarlet & Violet, Magic Final Fantasy and Foundations, and Flesh and Blood Part the Mistveil and Welcome to Rathe.
 
 - `not_market` and `too_old` leave the amount null. Never count null as zero.
 - For `identity_mismatch` or `unverified_or_unsupported`, check the printing manually. For `checklist_unavailable`, try again later.

@@ -163,7 +163,7 @@ async function compareSets(get,ids,titles=new Map()) {
 // Resolve the live page first. Never reinterpret a URL as a product-ID-only query.
 async function attachMarkets(cards,get) {
   const eligible=cards.filter(card=>card.lookup)
-  for (const card of cards) card.market={status:'unverified_or_unsupported',marketUsdCents:null}
+  for (const card of cards) if (card.lookup || !card.market) card.market={status:'unverified_or_unsupported',marketUsdCents:null}
   if (!eligible.length) return
   let products
   try {
@@ -285,14 +285,16 @@ export function publicServer(read = lookup, batch = lookupBatch) {
     }
   })
   server.registerTool('resolvePublicCardLinks',{
-    description:'Identify one or two HTTPS pull-price.com/cards links without a key. Sends only canonical paths to PullPrice. Returns IDs and history previews. For exact card URLs supplied for pricing, set includeMarket=true to check the seven public sets in this call. Confirm the set, number and finish before citing a market result. A missing market amount is unknown. For history or other sets, offer apiWatch commands after confirmation. Each requires a local key and spends one API request. Never request credentials in chat or substitute a related product.',
-    inputSchema:z.strictObject({urls:z.array(z.string().min(1).max(2048)).min(1).max(2),includeMarket:z.boolean().optional()}),
+    description:'Identify one to ten distinct HTTPS pull-price.com/cards links without a key. Sends only canonical paths to PullPrice. Returns IDs and history previews. For exact card URLs supplied for pricing, set includeMarket=true to check seven public sets against their CSVs and other cards against their own dated market property. Cite market.source and market.asOf. Confirm the set, number and finish before citing a market result. A missing market amount is unknown. For history or recurring checks, offer apiWatch commands after confirmation. Each requires a local key and spends one API request. Never request credentials in chat or substitute a related product.',
+    inputSchema:z.strictObject({urls:z.array(z.string().min(1).max(2048)).min(1).max(10),includeMarket:z.boolean().optional()}),
     annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:true}
   },async ({urls,includeMarket})=>{
     try {
-      const data=await cardLinks(urls)
+      const data=await cardLinks(urls,{includeMarket})
       const pins=[]
       for (const card of data.cards) {
+        const pageQuote=card.market
+        delete card.market
         if (!card.preview || !card.printing || !card.number) continue
         const result=discover({by:'product',value:String(card.productId)})
         const [match]=result.candidates
@@ -303,6 +305,7 @@ export function publicServer(read = lookup, batch = lookupBatch) {
         } else if (discover({by:'card',value:card.url}).matches) continue
         // Never interpolate raw catalog text into a shell command.
         if (Buffer.byteLength(card.printing)>256 || /[\p{Zl}\p{Zp}]/u.test(card.printing)) continue
+        if (!card.lookup && pageQuote) card.market=pageQuote
         const finish=Buffer.from(card.printing).toString('base64url')
         pins.push(card.productId+':'+card.cardId+':f-'+finish)
       }
@@ -311,7 +314,8 @@ export function publicServer(read = lookup, batch = lookupBatch) {
         const quotes='node client.mjs watch '+pins.join(' ')
         data.apiWatch={
           instructions:'Confirm every set, number and printing first. From mcp/ with setup complete and PULLPRICE_KEY set locally, choose one command. Each uses one request. Keep the encoded finish on each ID. For finish_mismatch, confirm the printing again and leave the price blank.',
-          signup:(data.comparisonPreview??data.cards[0].preview)+'#selected-api',
+          signup:data.cards.length>2?'https://api.pull-price.com/signup?via=github':(data.comparisonPreview??data.cards[0].preview)+'#selected-api',
+          ...(data.cards.length>2?{selection:'Signup opens without a selection. Keep the watch command for all cards.'}:{}),
           quotes,history:quotes+' --days 30'
         }
       }
@@ -320,7 +324,7 @@ export function publicServer(read = lookup, batch = lookupBatch) {
       }
       return {structuredContent:data,content:[{type:'text',text:JSON.stringify(data)}]}
     } catch {
-      return {isError:true,content:[{type:'text',text:'Cannot verify all card pages. Use one or two distinct HTTPS PullPrice card links and check network access.'}]}
+      return {isError:true,content:[{type:'text',text:'Cannot verify all card pages. Use one to ten distinct HTTPS PullPrice card links and check network access.'}]}
     }
   })
   server.registerTool('lookupMagicRetail',{

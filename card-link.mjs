@@ -24,10 +24,27 @@ function field(props,name,optional=false){
       typeof value==='string' && value.trim() && value===value.trim() && !/\p{C}/u.test(value))
   return value
 }
-async function resolveCard(page,signal){
+// Accept only an explicit USD market property on this exact Product.
+export function pageMarket(props,source,checkedUTC){
+  const blank=status=>({source,checkedUTC,status,marketUsdCents:null})
+  const rows=props.filter(p=>typeof p?.name==='string'&&p.name.startsWith('TCGplayer '))
+  if(rows.length!==1)return blank('unverified_or_unsupported')
+  const [p]=rows
+  const date=/^TCGplayer market price on (\d{4}-\d{2}-\d{2})$/.exec(p.name)?.[1]
+  if(!date)return blank('not_market')
+  const stamp=Date.parse(date)
+  if(p['@type']!=='PropertyValue'||!Number.isFinite(stamp)||new Date(stamp).toISOString().slice(0,10)!==date||
+     date>checkedUTC||props.some(x=>x?.name==='Current price status'))return blank('unverified_or_unsupported')
+  if(Date.parse(checkedUTC)-stamp>7*86400000||props.some(x=>x?.name==='Quote freshness'))return blank('too_old')
+  if(typeof p.value!=='string'||!/^\$(?:0|[1-9]\d{0,2}(?:,\d{3})*)\.\d{2}$/.test(p.value))return blank('unverified_or_unsupported')
+  const cents=Number(p.value.replace(/[$,.]/g,''))
+  if(!Number.isSafeInteger(cents)||cents<=0)return blank('unverified_or_unsupported')
+  return {source,checkedUTC,status:'quoted',asOf:date,basis:'market',marketUsdCents:cents}
+}
+async function resolveCard(page,signal,withMarket){
   const {url}=page
   const response=await fetch(url,{redirect:'error',credentials:'omit',signal,
-    headers:{Accept:'text/html','User-Agent':'PullPrice-Card-Link/1.0'}})
+    headers:{Accept:'text/html','User-Agent':process.env.PULLPRICE_SYNTHETIC_CHECK==='1'?'PullPrice/1.0 (synthetic check)':'PullPrice-Card-Link/1.0'}})
   requireMatch(response.status===200 && response.headers.get('content-type')?.split(';')[0]==='text/html' &&
     Number(response.headers.get('content-length')??0)<=limit)
   const chunks=[]
@@ -50,20 +67,32 @@ async function resolveCard(page,signal){
   requireMatch(uuid.test(cardId) && /^[1-9][0-9]{0,8}$/.test(id))
   // Only use this record's own identifiers. A related card has separate history.
   const printing=product.isRelatedTo?null:field(product.additionalProperty,'Headline printing',true)
+  const number=field(product.additionalProperty,'Collector number',true)
   return {...page,cardId,productId:Number(id),name:product.name,setName:field(product.additionalProperty,'Set'),
-    number:field(product.additionalProperty,'Collector number',true),printing,
+    number,printing,
+    ...(withMarket?{market:number&&printing&&!('isRelatedTo' in product)
+      ?pageMarket(product.additionalProperty,url,new Date().toISOString().slice(0,10))
+      :{status:'unverified_or_unsupported',marketUsdCents:null}}:{}),
     preview:product.isRelatedTo?null:'https://api.pull-price.com/try?via=github&product='+id}
 }
-export async function cardLinks(inputs){
-  requireMatch(Array.isArray(inputs) && inputs.length>=1 && inputs.length<=2)
+export async function cardLinks(inputs,{includeMarket=false}={}){
+  requireMatch(Array.isArray(inputs) && inputs.length>=1 && inputs.length<=10)
   const pages=inputs.map(canonical)
   requireMatch(new Set(pages.map(p=>p.url)).size===pages.length)
-  // Both canonical paths are validated before either public read starts.
+  // Validate the whole selection before I/O. Read at most two pages concurrently.
   const controller=new AbortController()
   const timer=setTimeout(()=>controller.abort(),15000)
-  let cards
+  const cards=[]
   try{
-    cards=await Promise.all(pages.map(page=>resolveCard(page,controller.signal)))
+    let next=0
+    async function worker(){
+      while(next<pages.length&&!controller.signal.aborted){
+        const i=next++
+        cards[i]=await resolveCard(pages[i],controller.signal,includeMarket)
+      }
+    }
+    await Promise.all([worker(),worker()])
+    requireMatch(!controller.signal.aborted&&cards.length===pages.length)
   }finally{
     clearTimeout(timer)
     controller.abort()
@@ -83,10 +112,11 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   try{
     const args=process.argv.slice(2)
     const inventory=args[0]==='--inventory'
-    const result=await cardLinks(inventory?args.slice(1):args)
+    const includeMarket=args[0]==='--prices'
+    const result=await cardLinks(inventory||includeMarket?args.slice(1):args,{includeMarket})
     console.log(JSON.stringify(inventory?inventoryRows(result):result,null,2))
   }catch{
-    console.error('No output. Check one or two distinct HTTPS PullPrice card links. Inventory requires a headline finish for each card.')
+    console.error('No output. Check one to ten distinct HTTPS PullPrice card links. Inventory requires a headline finish for each card.')
     process.exitCode=1
   }
 }

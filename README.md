@@ -6,6 +6,8 @@
 
 **Try it in your browser** · [Open the Pokémon price history notebook in Google Colab](https://colab.research.google.com/github/A5omics/pullprice-examples/blob/main/pokemon-price-history.ipynb) or [view the chart on GitHub](pokemon-price-history.ipynb). Compare two Dodrio 085/165 printings over 30 days, then refresh both market quotes. No clone or PullPrice key required. The chart uses a dated snapshot. Only the quote cell fetches current data.
 
+[Check One Piece and Yu-Gi-Oh! card prices with Node.js](card-link.md#check-one-piece-and-yu-gi-oh-market-prices) without a key or packages.
+
 [Compare up to ten PullPrice card links in one MCP price report](mcp/#compare-prices-from-card-links). [Find a card by its PullPrice browser title](mcp/#find-a-card-by-browser-title) with a local MCP agent or [compare up to ten card titles and IDs in one price report](mcp/#check-prices-from-copied-page-titles) without an API key.
 
 **Flesh and Blood** · [Identify Normal and Marvel cards by collector number with MCP](mcp/#find-flesh-and-blood-marvel-pairs). [Compare Normal and Marvel Cold Foil price history in Python](flesh-and-blood-history.md). Look up 133 pairs by collector number or TCGplayer ID, then try the offline Nuu MST001 example.
@@ -232,7 +234,7 @@ Open the matching `preview` link for a history example. For other sets or schedu
 
 [Check a card link for a current market price](#get-a-market-price-from-a-pullprice-card-link) with one Python command in seven public sets. [Get USD prices or history from card URLs](card-link.md#request-prices-or-history-directly-from-card-urls) across games in one Python command with a free API key. Try two Riftbound Yone foils without a key first.
 
-[Check one or two card URLs for market prices in a single MCP call](mcp/README.md#check-market-prices-from-card-urls-in-one-call) without an API key across seven Pokémon, Magic and Flesh and Blood sets.
+[Check up to ten card URLs for market prices in a single MCP call](mcp/README.md#check-market-prices-from-card-urls-in-one-call) without an API key across games including One Piece and Yu-Gi-Oh!.
 
 [Identify a card from a PullPrice search result with MCP](mcp/README.md#identify-a-card-from-a-pullprice-search-result) or [estimate market coverage by game](quote-coverage.md#estimate-coverage-for-your-game-mix) without an API key.
 
