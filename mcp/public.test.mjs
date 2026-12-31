@@ -895,3 +895,36 @@ test('shared failures clear immediately and a newer direct batch wins over delay
   staged[0]()
   assert.equal((await get({edition,by:'product',value:ids[0]})).products[0].marketUsdCents,250)
 })
+
+test('catalog titles require the full set, number, variant and finish without a fallback guess',()=>{
+  const cloud='Cloud, Midgar Mercenary 10 · FINAL FANTASY price history | PullPrice'
+  const energy='Water Energy (Prize Pack Series 2) · TCGplayer #492723 · Prize Pack Series Cards price | PullPrice'
+  const nuu='Nuu, Alluring Desire (Marvel) MST001 · Cold Foil · Part the Mistveil price history | PullPrice'
+  const search=(value,edition)=>discover({by:'name',value,edition})
+  for(const [title,id] of [[cloud,630870],[energy,492723],[nuu,543928]]){
+    assert.deepEqual(search(title).candidates,discover({by:'product',value:String(id)}).candidates)
+    assert.equal(search(title,'pokemon-151').matches,0)
+    assert.throws(()=>discover({by:'name',value:title,page:2}))
+  }
+  for(const title of [cloud.replace('FINAL FANTASY','Foundations'),cloud.replace('10','010'),
+    nuu.replace('Cold Foil','Normal'),nuu.replace(' (Marvel)',''),energy.replace('492723','492722'),
+    energy.replace(' · TCGplayer #492723',''),cloud.replace('price history','sale')]){
+    const r=search(title)
+    assert.equal(r.matches,0)
+    assert.equal(r.numberSuggestions,undefined)
+    assert.equal(r.comparisonLookup,undefined)
+  }
+})
+
+test('MCP discovers a Pokémon card by browser title locally and offers the matching live lookup',async t=>{
+  const server=publicServer(async()=>{throw Error('unexpected network read')})
+  const client=new Client({name:'titles',version:'1'})
+  const [a,b]=InMemoryTransport.createLinkedPair()
+  await Promise.all([server.connect(a),client.connect(b)])
+  t.after(async()=>{await client.close();await server.close()})
+  const value='Charizard ex - 199/165 · SV: Scarlet & Violet 151 price history | PullPrice'
+  const result=await client.callTool({name:'discoverPublicCard',arguments:{by:'name',value}})
+  assert.deepEqual(result.structuredContent.candidates[0].lookup,{edition:'pokemon-151',by:'product',value:'517045'})
+  assert.equal(result.structuredContent.matches,1)
+  assert.equal(result.structuredContent.candidates[0].price,undefined)
+})

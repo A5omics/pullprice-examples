@@ -1,3 +1,4 @@
+import {matchFabPair} from './fab-pairs.mjs'
 import {readFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 
@@ -109,6 +110,43 @@ export function numberHelp({by,value,edition},matched=[]) {
   }
 }
 
+// Match a catalog title as a whole. Removing a suffix and searching by
+// name could silently switch editions or discard a finish or product ID.
+const setNames={
+  'pokemon-prize-pack-series':'Prize Pack Series Cards',
+  'pokemon-151':'SV: Scarlet & Violet 151',
+  'pokemon-scarlet-violet':'SV01: Scarlet & Violet Base Set',
+  'mtg-final-fantasy':'FINAL FANTASY',
+  'mtg-foundations':'Foundations',
+  'fab-part-the-mistveil':'Part the Mistveil',
+  'fab-welcome-to-rathe':'Welcome to Rathe'
+}
+let titleIndex
+function titleRows(value) {
+  const key=value.replace(/ price(?: history)? \| PullPrice$/,'')
+  if (key===value) return []
+  if (!titleIndex) {
+    const index=new Map()
+    for (const row of rows) {
+      const [set,id,number,name,url]=row
+      const extra=number && !name.toLowerCase().split(/\s+/).includes(number.toLowerCase())
+      let label=extra ? name+' '+number : name
+      if (set==='fab-part-the-mistveil') {
+        const pair=matchFabPair(String(id))
+        const card=pair.products.find(p=>p.tcgplayerProductId===id && p.url===url)
+        if (card) label+=' · '+card.printing
+      }
+      const code=number.toLowerCase().replace(/[^a-z0-9]+/g,'-')
+      if (url.endsWith('-'+id) || url.endsWith(code?'-'+code+'-2':'-2')) label+=' · TCGplayer #'+id
+      const title=label+' · '+setNames[set]
+      if (!index.has(title)) index.set(title,[])
+      index.get(title).push(row)
+    }
+    titleIndex=index
+  }
+  return titleIndex.get(key)??[]
+}
+
 const editions = new Set(rows.map(row=>row[0]))
 export function discover({by,value,page=1,edition}) {
   if (edition!==undefined && (!editions.has(edition) || !['name','number'].includes(by)))
@@ -116,8 +154,10 @@ export function discover({by,value,page=1,edition}) {
   if (typeof value!=='string' || /\p{C}/u.test(value) || value.length>(by==='product'||by==='card'?512:160) ||
       !Number.isSafeInteger(page) || page<1) throw Error('Check the search term and page.')
   value=value.trim()
+  const title=by==='name' && value.endsWith(' | PullPrice')
   let matches
-  if (by==='name') {
+  if (title) matches=titleRows(value)
+  else if (by==='name') {
     const {term,number}=parseName(value)
     matches=rows.filter((_,i)=>names[i].includes(term) &&
       (number===undefined || rows[i][2].toLowerCase()===number))
@@ -161,7 +201,7 @@ export function discover({by,value,page=1,edition}) {
       by==='product' ? 'No match in the seven-set snapshot. Offer the catalogChecks preview to check this ID. Verify the printing and availability before quoting.' :
       'No match in this snapshot. Check the full catalog at https://api.pull-price.com/find',
     ...(!matches.length && by==='product' ? {catalogChecks:[catalogCheck(value)]} : {}),
-    ...numberHelp({by,value,edition},matches),
+    ...(!title ? numberHelp({by,value,edition},matches) : {}),
     candidates
   }
 }

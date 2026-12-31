@@ -179,6 +179,16 @@ node mcp/discover.mjs name "Gardevoir ex 86/198"
 
 The offline search checks both the title and a possible collector number at the end. The three examples above suggest one Final Fantasy printing, two Part the Mistveil printings and two Pokémon printings respectively. Suggestions carry no quote and do not count toward `matches`.
 
+### Find a card by browser title
+
+If you copied the whole title of a PullPrice card page, give it to `discoverPublicCard` with `by` set to `name`. You can also run this from the repository root.
+
+```sh
+node mcp/discover.mjs name 'Cloud, Midgar Mercenary 10 · FINAL FANTASY price history | PullPrice'
+```
+
+This finds [Cloud, Midgar Mercenary](https://api.pull-price.com/try?via=github&product=630870) in FINAL FANTASY. Both `price` and `price history` titles work. Keep the set, punctuation, printed number and any finish or TCGplayer ID intact. Search runs offline across seven sets. Confirm the candidate, pass its `lookup` to `lookupPublicCard`, then check the returned printing and date before quoting. If a title changed, use the original card URL with `resolvePublicCardLinks`.
+
 For **Dodrio 085/165**, the number appears in the Cosmos Holo title. The Pokémon 151 title simply says Dodrio. Check both `candidates` and `numberSuggestions` before choosing an edition.
 
 For example, **Nuu MST001** could mean [Marvel](https://api.pull-price.com/prices/fab-part-the-mistveil#product-543928) or [regular](https://api.pull-price.com/prices/fab-part-the-mistveil#product-551458). Ask which printing the user has. After confirmation, pass that suggestion’s `lookup` to `lookupPublicCard` and verify the returned product ID, date and finish. To inspect both histories, [compare the two Nuu printings](https://api.pull-price.com/try?via=github&product=543928&compare=551458).
