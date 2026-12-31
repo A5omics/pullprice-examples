@@ -1,5 +1,7 @@
 # PullPrice card price API examples for Python, Node.js and Google Sheets
 
+**Have a CSV?** [Price a Pokémon, Magic or Flesh and Blood inventory without a key](sample-inventory.md). Try five products, check the finishes and see which copies count toward the USD subtotal.
+
 **Install with pip** · [Look up TCGplayer product IDs in Python](python-client.md). Run `pullprice sample` without a key, then use the same IDs for batch quotes and history.
 
 **Try it in your browser** · [Open the Pokémon price history notebook in Google Colab](https://colab.research.google.com/github/A5omics/pullprice-examples/blob/main/pokemon-price-history.ipynb) or [view the chart on GitHub](pokemon-price-history.ipynb). Compare two Dodrio 085/165 printings over 30 days, then refresh both market quotes. No clone or PullPrice key required. The chart uses a dated snapshot. Only the quote cell fetches current data.
