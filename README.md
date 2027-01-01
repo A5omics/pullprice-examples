@@ -847,3 +847,7 @@ For optional daily email, copy [PriceAlerts.gs](PriceAlerts.gs) into Extensions 
 ## Data limits
 
 Check the printing and date before using a price. A low or mid ask is a listing. An unspecified quote lacks a verified price type. A daily observation need not represent a sale. Carry-forward points are marked `observed: false`. Missing prices stay missing. Check [plans](https://api.pull-price.com/pricing?via=github) and [terms](https://api.pull-price.com/terms) for your use case.
+
+## Check a change or report card data
+
+[Run the five-minute offline checks](CONTRIBUTING.md) or [report a public card discrepancy](https://github.com/A5omics/pullprice-examples/issues/new?template=card-data.yml). Keep credentials and private inventory out of reports. [Review SDK compatibility by release](https://github.com/A5omics/pullprice-examples/releases).

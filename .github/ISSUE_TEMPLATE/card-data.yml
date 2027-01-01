@@ -1,0 +1,57 @@
+name: Card data error
+description: Report one public printing, price or date discrepancy.
+title: "[Card data] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report and its title are public.** Type only public card information.
+        Never paste keys, headers, logs, screenshots, account details or inventory files.
+        Do not use this form for private incidents.
+  - type: input
+    id: product
+    attributes:
+      label: TCGplayer product ID
+      placeholder: "517045"
+    validations:
+      required: true
+  - type: input
+    id: printing
+    attributes:
+      label: Game, set, collector number, language and finish
+      placeholder: Pokémon 151, 199/165, English, Holofoil
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where did you see this?
+      options:
+        - Public checklist or sample
+        - Quotes
+        - History
+        - Search
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: observed
+    attributes:
+      label: Observed field, value, currency, basis and UTC date
+      placeholder: "market price missing, USD, 2026-12-29"
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: Expected value and public source
+      description: Identify the same date and printing. Strip tracking parameters and private links.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Public report
+      options:
+        - label: I checked the title and fields for credentials and private information and removed them.
+          required: true
