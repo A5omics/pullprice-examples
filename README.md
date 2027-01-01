@@ -8,6 +8,8 @@
 
 [Build a private Discord price bot](discord-bot/README.md) in Python. Test a dated market quote before connecting a server.
 
+[Compare PullPrice and TCGCSV](feed-check.md) on 11 printings. Check file dates, market prices and observed low asks separately.
+
 ## Try a price lookup without a key
 
 Use Python 3.10 or newer. This example uses the standard library and public set checklists.

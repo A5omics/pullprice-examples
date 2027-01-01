@@ -1,0 +1,126 @@
+{
+  "retrievedUTC": "2027-01-01",
+  "rows": [
+    {
+      "setCode": "wtr-2726",
+      "product": 225152,
+      "printing": "Unlimited Edition Normal",
+      "feedFileDay": "2026-12-31",
+      "asOf": "2027-01-01",
+      "priceCheck": "match",
+      "sameDateCheck": "excluded",
+      "reason": "different_file_date",
+      "sameDateLowCheck": "no_unique_observation"
+    },
+    {
+      "setCode": "wtr-2726",
+      "product": 225153,
+      "printing": "Unlimited Edition Normal",
+      "feedFileDay": "2026-12-31",
+      "asOf": "2027-01-01",
+      "priceCheck": "match",
+      "sameDateCheck": "excluded",
+      "reason": "different_file_date",
+      "sameDateLowCheck": "different"
+    },
+    {
+      "setCode": "wtr-2726",
+      "product": 225154,
+      "printing": "Unlimited Edition Normal",
+      "feedFileDay": "2026-12-31",
+      "asOf": "2027-01-01",
+      "priceCheck": "match",
+      "sameDateCheck": "excluded",
+      "reason": "different_file_date",
+      "sameDateLowCheck": "no_unique_observation"
+    },
+    {
+      "setCode": "wtr-2726",
+      "product": 225211,
+      "printing": "Unlimited Edition Rainbow Foil",
+      "feedFileDay": "2026-12-31",
+      "asOf": "2027-01-01",
+      "priceCheck": "match",
+      "sameDateCheck": "excluded",
+      "reason": "different_file_date",
+      "sameDateLowCheck": "match"
+    },
+    {
+      "setCode": "wtr-2726",
+      "product": 225245,
+      "printing": "Unlimited Edition Normal",
+      "feedFileDay": "2026-12-31",
+      "asOf": "2027-01-01",
+      "priceCheck": "match",
+      "sameDateCheck": "excluded",
+      "reason": "different_file_date",
+      "sameDateLowCheck": "no_unique_observation"
+    },
+    {
+      "setCode": "wtr-2726",
+      "product": 225247,
+      "printing": "Unlimited Edition Normal",
+      "feedFileDay": "2026-12-31",
+      "asOf": "2027-01-01",
+      "priceCheck": "match",
+      "sameDateCheck": "excluded",
+      "reason": "different_file_date",
+      "sameDateLowCheck": "no_unique_observation"
+    },
+    {
+      "setCode": "wtr-2726",
+      "product": 225248,
+      "printing": "Unlimited Edition Normal",
+      "feedFileDay": "2026-12-31",
+      "asOf": "2027-01-01",
+      "priceCheck": "match",
+      "sameDateCheck": "excluded",
+      "reason": "different_file_date",
+      "sameDateLowCheck": "no_unique_observation"
+    },
+    {
+      "setCode": "mew-23237",
+      "product": 502552,
+      "printing": "Normal",
+      "feedFileDay": "2026-12-31",
+      "asOf": "2027-01-01",
+      "priceCheck": "match",
+      "sameDateCheck": "excluded",
+      "reason": "different_file_date",
+      "sameDateLowCheck": "different"
+    },
+    {
+      "setCode": "mew-23237",
+      "product": 516997,
+      "printing": "Holofoil",
+      "feedFileDay": "2026-12-31",
+      "asOf": "2027-01-01",
+      "priceCheck": "match",
+      "sameDateCheck": "excluded",
+      "reason": "different_file_date",
+      "sameDateLowCheck": "match"
+    },
+    {
+      "setCode": "fdn-23556",
+      "product": 563877,
+      "printing": "Normal",
+      "feedFileDay": "2026-12-31",
+      "asOf": "2027-01-01",
+      "priceCheck": "match",
+      "sameDateCheck": "excluded",
+      "reason": "different_file_date",
+      "sameDateLowCheck": "no_unique_observation"
+    },
+    {
+      "setCode": "fdn-23556",
+      "product": 589305,
+      "printing": "Normal",
+      "feedFileDay": "2026-12-31",
+      "asOf": "2027-01-01",
+      "priceCheck": "match",
+      "sameDateCheck": "excluded",
+      "reason": "different_file_date",
+      "sameDateLowCheck": "no_unique_observation"
+    }
+  ]
+}
