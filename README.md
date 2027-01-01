@@ -20,6 +20,8 @@ Check Charizard ex (Pokémon 151) and Cloud (Magic Final Fantasy). Compare each 
 
 [JavaScript SDK](javascript/) · [Python SDK](python-client.md) · [Shopify price section](shopify/) · [Public MCP server](mcp/)
 
+**Budget a daily refresh.** [Try a 500-product inventory](inventory-500.md) with five quote batches, one plan check and a row-by-row explanation of exclusions.
+
 **Have a CSV?** [Price a Pokémon, Magic or Flesh and Blood inventory without a key](sample-inventory.md). Try five products, check the finishes and see which copies count toward the USD subtotal.
 
 **Install with pip** · [Look up TCGplayer product IDs in Python](python-client.md). Run `pullprice sample` without a key, then use the same IDs for batch quotes and history.
