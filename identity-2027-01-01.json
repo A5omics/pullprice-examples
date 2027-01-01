@@ -1,0 +1,425 @@
+[
+  {
+    "tcgplayerProductId": 11954,
+    "id": "d74b515d-0ef9-4367-8b10-91c81f241501",
+    "game": "magic",
+    "setCode": "chk-20",
+    "collectorNumber": "160a",
+    "name": "Brothers Yamazaki (160a Sword)",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 91248,
+    "id": "9ad0904f-750d-4ba7-b34b-6a1d37ea3608",
+    "game": "magic",
+    "setCode": "chk-20",
+    "collectorNumber": "160b",
+    "name": "Brothers Yamazaki (160b Pike)",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 222739,
+    "id": "dd5f416e-cc03-4d62-8973-04dda5c828a2",
+    "game": "magic",
+    "setCode": "list-2715",
+    "collectorNumber": "001/006",
+    "name": "Lightning Bolt (PRM)",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 225152,
+    "id": "634446e7-db9b-478c-8cd3-005ebe600530",
+    "game": "flesh-blood-tcg",
+    "setCode": "wtr-2726",
+    "collectorNumber": "WTR107",
+    "name": "Surging Strike (Red)",
+    "printing": "Unlimited Edition Normal"
+  },
+  {
+    "tcgplayerProductId": 225153,
+    "id": "97457b80-ae56-4c2c-92de-a6f5232f309e",
+    "game": "flesh-blood-tcg",
+    "setCode": "wtr-2726",
+    "collectorNumber": "WTR108",
+    "name": "Surging Strike (Yellow)",
+    "printing": "Unlimited Edition Normal"
+  },
+  {
+    "tcgplayerProductId": 225154,
+    "id": "1ce24384-4c8d-4ea7-9a99-4aedf38d56ad",
+    "game": "flesh-blood-tcg",
+    "setCode": "wtr-2726",
+    "collectorNumber": "WTR109",
+    "name": "Surging Strike (Blue)",
+    "printing": "Unlimited Edition Normal"
+  },
+  {
+    "tcgplayerProductId": 225211,
+    "id": "32dec2cd-db41-4f0c-81d4-d137070e1782",
+    "game": "flesh-blood-tcg",
+    "setCode": "wtr-2726",
+    "collectorNumber": "WTR150",
+    "name": "Fyendal's Spring Tunic",
+    "printing": "Unlimited Edition Rainbow Foil"
+  },
+  {
+    "tcgplayerProductId": 225245,
+    "id": "78a2249c-5e0f-4022-8b42-22503007ab41",
+    "game": "flesh-blood-tcg",
+    "setCode": "wtr-2726",
+    "collectorNumber": "WTR167",
+    "name": "Snatch (Red)",
+    "printing": "Unlimited Edition Normal"
+  },
+  {
+    "tcgplayerProductId": 225247,
+    "id": "49ce9b6b-6e6f-4705-bffd-b4cf8a662ac6",
+    "game": "flesh-blood-tcg",
+    "setCode": "wtr-2726",
+    "collectorNumber": "WTR168",
+    "name": "Snatch (Yellow)",
+    "printing": "Unlimited Edition Normal"
+  },
+  {
+    "tcgplayerProductId": 225248,
+    "id": "88c31654-18a7-4ceb-813c-114f7251ac03",
+    "game": "flesh-blood-tcg",
+    "setCode": "wtr-2726",
+    "collectorNumber": "WTR169",
+    "name": "Snatch (Blue)",
+    "printing": "Unlimited Edition Normal"
+  },
+  {
+    "tcgplayerProductId": 225343,
+    "id": "15cbf048-21c7-46a1-9945-35c2c0e3895a",
+    "game": "flesh-blood-tcg",
+    "setCode": "tea-2731",
+    "collectorNumber": "TEA015",
+    "name": "Wounding Blow (Red)",
+    "printing": "1st Edition Normal"
+  },
+  {
+    "tcgplayerProductId": 226076,
+    "id": "7276e74f-ba73-41f9-911d-c8c9c41cca8b",
+    "game": "flesh-blood-tcg",
+    "setCode": "cru-2724",
+    "collectorNumber": "CRU178",
+    "name": "Fyendal's Spring Tunic",
+    "printing": "Unlimited Edition Normal"
+  },
+  {
+    "tcgplayerProductId": 257676,
+    "id": "7c7e4fa3-0a49-4c44-8a46-03bc43b3c118",
+    "game": "magic",
+    "setCode": "neo-2965",
+    "collectorNumber": "293",
+    "name": "Plains (293) - JP Full Art",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 257677,
+    "id": "e3f237d9-eb06-4641-b726-5eab6a262f2b",
+    "game": "magic",
+    "setCode": "neo-2965",
+    "collectorNumber": "294",
+    "name": "Plains (294) - JP Full Art",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 262222,
+    "id": "89d773b8-bef5-4995-838d-79867354c165",
+    "game": "magic",
+    "setCode": "neo-2965",
+    "collectorNumber": "141",
+    "name": "Fable of the Mirror-Breaker",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 262225,
+    "id": "3bd722a2-62d3-457b-b8d6-da7b8c974fc9",
+    "game": "magic",
+    "setCode": "neo-2965",
+    "collectorNumber": "465",
+    "name": "Fable of the Mirror-Breaker (Extended Art)",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 262227,
+    "id": "89ee7757-e87b-499c-a433-2d7ad98b4d15",
+    "game": "magic",
+    "setCode": "neo-2965",
+    "collectorNumber": "357",
+    "name": "Fable of the Mirror-Breaker (Showcase)",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 270887,
+    "id": "5cff9f15-15f0-47d9-bb83-12e4e212f1d7",
+    "game": "flesh-blood-tcg",
+    "setCode": "1hp-3053",
+    "collectorNumber": "1HP341",
+    "name": "Fyendal's Spring Tunic",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 271041,
+    "id": "ad0496b8-6a49-4fb1-a3dc-455b1b0659fb",
+    "game": "flesh-blood-tcg",
+    "setCode": "1hp-3053",
+    "collectorNumber": "1HP125",
+    "name": "Surging Strike (Red)",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 271043,
+    "id": "4e4a7c07-649e-4db9-9018-e8f00c63c29c",
+    "game": "flesh-blood-tcg",
+    "setCode": "1hp-3053",
+    "collectorNumber": "1HP126",
+    "name": "Surging Strike (Yellow)",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 271048,
+    "id": "6170a80a-b31a-40b3-b4ee-dd8643dc60ba",
+    "game": "flesh-blood-tcg",
+    "setCode": "1hp-3053",
+    "collectorNumber": "1HP127",
+    "name": "Surging Strike (Blue)",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 502552,
+    "id": "cd4e3225-3d70-4bf4-b3c9-c472328d1cde",
+    "game": "pokemon",
+    "setCode": "mew-23237",
+    "collectorNumber": "001/165",
+    "name": "Bulbasaur - 001/165",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 502726,
+    "id": "027323e5-d963-4cb7-9fdd-dfe388476b3a",
+    "game": "flesh-blood-tcg",
+    "setCode": "dtd-23173",
+    "collectorNumber": "DTD005",
+    "name": "Figment of Erudition // Suraya, Archangel of Erudition",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 502728,
+    "id": "5c9da1d0-ae9d-4ab4-b0b6-89263fe568f0",
+    "game": "flesh-blood-tcg",
+    "setCode": "dtd-23173",
+    "collectorNumber": "DTD005",
+    "name": "Figment of Erudition // Suraya, Archangel of Erudition (Marvel)",
+    "printing": "Cold Foil"
+  },
+  {
+    "tcgplayerProductId": 516997,
+    "id": "a29b17e6-b5c3-44fd-99ee-de812774dcb2",
+    "game": "pokemon",
+    "setCode": "mew-23237",
+    "collectorNumber": "166/165",
+    "name": "Bulbasaur - 166/165",
+    "printing": "Holofoil"
+  },
+  {
+    "tcgplayerProductId": 563877,
+    "id": "4b311b68-d86a-4f24-ae57-70cdd192c6a1",
+    "game": "magic",
+    "setCode": "fdn-23556",
+    "collectorNumber": "273",
+    "name": "Plains (0273)",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 566346,
+    "id": "c22f6d48-d17e-42e9-97de-573b4b2b37da",
+    "game": "pokemon-japan",
+    "setCode": "sv2a-23599",
+    "collectorNumber": "001/165",
+    "name": "Bulbasaur - 001/165",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 566511,
+    "id": "b6e20309-285d-4aa2-80fa-f7ba2910b454",
+    "game": "pokemon-japan",
+    "setCode": "sv2a-23599",
+    "collectorNumber": "166/165",
+    "name": "Bulbasaur - 166/165",
+    "printing": "Holofoil"
+  },
+  {
+    "tcgplayerProductId": 566553,
+    "id": "07ad5bfd-4d03-4037-81cb-f8295c891890",
+    "game": "pokemon-japan",
+    "setCode": "sv2a-23599",
+    "collectorNumber": "001/165",
+    "name": "Bulbasaur - 001/165 (Poke Ball Pattern)",
+    "printing": "Holofoil"
+  },
+  {
+    "tcgplayerProductId": 566706,
+    "id": "cb032419-0971-4fe1-a15c-bdfc71caef7a",
+    "game": "pokemon-japan",
+    "setCode": "sv2a-23599",
+    "collectorNumber": "001/165",
+    "name": "Bulbasaur - 001/165 (Master Ball Pattern)",
+    "printing": "Holofoil"
+  },
+  {
+    "tcgplayerProductId": 582350,
+    "id": "bd6f9161-0c70-4863-afd2-5c68f78dd1be",
+    "game": "magic",
+    "setCode": "list-2715",
+    "collectorNumber": "001/062",
+    "name": "Akroma, Angel of Wrath",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 582767,
+    "id": "e1381613-893c-4eea-88b6-deb04c213f51",
+    "game": "magic",
+    "setCode": "list-2715",
+    "collectorNumber": "001/062",
+    "name": "Ambush Commander",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 589305,
+    "id": "05b7bdfe-5598-4ffa-a526-2d9550abe808",
+    "game": "magic",
+    "setCode": "fdn-23556",
+    "collectorNumber": "272",
+    "name": "Plains (0272)",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 602546,
+    "id": "165a753c-2bf2-459c-99f9-98164f38726d",
+    "game": "pokemon-japan",
+    "setCode": "sv8a-23909",
+    "collectorNumber": "131/187",
+    "name": "Fan Rotom",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 602547,
+    "id": "9edc7699-c1f2-444d-aedf-5961b73472b1",
+    "game": "pokemon-japan",
+    "setCode": "sv8a-23909",
+    "collectorNumber": "131/187",
+    "name": "Fan Rotom (Mirror Foil)",
+    "printing": "Holofoil"
+  },
+  {
+    "tcgplayerProductId": 604599,
+    "id": "249d4027-ab05-4eb7-9252-304f0e3cc1c8",
+    "game": "pokemon-japan",
+    "setCode": "sv8a-23909",
+    "collectorNumber": "131/187",
+    "name": "Fan Rotom (Master Ball Pattern)",
+    "printing": "Holofoil"
+  },
+  {
+    "tcgplayerProductId": 610440,
+    "id": "8e3f7157-0a8c-4cfc-836c-3553054341f8",
+    "game": "pokemon",
+    "setCode": "pre-23821",
+    "collectorNumber": "085/131",
+    "name": "Fan Rotom",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 610598,
+    "id": "208011ae-f2d2-48e8-878f-f5365ce44254",
+    "game": "pokemon",
+    "setCode": "pre-23821",
+    "collectorNumber": "085/131",
+    "name": "Fan Rotom (Poke Ball Pattern)",
+    "printing": "Holofoil"
+  },
+  {
+    "tcgplayerProductId": 610699,
+    "id": "4775c9f5-9a6e-4540-a4f8-be3666a9c748",
+    "game": "pokemon",
+    "setCode": "pre-23821",
+    "collectorNumber": "085/131",
+    "name": "Fan Rotom (Master Ball Pattern)",
+    "printing": "Holofoil"
+  },
+  {
+    "tcgplayerProductId": 636355,
+    "id": "f15d1446-675d-4960-be5b-bd0adb2607c9",
+    "game": "pokemon-japan",
+    "setCode": "sv11b-24349",
+    "collectorNumber": "001/086",
+    "name": "Snivy - 001/086",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 636441,
+    "id": "e5434bf7-83d4-497d-9c43-7376bb90e956",
+    "game": "pokemon-japan",
+    "setCode": "sv11b-24349",
+    "collectorNumber": "087/086",
+    "name": "Snivy - 087/086",
+    "printing": "Holofoil"
+  },
+  {
+    "tcgplayerProductId": 637092,
+    "id": "b155d2d3-942a-459c-8c9a-fa4305ea3850",
+    "game": "pokemon-japan",
+    "setCode": "sv11b-24349",
+    "collectorNumber": "001/086",
+    "name": "Snivy - 001/086 (Master Ball Pattern)",
+    "printing": "Holofoil"
+  },
+  {
+    "tcgplayerProductId": 637164,
+    "id": "543776d8-d6ee-4324-9f1a-25a6613efa1f",
+    "game": "pokemon-japan",
+    "setCode": "sv11b-24349",
+    "collectorNumber": "001/086",
+    "name": "Snivy - 001/086 (Poke Ball Pattern)",
+    "printing": "Holofoil"
+  },
+  {
+    "tcgplayerProductId": 642450,
+    "id": "0c9f1080-6c5a-4782-aa10-ec5f39e3e0bf",
+    "game": "pokemon",
+    "setCode": "blk-24325",
+    "collectorNumber": "001/086",
+    "name": "Snivy",
+    "printing": "Normal"
+  },
+  {
+    "tcgplayerProductId": 642536,
+    "id": "4392af4a-f62c-4283-a7d8-40e87cb05787",
+    "game": "pokemon",
+    "setCode": "blk-24325",
+    "collectorNumber": "087/086",
+    "name": "Snivy - 087/086",
+    "printing": "Holofoil"
+  },
+  {
+    "tcgplayerProductId": 642624,
+    "id": "916c5929-9399-44ed-b9b9-9f99cadcd68e",
+    "game": "pokemon",
+    "setCode": "blk-24325",
+    "collectorNumber": "001/086",
+    "name": "Snivy (Master Ball Pattern)",
+    "printing": "Holofoil"
+  },
+  {
+    "tcgplayerProductId": 642696,
+    "id": "d78b7bac-db65-4602-bf4f-a773c514855a",
+    "game": "pokemon",
+    "setCode": "blk-24325",
+    "collectorNumber": "001/086",
+    "name": "Snivy (Poke Ball Pattern)",
+    "printing": "Holofoil"
+  }
+]

@@ -288,6 +288,8 @@ For other sets, [turn a card link into a quote or history request](mcp/README.md
 
 [Price a collection in Node.js](inventory.md) with quantities, exact finishes and an explicit count of copies excluded from the market subtotal. Try four Pokémon cards in one request.
 
+[Check 47 product identities before updating prices](printing-identity.md). Try a wrong finish offline, then check Magic collector numbers, Japanese and English Pokémon patterns and Flesh and Blood editions in one quote batch.
+
 **Master Ball or Poké Ball?** [Find 1,653 Japanese Pokémon products by pattern, title or number](japanese-patterns.md) across Pokémon Card 151, Terastal Fest ex, Black Bolt and White Flare. [Compare Pikachu 025/165 without a key](https://api.pull-price.com/try?via=github&product=566726&compare=566573) or match daily prices by UTC date in Python.
 
 [Match Japanese Pokémon IDs in MCP](mcp/README.md#match-japanese-pokémon-cardmarket-ids-to-tcgplayer-ids) offline, then check recorded price dates with Node.js.
