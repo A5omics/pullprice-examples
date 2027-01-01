@@ -21,13 +21,17 @@ Nauctis: The Sunken Realm | 733515 | quoted | 13 / 25
 Nauctis: The Sunken Realm | 733519 | not_market | 13 / 25
 Outbreak | 723486 | no_quote | 0 / 81
 
-Try the two Mastery Pack Assassin products with a [free API key](https://api.pull-price.com/signup?via=github). Set PULLPRICE_KEY in your environment. This uses one request.
+Try the two Mastery Pack Assassin products with a [free API key](https://api.pull-price.com/signup?via=github). Run this block in Bash or Zsh and paste the key at the hidden prompt. It uses one request.
 
-~~~sh
-curl --fail --silent --show-error \
-  -H "Authorization: Bearer $PULLPRICE_KEY" \
-  'https://api.pull-price.com/v1/quotes?tcgplayer_ids=711350,711349'
-~~~
+```bash
+(
+  printf 'PullPrice API key: ' >&2
+  IFS= read -rs pullprice_input || exit 1
+  printf '\n' >&2
+  printf 'Authorization: Bearer %s\n' "$pullprice_input" | \
+    curl -q -sS --max-time 20 -f -H @- 'https://api.pull-price.com/v1/quotes?tcgplayer_ids=711350,711349'
+)
+```
 
 Use the returned product ID, printing and date. For `quoted`, display the USD price with its basis. For `not_market`, the default policy rejected a listing. For `no_quote`, leave the market value blank. A missing market quote says nothing about whether a card has ever sold.
 

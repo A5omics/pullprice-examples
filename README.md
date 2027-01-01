@@ -20,6 +20,8 @@ Published by [PullPrice](https://pull-price.com/about). [API documentation](http
 
 ## Try a price lookup without a key
 
+[Start with curl](curl.md) to find Charizard ex in a public checklist, then compare two market quotes and fetch 30 days of price history. No SDK required.
+
 Use Python 3.10 or newer. This example uses the standard library and public set checklists.
 
 ```sh
