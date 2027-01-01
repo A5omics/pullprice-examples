@@ -31,3 +31,5 @@ Open the file before answering the prompt. Type y once to refresh. Compare the n
 Expand Daily averages and compare the dollar ranges before comparing slopes. Each panel scales independently. The chart draws a segment only between adjacent UTC days with observed positive averages. Carried prices and missing observations leave gaps. The latest daily average can differ from a current market quote.
 
 Run `node --test chart.test.mjs` to check gaps, flat series and unknown products. To track larger lists, [estimate the requests for your collection](https://api.pull-price.com/pricing/estimate).
+
+[Compare the monthly cost of running a feed and using an API](cost.md) for a 1,000-product history dashboard.

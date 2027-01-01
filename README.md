@@ -857,3 +857,5 @@ Check the printing and date before using a price. A low or mid ask is a listing.
 ## Check a change or report card data
 
 [Run the five-minute offline checks](CONTRIBUTING.md) or [report a public card discrepancy](https://github.com/A5omics/pullprice-examples/issues/new?template=card-data.yml). Keep credentials and private inventory out of reports. [Review SDK compatibility by release](https://github.com/A5omics/pullprice-examples/releases).
+
+[Compare the monthly cost of running a feed and using an API](cost.md) for a 1,000-product history dashboard.

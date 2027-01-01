@@ -40,3 +40,5 @@ On January 1, 2027 UTC, the test key recorded one successful plan check and five
 | `unknown_product` | 1 | Verify the ID in the [card finder](https://api.pull-price.com/find). |
 
 The [default filter](https://api.pull-price.com/coverage#price-types) accepts market prices up to seven UTC days old. Current results will change. For daily history use the [history calculator](https://api.pull-price.com/pricing/estimate?products=500&refreshes=31&days=30). Its batch limits differ from the 100-ID quote limit.
+
+[Compare the monthly cost of running a feed and using an API](cost.md) for a 1,000-product history dashboard.
