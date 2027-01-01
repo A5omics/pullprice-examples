@@ -1,5 +1,7 @@
 # TCGplayer market price coverage by game
 
+[Check market coverage by set](set-coverage.md) for 91 recent, upcoming and newly imported sets. Includes ten API examples from January 1, 2027.
+
 On January 1, 2027 at 07:26 UTC, **366,457 of 457,303 distinct TCGplayer product IDs (80.13%)** qualified for a recent USD market quote under the [default PullPrice rules](https://api.pull-price.com/docs#quotes). Another 61,304 had a recent low asking price. The market percentage excludes listings.
 
 [Download the 54-game CSV](quote-coverage-2027-01-01.csv) · [Previous snapshot](quote-coverage-2026-12-30.csv) · [Current catalog coverage](https://api.pull-price.com/coverage) · [Try two products](https://api.pull-price.com/try?via=github)
