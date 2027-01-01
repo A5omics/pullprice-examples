@@ -374,7 +374,24 @@ npm ci --ignore-scripts
 node setup.mjs
 ```
 
-The setup script downloads the [PullPrice server](https://api.pull-price.com/agents/pullprice-mcp.mjs?version=1.4.1), checks its SHA-256 against version 1.4.1 and refuses to overwrite an existing copy. A repeat run verifies an identical local copy without downloading. If the file differs, setup stops. Review the downloaded source. To upgrade, use a fresh checkout and repeat setup there. Keep the original folder until you verify the new one.
+The setup script downloads the [PullPrice server](https://api.pull-price.com/agents/pullprice-mcp.mjs?version=1.5.0), checks its SHA-256 against version 1.5.0 and refuses to overwrite an existing copy. A repeat run verifies an identical local copy without downloading. If the file differs, setup stops. Review the downloaded source. To upgrade, use a fresh checkout and repeat setup there. Keep the original folder until you verify the new one.
+
+### Check an exact finish before quoting
+
+In the keyed MCP server v1.5.0, use this input for `getCurrentQuotes`. First confirm the product ID, card UUID and finish with the owner. For multiple cards, include one entry per distinct product. The connector compares each entry locally, even when the API returns results in a different order.
+
+```json
+{
+  "tcgplayer_ids": [517045],
+  "expected_printings": [
+    {"tcgplayerProductId": 517045, "id": "b1b6bda2-caae-44bb-82c8-36b77d75905f", "printing": "Holofoil"}
+  ]
+}
+```
+
+Use a price for a specific finish only when `match` is `confirmed` and `status` is `quoted`. A UUID or finish mismatch returns `printing_mismatch` with a null price. Check `nextStep` on excluded rows and `missingNextStep` for unknown IDs. Without expected printings the connector returns headline quotes only. See the [identifier guide](https://api.pull-price.com/agents#identify) before resolving a title or collector number.
+
+Run `node --test printing.test.mjs` after setup for an offline test of single and mixed batches.
 
 ```sh
 node client.mjs
@@ -498,7 +515,7 @@ For titles beginning with a hyphen, put the title last after `--`, as in `node c
 
 Keep punctuation as printed, including the @ in Pikari @Ignister and the unspaced slashes in Madoka//Dub. For Magic’s two blank titles, copy the exact number of underscores. Five and six select different printings.
 
-Use MCP v1.4.1 and the `exact` command to send the complete title as `exact_name`. The API ignores case and keeps punctuation and variant labels. Never combine it with `q`. The same title can still identify multiple printings.
+Use MCP v1.5.0 and the `exact` command to send the complete title as `exact_name`. The API ignores case and keeps punctuation and variant labels. Never combine it with `q`. The same title can still identify multiple printings.
 
 ```sh
 node client.mjs exact X --game magic
@@ -520,7 +537,7 @@ node client.mjs title "Amagase Muyu, Code 2434" --game wixoss --set wxdi-cp01-23
 node client.mjs title "Goro*" --game universus --set mkx-2272 --number 37
 ```
 
-The client sends up to six words and your filters to `searchCards`. It checks the full title and supplied filters locally on one page of five candidates. `candidateTotal` counts all candidates before that check. An empty page can have additional matches. Follow `nextPage` with `--page 2` and narrow by set or number if you reach page 20. For numbers with brackets, plus signs, pipes, parentheses, underscores, colons or asterisks, v1.4.1 filters by the literal number before pagination. The client checks the entire number again on the returned page. With the older v1.2.0 server these symbols are filtered locally only. Check `numberFilter` for `local`, `server` or `none`. Include the set to narrow the results. Unsupported characters cause an error before search. For partial names, use `search` below.
+The client sends up to six words and your filters to `searchCards`. It checks the full title and supplied filters locally on one page of five candidates. `candidateTotal` counts all candidates before that check. An empty page can have additional matches. Follow `nextPage` with `--page 2` and narrow by set or number if you reach page 20. For numbers with brackets, plus signs, pipes, parentheses, underscores, colons or asterisks, v1.5.0 filters by the literal number before pagination. The client checks the entire number again on the returned page. With the older v1.2.0 server these symbols are filtered locally only. Check `numberFilter` for `local`, `server` or `none`. Include the set to narrow the results. Unsupported characters cause an error before search. For partial names, use `search` below.
 
 Confirm the printing, number and product ID. Repeat the same command and page with `--id CARD_UUID` to request a market quote, or add `--days 30` for history. The client checks the title again before requesting either. A listing alone can yield `not_market` with a blank price. Never include private text or credentials in card arguments.
 

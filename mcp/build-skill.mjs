@@ -20,7 +20,7 @@ const output=[
  "const origin = 'https://api.pull-price.com'",
  'const tools = '+JSON.stringify(endpoints,null,2),
  section('const error =','const tools ='),
- section('function verify(', 'for (const [name,tool]').replace('PullPrice-MCP/1.4','PullPrice-Skill/1.0'),
+ section('function verify(', 'for (const [name,tool]').replace('PullPrice-MCP/1.5','PullPrice-Skill/1.0'),
  read('skill-entry.mjs')
 ].join('\n')
 const file=new URL('../skills/pullprice/scripts/pullprice.mjs',import.meta.url)

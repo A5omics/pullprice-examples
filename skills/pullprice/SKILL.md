@@ -43,7 +43,7 @@ Match recommended to plans by id. Report monthlyCalls and priceCents divided by 
 
 ## Identify a printing
 
-For a known full title, use the bundled `exact` command. MCP v1.4.1 accepts `exact_name` instead of `q` in searchCards. This matches the whole name before pagination and ignores case. Confirm the set, number and finish. Keep the filters and page when adding `--id CARD_UUID` for a quote or `--id CARD_UUID --days 30` for history.
+For a known full title, use the bundled `exact` command. MCP v1.5.0 accepts `exact_name` instead of `q` in searchCards. This matches the whole name before pagination and ignores case. Confirm the set, number and finish. Keep the filters and page when adding `--id CARD_UUID` for a quote or `--id CARD_UUID --days 30` for history.
 
 ```sh
 node scripts/pullprice.mjs exact X --game magic

@@ -339,7 +339,7 @@ python3 find_card.py "Alice of Light // Alice of Shadow" --exact --game force-of
 
 For titles beginning with a hyphen, put the title last after `--`, as in `python3 find_card.py --exact --game force-of-will -- "-(R/10)LN(R/10) = 1/E (Full Art)"`.
 
-Preserve punctuation in the catalog title. For example, try `python3 find_card.py "Pikari @Ignister" --exact --game yugioh`. For [the same search in an agent](mcp/README.md#search-by-full-title-before-pagination), use connector v1.4.1 or later.
+Preserve punctuation in the catalog title. For example, try `python3 find_card.py "Pikari @Ignister" --exact --game yugioh`. For [the same search in an agent](mcp/README.md#search-by-full-title-before-pagination), use connector v1.5.0 or later.
 
 A title can match several printings. In the December 30 sample, Magic’s **X** matched both [Unstable](https://pull-price.com/cards/magic/ust-2092/x-137) and [The List Reprints](https://pull-price.com/cards/magic/list-2715/x-137-216). Japanese Pokémon **N** matched eight cards across two pages. Check `total` and `nextPage`. Confirm the set, collector number and card URL before choosing an ID.
 
