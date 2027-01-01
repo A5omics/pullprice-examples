@@ -6,3 +6,6 @@
 /discord-bot/.venv/
 /discord-bot/__pycache__/
 /discord-bot/.env*
+
+# Output of the spreadsheet example
+/prepared.csv

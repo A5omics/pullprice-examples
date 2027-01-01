@@ -2,7 +2,9 @@
 
 Import up to 100 distinct TCGplayer products, including products beyond the seven free sample sets. One [quotes API request](https://api.pull-price.com/docs#quotes) before retries checks every ID and returns the headline printing. Save the IDs, game and finish locally so you can refresh prices and history without matching names again.
 
-## Check the list offline
+## Check the list offline[Import an existing spreadsheet](spreadsheet-import.md) to keep quantities and separate finishes across duplicate rows.
+
+
 
 Use Python 3.10+ with the standard library. From a fresh terminal with Git, run
 

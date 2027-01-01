@@ -34,6 +34,8 @@ Check Charizard ex (Pokémon 151) and Cloud (Magic Final Fantasy). Compare each 
 
 **[Price a Magic Foundations deck](deck.md).** Try 60 cards without a key. Pick a Plains printing to see how the priced fraction changes.
 
+[Price a spreadsheet without reformatting columns](spreadsheet-import.md). Merge duplicate product links and IDs, preserve finishes and preview 14 copies without a key.
+
 **Value a sample CSV offline.** After cloning, run `python3 market_coverage.py --sample`. It prices 14 of 15 copies from a dated export and explains the missing value. [See the sample and try your own local CSV](sample-inventory.md).
 
 **Prefer Postman?** Import [PullPrice.postman_collection.json](PullPrice.postman_collection.json) and run the Public folder. Check service health, data status and the Pokémon 151 CSV in order. For repeat lookups, set `PULLPRICE_KEY` in a private local environment and verify `baseUrl` is `https://api.pull-price.com`. Run the authenticated folder with `productId` set to `517045`. It uses two API requests. Keep keys out of shared files.
@@ -792,6 +794,8 @@ The importer searches each distinct game, set and number once, then checks the s
 For a different finish on the same card, [resolve both IDs and price the exact finish](#start-with-set-codes-and-collector-numbers). An ambiguous product, unavailable finish or changed card identity stops the export. Check the variant in the [card finder](https://api.pull-price.com/find). A verified identity can still have a missing price. Read `status` in `market.csv` and leave missing prices blank. Keep `reviewed.csv` for future refreshes so you only need the second command with a fresh output filename.
 
 ## Reprice a CSV with Python
+
+[Convert an Excel or Google Sheets export](spreadsheet-import.md#use-your-own-columns) if your file has extra columns or direct TCGplayer product URLs.
 
 Download [watchlist.py](watchlist.py) and [inventory.csv](inventory.csv) into the same folder. Check the five-product sample with Python 3.10 or newer. This command runs offline without a key.
 
