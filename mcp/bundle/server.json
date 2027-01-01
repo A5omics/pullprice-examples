@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.a5omics/pullprice",
+  "title": "PullPrice",
+  "description": "Search trading cards, check USD quotes by printing and retrieve price history. Free key available.",
+  "version": "1.5.0",
+  "websiteUrl": "https://api.pull-price.com/agents",
+  "repository": {
+    "url": "https://github.com/A5omics/pullprice-examples",
+    "source": "github",
+    "subfolder": "mcp"
+  },
+  "packages": [{
+    "registryType": "mcpb",
+    "identifier": "https://github.com/A5omics/pullprice-examples/releases/download/mcp-v1.5.0/pullprice-1.5.0.mcpb",
+    "fileSha256": "d19da6024a043379e040a3873247e353d8305bdef8bff86f7eca10d0209b4bb6",
+    "transport": {"type":"stdio"}
+  }]
+}

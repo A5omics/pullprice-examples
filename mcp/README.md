@@ -1,5 +1,7 @@
 # PullPrice trading card price history MCP server and Node.js client
 
+[Install the PullPrice MCP desktop bundle](bundle/) for card search, market quotes and price history. Try the usage estimate without a key.
+
 ## Install PullPrice Public in Claude Code
 
 Start in the project where you want to use the tools. You need Git, Node.js 22.12+, Python 3.10+ with SSL and a Claude Code version that accepts JSON on stdin. Check `claude mcp add-json --help` for the stdin option. Use a terminal on macOS or Linux.

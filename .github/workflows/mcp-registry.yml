@@ -1,0 +1,35 @@
+name: Publish PullPrice MCP metadata
+on:
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: Publish after online validation
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  id-token: write
+concurrency: pullprice-registry
+jobs:
+  publish:
+    if: github.repository == 'A5omics/pullprice-examples' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify pinned registry publisher and release metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --proto-redir '=https' -fsSL https://github.com/modelcontextprotocol/registry/releases/download/v1.8.68/mcp-publisher_linux_amd64.tar.gz -o publisher.tar.gz
+          echo 'fa5afe0e023bebf4e009d22a719542de96854914d0337d4e619867196c31f362  publisher.tar.gz' | sha256sum --check
+          tar xzf publisher.tar.gz mcp-publisher
+          curl -fsS "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/mcp/bundle/server.json" -o server.json
+          jq -e '.name=="io.github.a5omics/pullprice" and (.packages|length)==1 and .packages[0].registryType=="mcpb" and .packages[0].identifier==("https://github.com/A5omics/pullprice-examples/releases/download/mcp-v"+.version+"/pullprice-"+.version+".mcpb")' server.json
+          ./mcp-publisher validate server.json --offline
+      - name: Authenticate the repository and validate the public package
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher validate server.json --online
+      - name: Submit the checked version
+        if: inputs.submit
+        run: ./mcp-publisher publish --skip-existing server.json

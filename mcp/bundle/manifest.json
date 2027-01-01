@@ -1,0 +1,36 @@
+{
+  "manifest_version": "0.3",
+  "name": "pullprice",
+  "display_name": "PullPrice",
+  "version": "1.5.0",
+  "description": "Search trading cards, check USD market quotes by printing, retrieve price history and estimate API usage.",
+  "author": {"name": "PullPrice", "url": "https://api.pull-price.com/agents"},
+  "homepage": "https://api.pull-price.com/agents#mcp",
+  "repository": {"type":"git","url":"https://github.com/A5omics/pullprice-examples"},
+  "server": {
+    "type": "node",
+    "entry_point": "pullprice-mcp.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/pullprice-mcp.mjs"],
+      "env": {"PULLPRICE_KEY":"${user_config.pullprice_key}"}
+    }
+  },
+  "user_config": {
+    "pullprice_key": {
+      "type": "string",
+      "title": "PullPrice API key",
+      "description": "Optional for usage estimates. Search, quotes and history require a key from https://api.pull-price.com/signup?via=agents. Enter it only in your client's private settings.",
+      "required": false,
+      "sensitive": true,
+      "default": ""
+    }
+  },
+  "tools": [
+    {"name":"estimateBatchHistory","description":"Estimate plan usage without a key."},
+    {"name":"searchCards","description":"Find candidates by game, set, title and collector number."},
+    {"name":"getCurrentQuotes","description":"Check market prices for up to 100 confirmed products."},
+    {"name":"getBatchHistory","description":"Get observed price history within your plan limits."}
+  ],
+  "compatibility": {"runtimes":{"node":">=22.12.0"}}
+}
