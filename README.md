@@ -1,5 +1,7 @@
 # PullPrice card price API examples for Python, Node.js and Google Sheets
 
+[Import a Pokémon market price into n8n](n8n/README.md) using a public checklist. Check the exact printing and UTC date without a key.
+
 [Check market coverage by set](set-coverage.md) for 91 recent, upcoming and newly imported sets. Includes ten API examples from January 1, 2027.
 
 **[Build a two-card chart in Node.js](chart.md).** Resolve two printings, reuse cached history and graph observed prices. Run `node chart.mjs --sample` offline after cloning.

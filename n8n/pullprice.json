@@ -1,0 +1,201 @@
+{
+  "name": "PullPrice · Pokémon 151 market quote",
+  "nodes": [
+    {
+      "name": "Run a price check",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ],
+      "id": "e0d6a813-9dd9-49fe-baca-15dc6faf4e24",
+      "parameters": {}
+    },
+    {
+      "name": "Download Pokémon 151",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        240
+      ],
+      "id": "c976599b-d3a5-4867-9185-cb91312b9009",
+      "parameters": {
+        "url": "https://api.pull-price.com/prices/pokemon-151.csv",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "name": "Read checklist rows",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        480,
+        240
+      ],
+      "id": "40317cc7-c512-443e-8944-8cc45fb7e6e2",
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "headerRow": true
+        }
+      }
+    },
+    {
+      "name": "Match product and finish",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        240
+      ],
+      "id": "5a46b5d7-5a14-4228-9760-de8a64a38f40",
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a3cf3cad-cc8e-4070-bed0-2c494676d38e",
+              "leftValue": "={{ String($json.tcgplayer_id) }}",
+              "rightValue": "517045",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "43c09e5f-2c34-4b73-b1b5-efe7b98bae94",
+              "leftValue": "={{ $json.printing }}",
+              "rightValue": "Holofoil",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Keep recent USD market prices",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        240
+      ],
+      "id": "3b05b053-8197-4c5c-92a0-53daa9d81399",
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "17b22b58-84ab-46e9-a8ec-90d3439f8e31",
+              "leftValue": "={{ $json.basis }}",
+              "rightValue": "market",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "593f19e3-987b-4afc-b756-9dc8225bb1b8",
+              "leftValue": "={{ String(Number($json.price_usd) > 0 && Number.isFinite(Number($json.price_usd))) }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "85fa7c46-461d-449a-af9b-0f4ebf538ee4",
+              "leftValue": "={{ String(/^\\d{4}-\\d{2}-\\d{2}$/.test($json.as_of) && DateTime.fromISO($json.as_of, {zone: 'utc'}).isValid && $json.as_of >= $now.toUTC().minus({days: 7}).toISODate() && $json.as_of <= $now.toUTC().toISODate()) }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Run a price check": {
+      "main": [
+        [
+          {
+            "node": "Download Pokémon 151",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Pokémon 151": {
+      "main": [
+        [
+          {
+            "node": "Read checklist rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read checklist rows": {
+      "main": [
+        [
+          {
+            "node": "Match product and finish",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match product and finish": {
+      "main": [
+        [
+          {
+            "node": "Keep recent USD market prices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

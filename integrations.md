@@ -1,5 +1,7 @@
 # Add trading card price history to TCGCSV and Lorcast imports
 
+[Import a Pokémon market price into n8n](n8n/README.md) using a public checklist. Check the exact printing and UTC date without a key.
+
 For a spreadsheet or database import, [export daily averages by productId and subTypeName](tcgcsv-history.md). Run a two-card example offline before connecting your API key.
 
 ## Check product IDs and printings offline
