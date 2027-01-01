@@ -13,6 +13,8 @@ node public-config.mjs --verify
 
 The command starts a temporary stdio server, checks seven tools and looks up Charizard ex, Cloud, Nuu and Dodrio using three public set checklists. It writes a Markdown table to stderr with card links, set sources, finishes, market prices, individual quote dates and history previews. Only the configuration JSON goes to stdout. Run `node public-config.mjs` without the flag to check the connection offline after installing the dependencies.
 
+[See the tested Node.js and Python clients](clients.md) for versions, expected product IDs and an independent Python check.
+
 Merge the `pullprice-public` entry into your [client’s local MCP settings](#connect-an-agent-over-stdio). Keep your other servers. The command writes no settings and includes no API key. Keep the generated paths local and regenerate them after moving the checkout or changing runtimes.
 
 Try asking “Use lookupPublicCards with edition auto and IDs 517045, 630870, 551458 and 516654. Show the printing, market USD, quote date and source for each. Leave missing prices blank.” [See the exact tool arguments](#compare-pokémon-magic-and-flesh-and-blood-prices-without-a-key).
