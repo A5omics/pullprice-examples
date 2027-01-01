@@ -48,7 +48,7 @@ Check Charizard ex (Pokémon 151) and Cloud (Magic Final Fantasy). Compare each 
 
 ## More ways to build
 
-[JavaScript SDK](javascript/) · [Python SDK](python-client.md) · [Shopify price section](shopify/) · [Public MCP server](mcp/)
+[Node.js SDK with TypeScript types](javascript/) · [Python SDK](python-client.md) · [Shopify price section](shopify/) · [Public MCP server](mcp/)
 
 **Budget a daily refresh.** [Try a 500-product inventory](inventory-500.md) with five quote batches, one plan check and a row-by-row explanation of exclusions.
 
