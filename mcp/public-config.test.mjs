@@ -34,3 +34,14 @@ test('checklist readers forward the literal test flag only',()=>{
     assert.deepEqual(env,value==='1'?{PATH:'/bin',PULLPRICE_SYNTHETIC_CHECK:'1'}:{PATH:'/bin'})
   }
 })
+
+test('Claude Code stdin receives one tested stdio entry without credentials',()=>{
+  const result=run(['--claude'])
+  assert.equal(result.status,0,result.stderr)
+  assert.doesNotMatch(result.stdout+result.stderr,/do-not-copy-this|PULLPRICE_KEY|SYNTHETIC/)
+  const standard=JSON.parse(run().stdout).mcpServers['pullprice-public']
+  assert.deepEqual(JSON.parse(result.stdout),{type:'stdio',...standard})
+  const mixed=run(['--claude','--verify'])
+  assert.equal(mixed.status,1)
+  assert.equal(mixed.stdout,'')
+})

@@ -1,5 +1,28 @@
 # PullPrice trading card price history MCP server and Node.js client
 
+## Install PullPrice Public in Claude Code
+
+Start in the project where you want to use the tools. You need Git, Node.js 22.12+, Python 3.10+ with SSL and a Claude Code version that accepts JSON on stdin. Check `claude mcp add-json --help` for the stdin option. Use a terminal on macOS or Linux.
+
+```sh
+git clone --depth 1 https://github.com/A5omics/pullprice-examples.git
+npm ci --ignore-scripts --prefix pullprice-examples/mcp
+node pullprice-examples/mcp/public-config.mjs --verify
+```
+
+Check the four product IDs and quote dates in the report. The check reads public checklists and leaves your settings alone. To register the server for your own use in this project, run these commands from the same directory.
+
+```sh
+node pullprice-examples/mcp/public-config.mjs --claude | claude mcp add-json --scope local pullprice-public -
+claude mcp get pullprice-public
+```
+
+Look for a connected server. Open Claude Code in this project and ask “Use lookupPublicCards with edition auto for 517045, 630870 and 551458. Give the finish, market USD, quote date and source for each. Leave missing prices blank.”
+
+The [local scope](https://code.claude.com/docs/en/mcp) keeps the registration out of shared project settings. The server uses absolute paths to this checkout, Node and the Python directory. If you move them, remove the entry with `claude mcp remove --scope local pullprice-public` and register again. If the name is already in use, inspect the existing entry first.
+
+For daily history, [preview two Pokémon printings](https://api.pull-price.com/try?via=github&product=517045&compare=516654#selected-api). The public server needs no API key. Keep account keys out of chat and shared settings.
+
 ## Set up a Pokémon, Magic and Flesh and Blood price MCP server
 
 Use Node.js 22.12+ and Python 3.10+ to connect a local agent to public card prices. No API key is needed. From a terminal with Git, run the following commands.

@@ -47,9 +47,14 @@ async function config(live) {
 }
 
 try {
-  if (process.argv.length>3 || (process.argv.length===3 && process.argv[2]!=='--verify'))
-    throw Error('Usage: node public-config.mjs [--verify]')
-  console.log(JSON.stringify(await config(process.argv[2]==='--verify'),null,2))
+  const flag=process.argv[2]
+  if (process.argv.length>3 || (flag!==undefined && !['--verify','--claude'].includes(flag)))
+    throw Error('Usage: node public-config.mjs [--verify | --claude]')
+  const settings=await config(flag==='--verify')
+  const output=flag==='--claude'
+    ? {type:'stdio',...settings.mcpServers['pullprice-public']}
+    : settings
+  console.log(JSON.stringify(output,null,2))
 } catch (error) {
   console.error(error.message)
   process.exitCode=1

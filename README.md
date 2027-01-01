@@ -4,6 +4,8 @@
 
 Published by [PullPrice](https://pull-price.com/about). [API documentation](https://api.pull-price.com/docs) · [API support](https://api.pull-price.com/docs#support) · [Catalog help](https://pull-price.com/support)
 
+**[Install PullPrice Public in Claude Code](mcp/README.md#install-pullprice-public-in-claude-code)** and compare dated Pokémon, Magic and Flesh and Blood quotes without an API key.
+
 [Import a Pokémon market price into n8n](n8n/README.md) using a public checklist. Check the exact printing and UTC date without a key.
 
 [Check market coverage by set](set-coverage.md) for 91 recent, upcoming and newly imported sets. Includes ten API examples from January 1, 2027.
