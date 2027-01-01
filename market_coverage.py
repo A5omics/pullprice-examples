@@ -5,10 +5,21 @@ import csv
 from pathlib import Path
 import re
 
-SNAPSHOT = Path(__file__).with_name("quote-coverage-2026-12-30.csv")
-UNPRICED = {"printing_mismatch", "reference_only", "no_quote", "regional_only",
-            "too_old", "not_market", "invalid_date", "unspecified", "retail_only",
-            "unknown_product"}
+SNAPSHOT = Path(__file__).with_name("quote-coverage-2027-01-01.csv")
+REASONS = {
+    "printing_mismatch": ("The requested finish did not match the returned printing.",
+                          "Check the set, collector number and finish before changing the product ID."),
+    "reference_only": ("Only an archived price is available.", "Keep the dated reference separate and retry for a current quote later."),
+    "no_quote": ("No qualifying price was returned.", "Confirm the product ID and check coverage for this game."),
+    "regional_only": ("Only a regional reference is available.", "Keep the EUR trend separate from the USD total."),
+    "retail_only": ("Only a retailer reference is available.", "Check its store, date and finish separately from market prices."),
+    "too_old": ("The price exceeds the chosen age limit.", "Check the observation date and retry after the next feed update."),
+    "not_market": ("A listing was excluded by the market filter.", "Show asking prices separately if needed."),
+    "invalid_date": ("The observation date failed validation.", "Leave this amount blank and recheck the source date."),
+    "unspecified": ("The price basis is unconfirmed.", "Wait for a confirmed price basis before using this value."),
+    "unknown_product": ("This product ID was not found.", "Look up the card by game, set and collector number in the finder."),
+}
+UNPRICED = set(REASONS)
 
 
 def positive(text):
@@ -78,10 +89,13 @@ def estimate(args, *, breakdown=False):
     return result
 
 
-def summarize(src):
+def summarize(src, *, explain=False):
+    issues = []
     reader = csv.DictReader(src)
     fields = reader.fieldnames or []
     required = {"quantity", "status", "basis", "price_usd", "requested_printing", "printing", "game"}
+    if explain:
+        required.add("tcgplayer_id")
     if not required.issubset(fields) or len(set(fields)) != len(fields):
         raise ValueError("Use an unmodified watchlist.py --inventory export.")
     counts = Counter()
@@ -105,13 +119,20 @@ def summarize(src):
         if not re.fullmatch(r"[a-z0-9-]+", game):
             raise ValueError(f"Invalid game on line {reader.line_num}.")
         copies = positive(row["quantity"])
+        if explain:
+            product = positive(row["tcgplayer_id"])
+            if status != "quoted":
+                reason, action = REASONS[status]
+                issues.append({"csv_line": reader.line_num, "tcgplayer_id": product,
+                               "game": game, "copies": copies, "status": status,
+                               "reason": reason, "next_step": action})
         counts[status] += copies
         by_game.setdefault(game, Counter())[status] += copies
         rows += 1
     if not rows:
         raise ValueError("Empty inventory.")
     total = sum(counts.values())
-    return {"rows": rows, "quoted_rows": matched, "copies": total,
+    return {**({"unpriced_rows": issues} if explain else {}), "rows": rows, "quoted_rows": matched, "copies": total,
             "quoted_copies": counts["quoted"],
             "copy_coverage_percent": round(100 * counts["quoted"] / total, 2),
             "copies_by_game_and_status": by_game,
@@ -124,7 +145,10 @@ if __name__ == "__main__":
     parser.add_argument("mix", nargs="*", metavar="GAME=PRODUCTS")
     parser.add_argument("--report", type=Path, help="watchlist.py --inventory output CSV")
     parser.add_argument("--breakdown", action="store_true", help="Show estimated products by game and price status")
+    parser.add_argument("--explain", action="store_true", help="Explain each unpriced inventory row offline")
     args = parser.parse_args()
+    if args.explain and not args.report:
+        parser.error("--explain requires --report FILE.")
     if args.breakdown and args.report:
         parser.error("--breakdown requires a game mix.")
     if bool(args.mix) == bool(args.report):
@@ -132,7 +156,7 @@ if __name__ == "__main__":
     try:
         if args.report:
             with args.report.open(encoding="utf-8-sig", newline="") as src:
-                result = summarize(src)
+                result = summarize(src, explain=args.explain)
         else:
             result = estimate(args.mix, breakdown=args.breakdown)
     except (ValueError, OSError, csv.Error) as error:

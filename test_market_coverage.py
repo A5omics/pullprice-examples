@@ -11,15 +11,15 @@ class MarketCoverage(unittest.TestCase):
         with SNAPSHOT.open() as stream:
             games = list(csv.DictReader(stream))
         self.assertEqual(len(games), 54)
-        self.assertEqual(sum(int(g["market"]) for g in games), 366367)
+        self.assertEqual(sum(int(g["market"]) for g in games), 366457)
         for g in games:
             self.assertEqual(sum(int(g[k]) for k in list(g)[5:]), int(g["distinct_products"]))
             self.assertEqual(estimate([g["game"] + "=1"])["catalog_benchmark_percent"],
                              float(g["market_percent"]))
         all_games = estimate([g["game"] + "=" + g["distinct_products"] for g in games])
-        self.assertEqual(all_games["distinct_products"], 457161)
-        self.assertEqual(all_games["estimated_market_products"], 366367)
-        self.assertEqual(all_games["catalog_benchmark_percent"], 80.14)
+        self.assertEqual(all_games["distinct_products"], 457303)
+        self.assertEqual(all_games["estimated_market_products"], 366457)
+        self.assertEqual(all_games["catalog_benchmark_percent"], 80.13)
 
     def test_mix(self):
         result = estimate(["magic=600", "pokemon=300", "flesh-blood-tcg=100"])
@@ -61,8 +61,8 @@ class MarketCoverage(unittest.TestCase):
         result = estimate(args, breakdown=True)
         games = result.pop("by_game")
         self.assertEqual(result, estimate(args))
-        self.assertEqual(games["magic"]["estimated_products_by_status"]["no_tcgplayer_usd"], 21.82)
-        self.assertEqual(games["flesh-blood-tcg"]["estimated_products_by_status"]["low_ask"], 12.25)
+        self.assertEqual(games["magic"]["estimated_products_by_status"]["no_tcgplayer_usd"], 21.78)
+        self.assertEqual(games["flesh-blood-tcg"]["estimated_products_by_status"]["low_ask"], 12.29)
         with SNAPSHOT.open() as stream:
             for row in csv.DictReader(stream):
                 code = row["game"]
@@ -77,3 +77,29 @@ class MarketCoverage(unittest.TestCase):
                        second.rsplit(",", 1)[0] + ",-1", second.rsplit(",", 1)[0] + ",999999999"]:
             with self.assertRaises(ValueError):
                 _catalog(io.StringIO("\n".join([header, first, change])))
+
+    def test_explanations(self):
+        from market_coverage import UNPRICED
+        header = "tcgplayer_id,game,quantity,printing,requested_printing,basis,price_usd,status\n"
+        statuses = sorted(UNPRICED)
+        text = header + "777,magic,1,Foil,Foil,market,1.10,quoted\n" + "".join(
+            f"{i+1},magic,2,Foil,Normal,,,{status}\n" for i, status in enumerate(statuses))
+        result = summarize(io.StringIO(text), explain=True)
+        issues = result.pop("unpriced_rows")
+        self.assertEqual(result, summarize(io.StringIO(text)))
+        self.assertEqual([r["status"] for r in issues], statuses)
+        for i, row in enumerate(issues):
+            self.assertEqual((row["csv_line"], row["tcgplayer_id"], row["copies"]), (i+3, i+1, 2))
+            self.assertTrue(row["next_step"] and row["reason"])
+            self.assertNotIn("price_usd", row)
+        for bad in ("0", "-5", "9999999999", "bad"):
+            with self.assertRaises(ValueError):
+                summarize(io.StringIO(text.replace("777,", bad + ",")), explain=True)
+
+    def test_sample_explanation(self):
+        with (Path(__file__).parent / "snapshots/inventory-2026-12-29.csv").open() as src:
+            result = summarize(src, explain=True)
+        self.assertEqual(len(result["unpriced_rows"]), 1)
+        row = result["unpriced_rows"][0]
+        self.assertEqual((row["tcgplayer_id"], row["status"]), (109258, "regional_only"))
+        self.assertIn("EUR", row["next_step"])
