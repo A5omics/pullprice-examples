@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: PullPrice API support
+    url: https://api.pull-price.com/docs#support
+    about: Get help with billing, API keys and failed requests. Keep account details out of public issues.
+  - name: PullPrice catalog help
+    url: https://pull-price.com/support
+    about: Ask about your collection or account through the PullPrice support page.

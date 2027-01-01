@@ -1,5 +1,9 @@
 # PullPrice card price API examples for Python, Node.js and Google Sheets
 
+<img align="right" width="56" height="56" src="pullprice.png" alt="PullPrice">
+
+Published by [PullPrice](https://pull-price.com/about). [API documentation](https://api.pull-price.com/docs) · [API support](https://api.pull-price.com/docs#support) · [Catalog help](https://pull-price.com/support)
+
 [Import a Pokémon market price into n8n](n8n/README.md) using a public checklist. Check the exact printing and UTC date without a key.
 
 [Check market coverage by set](set-coverage.md) for 91 recent, upcoming and newly imported sets. Includes ten API examples from January 1, 2027.

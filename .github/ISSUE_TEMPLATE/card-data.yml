@@ -7,7 +7,8 @@ body:
       value: |
         **This report and its title are public.** Type only public card information.
         Never paste keys, headers, logs, screenshots, account details or inventory files.
-        Do not use this form for private incidents.
+        For billing, access or integration issues, use [PullPrice API support](https://api.pull-price.com/docs#support).
+        For help with your collection, use [PullPrice catalog support](https://pull-price.com/support).
   - type: input
     id: product
     attributes:
