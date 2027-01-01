@@ -1,5 +1,7 @@
 # PullPrice card price API examples for Python, Node.js and Google Sheets
 
+**[Build a two-card chart in Node.js](chart.md).** Resolve two printings, reuse cached history and graph observed prices. Run `node chart.mjs --sample` offline after cloning.
+
 ## Try a price lookup without a key
 
 Use Python 3.10 or newer. This example uses the standard library and public set checklists.
