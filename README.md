@@ -14,7 +14,7 @@ Published by [PullPrice](https://pull-price.com/about). [API documentation](http
 
 **[Build a two-card chart in Node.js](chart.md).** Resolve two printings, reuse cached history and graph observed prices. Run `node chart.mjs --sample` offline after cloning.
 
-[Build a private Discord price bot](discord-bot/README.md) in Python. Test a dated market quote before connecting a server.
+[Build a private Discord price bot](discord-bot/README.md) in Python. Test a dated market quote before connecting a server. [Compare daily Riftbound prices](discord-bot/README.md#daily-riftbound-prices-for-a-discord-bot) for 28 Radiance printings in one request.
 
 [Compare PullPrice and TCGCSV](feed-check.md) on 11 printings. Check file dates, market prices and observed low asks separately.
 

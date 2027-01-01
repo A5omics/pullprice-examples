@@ -8,10 +8,13 @@ import os
 import re
 import sys
 
+from radiance import DailyRadiance
+
 import aiohttp
 import discord
 from discord import app_commands
 
+LIMIT = "Price request limit reached. Try again later."
 URL = "https://api.pull-price.com/v1/quotes"
 NO_MENTIONS = discord.AllowedMentions.none()
 UNAVAILABLE = "Price lookup unavailable. Ask the bot owner to check configuration or retry later."
@@ -44,42 +47,53 @@ def render(body, product, today):
             "TCGplayer via TCGCSV · PullPrice")
 
 
-async def quote(product, key):
-    if not 1 <= product <= 999999999 or not key:
-        return UNAVAILABLE
+async def fetch_quotes(products, key):
     try:
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=7)) as session:
             async with session.get(URL, headers={"Authorization": "Bearer " + key,
                                    "User-Agent": "PullPrice-Discord-Example/1.0"},
-                                   params={"tcgplayer_ids": str(product), "market_only": "true",
+                                   params={"tcgplayer_ids": products, "market_only": "true",
                                            "max_age_days": "7"}, allow_redirects=False) as response:
                 if response.status == 429:
-                    return "Price request limit reached. Try again later."
+                    return LIMIT
                 if response.status != 200:
                     return UNAVAILABLE
-                return render(await response.json(), product, dt.datetime.now(dt.UTC).date())
+                return await response.json()
+    except (aiohttp.ClientError, TimeoutError, ValueError, TypeError, OverflowError):
+        return UNAVAILABLE
+
+
+async def quote(product, key):
+    if not 1 <= product <= 999999999 or not key:
+        return UNAVAILABLE
+    try:
+        body = await fetch_quotes(str(product), key)
+        if not isinstance(body, dict):
+            return body if body in (UNAVAILABLE, LIMIT) else UNAVAILABLE
+        return render(body, product, dt.datetime.now(dt.UTC).date())
     except (aiohttp.ClientError, TimeoutError, ValueError, KeyError, TypeError, OverflowError):
         return UNAVAILABLE
 
 
 class PriceBot(discord.Client):
-    def __init__(self, guild_id, key):
+    def __init__(self, guild_id, key, daily=False):
         super().__init__(intents=discord.Intents.none(), allowed_mentions=NO_MENTIONS)
         self.server = discord.Object(id=guild_id)
         self.key = key
+        self.daily = DailyRadiance(fetch_quotes, render) if daily else None
         self.tree = app_commands.CommandTree(self, fallback_to_global=False)
 
         @self.tree.command(name="price", guild=self.server,
-                           description="Check a recent USD market price privately")
+                           description="Compare daily Riftbound Radiance prices privately" if daily else "Check a recent USD market price privately")
         @app_commands.guild_only()
-        @app_commands.describe(product="Numeric TCGplayer product ID, for example 517045")
+        @app_commands.describe(product="Radiance product ID, for example 724662" if daily else "Numeric TCGplayer product ID, for example 517045")
         @app_commands.checks.cooldown(6, 60, key=lambda i: i.guild_id)
         async def price(interaction: discord.Interaction,
                         product: app_commands.Range[int, 1, 999999999]):
             if interaction.guild_id != self.server.id:
                 return
             await interaction.response.defer(ephemeral=True, thinking=True)
-            answer = await quote(product, self.key)
+            answer = await (self.daily.lookup(product, self.key) if self.daily else quote(product, self.key))
             await interaction.edit_original_response(content=answer, allowed_mentions=NO_MENTIONS)
 
         @price.error
@@ -106,7 +120,11 @@ def main():
     mode.add_argument("--sample", action="store_true")
     mode.add_argument("--check", type=int, metavar="PRODUCT_ID")
     mode.add_argument("--serve", action="store_true")
+    parser.add_argument("--daily-riftbound", action="store_true",
+                        help="Compare the 14 Radiance pairs, one batch per active UTC day per process")
     args = parser.parse_args()
+    if args.daily_riftbound and args.sample:
+        parser.error("Use --daily-riftbound with --check or --serve")
     if args.sample:
         body = dict(currency="USD", source="tcgcsv_tcgplayer", marketOnly=True, maxAgeDays=7,
                     data=[dict(name="Example Card", setCode="DEMO", printing="Foil", status="quoted",
@@ -117,14 +135,15 @@ def main():
     if not key:
         sys.exit("Set PULLPRICE_KEY in the private bot environment.")
     if args.check is not None:
-        result = asyncio.run(quote(args.check, key))
+        lookup = DailyRadiance(fetch_quotes, render).lookup if args.daily_riftbound else quote
+        result = asyncio.run(lookup(args.check, key))
         print(result)
         return 0 if " USD** market · " in result else 1
     guild = os.getenv("DISCORD_GUILD_ID", "")
     token = os.getenv("DISCORD_BOT_TOKEN", "").strip()
     if not token or not re.fullmatch(r"[1-9][0-9]{15,19}", guild):
         sys.exit("Set DISCORD_GUILD_ID and DISCORD_BOT_TOKEN for a dedicated private server app.")
-    PriceBot(int(guild), key).run(token, log_handler=None)
+    PriceBot(int(guild), key, args.daily_riftbound).run(token, log_handler=None)
     return 0
 
 

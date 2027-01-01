@@ -2,6 +2,8 @@
 
 Check the star before the slash. Yone, Blademaster `181*/167` and `181/167` are both foil cards. They have different TCGplayer IDs and price histories. To see the two charts, choose a comparison below and select **Show prices**. No API key is required.
 
+[Get daily Riftbound prices for a Discord bot](discord-bot/README.md#daily-riftbound-prices-for-a-discord-bot) with one batch for the 28 products below. Try the Python command locally before connecting a private server.
+
 ## Compare 14 Radiance pairs
 
 Each number links to that printing. The comparison opens with the Signature product first. These are reviewed matches from December 30, 2026. The links load current data.

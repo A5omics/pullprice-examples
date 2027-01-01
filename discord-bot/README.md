@@ -1,6 +1,8 @@
 # Private Discord card price bot in Python
 
-Run `/price product:517045` for the headline printing of Charizard ex. Only the person who asked sees the response. Each accepted lookup calls [PullPrice quotes](https://api.pull-price.com/docs#quotes) once and returns a USD market price at most seven UTC days old. Listings, graded prices and archive references are excluded.
+Run `/price product:517045` for the headline printing of Charizard ex. Only the person who asked sees the response. In the default mode, each accepted lookup calls [PullPrice quotes](https://api.pull-price.com/docs#quotes) once and returns a USD market price at most seven UTC days old. Listings, graded prices and archive references are excluded.
+
+For daily Riftbound prices, [compare 14 Radiance pairs in one batch](#daily-riftbound-prices-for-a-discord-bot).
 
 A January 1, 2027 [PullPrice](https://api.pull-price.com/try?product=517045) check returned this example. Prices change.
 
@@ -36,6 +38,29 @@ python price_bot.py --check 517045
 ```
 
 Try [finding a different product ID](https://api.pull-price.com/find). For example, Nuu in Part the Mistveil has a Normal printing at 551458 and a Marvel Cold Foil at 543928. A product can have several finishes. Check the returned printing before using the price. A missing, stale or unsupported market price gives a message instead of a zero. Check mode exits with code 1 when no usable price is available.
+
+## Daily Riftbound prices for a Discord bot
+
+Use the optional Radiance mode to compare the Signature and Overnumbered copies of one card. The first supported lookup of each UTC day fetches all [28 reviewed product IDs](../riftbound-radiance.md) in one request. Further lookups use the in-memory snapshot. The bot responds privately when asked. It never schedules channel posts.
+
+**Try Yone first.** [Open both price histories without a key](https://api.pull-price.com/try?via=gh-discord&product=724662&compare=721354) and select **Show prices**. The star in `181*/167` identifies the Signature copy. The other card reads `181/167`. Both are foil.
+
+After the installation and key setup above, run this check in your terminal. It needs no Discord credentials.
+
+```sh
+python price_bot.py --check 724662 --daily-riftbound
+```
+
+A January 1, 2027 check returned these TCGplayer USD market quotes via TCGCSV. The date is the market observation, which can precede the lookup.
+
+| Yone, Blademaster | Product ID | Market | As of UTC |
+| --- | --- | --- | --- |
+| Heartsteel Signature | 724662 | $353.41 | 2026-12-31 |
+| Heartsteel Overnumbered | 721354 | $37.48 | 2026-12-31 |
+
+To use this mode, follow the private server setup below and replace the startup command in step 4 with `python price_bot.py --serve --daily-riftbound`. In step 5 use `/price product:724662` or `/price product:721354`. Both return the same pair, Signature first. Unsupported IDs use no API calls. Omit the flag to return to individual lookups across games.
+
+One running process with requests every day of a 31-day month uses 31 successful batch requests. Idle days use zero. Restarts, separate processes, CLI checks and retries can add requests. After a failed fetch, the next lookup can retry after one minute. The bot does not fall back to yesterday’s snapshot. A missing quote, mismatched printing or price older than seven UTC days stays unavailable. New observations after a successful fetch appear on the next daily refresh.
 
 ## Connect your private server
 
