@@ -1,0 +1,12 @@
+{
+  "apiVersion": 3,
+  "name": "pullprice/reference",
+  "version": "0.1.0",
+  "title": "PullPrice card reference",
+  "category": "widgets",
+  "icon": "chart-line",
+  "description": "Display a market reference for the current simple product.",
+  "usesContext": ["postId", "postType"],
+  "supports": { "html": false, "multiple": false },
+  "editorScript": "pullprice-reference-editor"
+}

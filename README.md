@@ -863,3 +863,5 @@ Check the printing and date before using a price. A low or mid ask is a listing.
 [Compare the monthly cost of running a feed and using an API](cost.md) for a 1,000-product history dashboard.
 
 [Embed two card prices without a key](widget/README.md) using a responsive HTML example for the Normal and Marvel printings of Nuu.
+
+[Try a WooCommerce price reference block](woocommerce/README.md) for simple products. The market quote stays separate from your selling price.
