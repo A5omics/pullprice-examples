@@ -2,3 +2,7 @@
 /cards.json
 
 /chart-??????/
+
+/discord-bot/.venv/
+/discord-bot/__pycache__/
+/discord-bot/.env*

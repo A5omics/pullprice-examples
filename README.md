@@ -4,6 +4,8 @@
 
 **[Build a two-card chart in Node.js](chart.md).** Resolve two printings, reuse cached history and graph observed prices. Run `node chart.mjs --sample` offline after cloning.
 
+[Build a private Discord price bot](discord-bot/README.md) in Python. Test a dated market quote before connecting a server.
+
 ## Try a price lookup without a key
 
 Use Python 3.10 or newer. This example uses the standard library and public set checklists.
