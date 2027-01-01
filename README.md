@@ -2,6 +2,8 @@
 
 <img align="right" width="56" height="56" src="pullprice.png" alt="PullPrice">
 
+[Compare Python and Node.js price history](https://api.pull-price.com/clients) with two downloadable scripts that report the same fields for Charizard ex and Cloud.
+
 Published by [PullPrice](https://pull-price.com/about). [API documentation](https://api.pull-price.com/docs) · [API support](https://api.pull-price.com/docs#support) · [Catalog help](https://pull-price.com/support)
 
 **[Install PullPrice Public in Claude Code](mcp/README.md#install-pullprice-public-in-claude-code)** and compare dated Pokémon, Magic and Flesh and Blood quotes without an API key.

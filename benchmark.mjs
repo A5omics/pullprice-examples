@@ -176,17 +176,21 @@ export function summarize(checks){
  })
 }
 
+export function benchmarkKey(env){
+ return env.PULLPRICE_API_KEY ?? env.PULLPRICE_KEY
+}
+
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
  const [mode,file,...extra]=process.argv.slice(2)
  if(!mode){
    console.log('Offline: node benchmark.mjs --report timings.json')
-   console.log('With PULLPRICE_API_KEY: --quick (8 calls), --full (192 calls), --hobby (192 calls at Hobby pace)')
+   console.log('With PULLPRICE_KEY or PULLPRICE_API_KEY: --quick (8 calls), --full (192 calls), --hobby (192 calls at Hobby pace)')
  }else if(mode==='--report'&&file&&!extra.length){
    console.table(summarize(JSON.parse(readFileSync(file,'utf8')).checks))
  }else{
    if(!['--quick','--full','--hobby'].includes(mode)||file)throw Error('Run without arguments for usage.')
-   const key=process.env.PULLPRICE_API_KEY
-   if(!key)throw Error('Set PULLPRICE_API_KEY in the environment.')
+   const key=benchmarkKey(process.env)
+   if(!key)throw Error('Set PULLPRICE_KEY or PULLPRICE_API_KEY in the environment.')
    const report={at:new Date().toISOString(),checks:[]}
    const output='timings-'+Date.now()+'.json'
    try{

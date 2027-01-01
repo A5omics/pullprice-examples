@@ -35,7 +35,7 @@ node benchmark.mjs --report snapshots/benchmark-2027-01-01.json
 
 ## Test your own connection
 
-[Get a Free key](https://api.pull-price.com/signup) and set `PULLPRICE_API_KEY` in your local environment. Keep it on your server or development machine. These examples use the built-in Node.js HTTP client. You only need [benchmark.mjs](benchmark.mjs) for a live run.
+[Get a Free key](https://api.pull-price.com/signup) and use the same `PULLPRICE_KEY` environment variable as the [client examples](https://api.pull-price.com/clients). If you set `PULLPRICE_API_KEY`, it takes precedence. Keep it on your server or development machine. These examples use the built-in Node.js HTTP client. You only need [benchmark.mjs](benchmark.mjs) for a live run.
 
 ```sh
 node benchmark.mjs --quick

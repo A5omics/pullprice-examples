@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {run,summarize} from './benchmark.mjs'
+import {run,summarize,benchmarkKey} from './benchmark.mjs'
 
 test('groups by observed edge and cache state and separates errors from useful latency',()=>{
  const good=Array.from({length:20},(_,i)=>({colo:'LAX',kind:'quote',status:200,valid:true,cache:'HIT',ms:20-i,bytes:90}))
@@ -44,4 +44,11 @@ test('unauthorized requests stop immediately',async()=>{
  const checks=[]
  await assert.rejects(run('x',checks,'--quick',{request:async()=>new Response(null,{status:401})}),/API key/)
  assert.equal(checks.length,1)
+})
+
+test('uses the SDK key only when the dedicated benchmark variable is absent',()=>{
+ assert.equal(benchmarkKey({}),undefined)
+ assert.equal(benchmarkKey({PULLPRICE_KEY:'client'}),'client')
+ assert.equal(benchmarkKey({PULLPRICE_KEY:'client',PULLPRICE_API_KEY:'chosen'}),'chosen')
+ assert.equal(benchmarkKey({PULLPRICE_KEY:'client',PULLPRICE_API_KEY:''}),'')
 })

@@ -2,6 +2,8 @@
 
 Install the command-line tool and Python client together. The wheel runs on Python 3.10 or later using only the standard library. Use a new virtual environment outside the examples checkout.
 
+[Compare Python and Node.js price history](https://api.pull-price.com/clients) with two downloadable scripts that report the same fields for Charizard ex and Cloud.
+
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate

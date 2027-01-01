@@ -2,6 +2,8 @@
 
 Node 20.3+ on your server. [Get a key](https://api.pull-price.com/signup?via=gh-node) and set PULLPRICE_KEY in the server environment.
 
+[Compare Python and Node.js price history](https://api.pull-price.com/clients) with two downloadable scripts that report the same fields for Charizard ex and Cloud.
+
 ```sh
 npm install https://github.com/A5omics/pullprice-examples/releases/download/js-v1.0.0/pullprice-1.0.0.tgz
 ```
