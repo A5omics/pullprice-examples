@@ -1,17 +1,47 @@
-{% comment %} Display only. Use a product URL metafield named custom.pullprice_card. {% endcomment %}
-{% assign card = product.metafields.custom.pullprice_card.value | strip | split: '?' | first | split: '#' | first %}
-{% assign base = 'https://pull-price.com/cards/' %}
-{% assign prefix = card | slice: 0, 29 %}
-{% assign parts = card | remove_first: base | split: '/' %}
-{% if prefix == base and parts.size == 3 %}
-  {% unless card contains '..' or card contains '%' or card contains '\' %}
+{% comment %}
+  Display only. For products with options, confirm that every variant
+  represents the same printing before setting custom.pullprice_same_printing.
+{% endcomment %}
+{%- assign card = product.metafields.custom.pullprice_card.value | strip -%}
+{%- assign base = 'https://pull-price.com/cards/' -%}
+{%- assign prefix = card | slice: 0, 29 -%}
+{%- assign path = card | remove_first: base -%}
+{%- assign parts = path | split: '/' -%}
+{%- assign game = parts[0] -%}
+{%- assign edition = parts[1] -%}
+{%- assign slug = parts[2] -%}
+{%- assign canonical = base | append: game | append: '/' | append: edition | append: '/' | append: slug -%}
+{%- assign allowed = 'abcdefghijklmnopqrstuvwxyz0123456789-_' | split: '' -%}
+{%- assign residue = path | remove: '/' | downcase -%}
+{%- for character in allowed -%}
+  {%- assign residue = residue | remove: character -%}
+{%- endfor -%}
+{%- assign lower_game = game | downcase -%}
+{%- assign first = game | slice: 0 -%}
+{%- assign valid = false -%}
+{%- if prefix == base and card == canonical and parts.size == 3 and residue == empty -%}
+  {%- if game != blank and game == lower_game and game.size <= 64 and first != '-' and edition != blank and edition.size <= 64 and slug != blank and slug.size <= 300 -%}
+    {%- unless game contains '_' -%}
+      {%- assign valid = true -%}
+    {%- endunless -%}
+  {%- endif -%}
+{%- endif -%}
+{%- assign confirmed = false -%}
+{%- if product.has_only_default_variant or product.metafields.custom.pullprice_same_printing.value == true -%}
+  {%- assign confirmed = true -%}
+{%- endif -%}
+{%- if valid and confirmed -%}
   <div style="max-width:360px;margin:16px auto">
     <iframe src="{{ card | escape }}/embed" title="{{ product.title | escape }} card market price" width="360" height="182" style="display:block;width:100%;border:0" loading="lazy" referrerpolicy="no-referrer"></iframe>
+    <a href="{{ card | escape }}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Check the printing and price history on PullPrice</a>
   </div>
-  {% endunless %}
-{% elsif request.design_mode %}
-  <p>Add a PullPrice card URL to this product’s custom.pullprice_card metafield.</p>
-{% endif %}
+{%- elsif request.design_mode -%}
+  {%- if valid -%}
+    <p>Preview hidden for variants. Only enable custom.pullprice_same_printing if every variant uses this exact printing.</p>
+  {%- else -%}
+    <p>Set custom.pullprice_card to a full PullPrice card URL without a query, fragment or trailing slash.</p>
+  {%- endif -%}
+{%- endif -%}
 {% schema %}
 {"name":"PullPrice reference","tag":"section","enabled_on":{"templates":["product"]},"settings":[],"presets":[{"name":"PullPrice reference"}]}
 {% endschema %}
