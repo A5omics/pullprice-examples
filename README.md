@@ -1,5 +1,21 @@
 # PullPrice card price API examples for Python, Node.js and Google Sheets
 
+## Try a price lookup without a key
+
+Use Python 3.10 or newer. This example uses the standard library and public set checklists.
+
+```sh
+git clone --depth 1 https://github.com/A5omics/pullprice-examples.git
+cd pullprice-examples
+python3 quickstart.py --products 517045 630870
+```
+
+Check Charizard ex (Pokémon 151) and Cloud (Magic Final Fantasy). Compare each printing and UTC date before using a quote. A missing market price stays blank. [Preview both histories](https://api.pull-price.com/try?via=github&product=517045&compare=630870#selected-api) or [get a free API key](https://api.pull-price.com/signup?via=github) for the full catalog.
+
+**Prefer Postman?** Import [PullPrice.postman_collection.json](PullPrice.postman_collection.json) and run the Public folder. Check service health, data status and the Pokémon 151 CSV in order. For repeat lookups, set `PULLPRICE_KEY` in a private local environment and verify `baseUrl` is `https://api.pull-price.com`. Run the authenticated folder with `productId` set to `517045`. It uses two API requests. Keep keys out of shared files.
+
+## More ways to build
+
 [JavaScript SDK](javascript/) · [Python SDK](python-client.md) · [Shopify price section](shopify/) · [Public MCP server](mcp/)
 
 **Have a CSV?** [Price a Pokémon, Magic or Flesh and Blood inventory without a key](sample-inventory.md). Try five products, check the finishes and see which copies count toward the USD subtotal.

@@ -1,0 +1,177 @@
+{
+  "info": {
+    "name": "PullPrice · From a card ID to a price chart",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run Public first. Set PULLPRICE_KEY in your private local environment only for the authenticated folder. Verify the base URL before sending a secret."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://api.pull-price.com"
+    },
+    {
+      "key": "productId",
+      "value": "517045"
+    }
+  ],
+  "item": [
+    {
+      "name": "Public · No key required",
+      "auth": {
+        "type": "noauth"
+      },
+      "item": [
+        {
+          "name": "01 · Service health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/health",
+            "description": "Check the API process. Use data status to check the feeds.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200))",
+                  "pm.test(\"Response contract\", () => { pm.expect(pm.response.json().status).to.eql(\"ok\") })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 · Data status",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/status",
+            "description": "Inspect freshness and coverage before importing data.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200))",
+                  "pm.test(\"Response contract\", () => { pm.expect(pm.response.json()).to.be.an(\"object\") })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 · Pokémon 151 checklist",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/prices/pokemon-151.csv",
+            "description": "Find product 517045 and check its printing, price basis and as_of date. A blank price is unknown.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/csv"
+              }
+            ]
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200))",
+                  "pm.test(\"Response contract\", () => { pm.expect(pm.response.text()).to.include(\"tcgplayer_id,quantity,collector_number,name,printing,price_usd,basis,as_of,card_url\"); pm.expect(pm.response.text()).to.include(\"517045,\") })"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Authenticated · Uses API quota",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{PULLPRICE_KEY}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "01 · Recent market quote",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/quotes?tcgplayer_ids={{productId}}&market_only=true&max_age_days=7",
+            "description": "Check the exact printing and quote date before valuing a card.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200))",
+                  "pm.test(\"Response contract\", () => { pm.expect(pm.response.json().data).to.be.an(\"array\") })"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 · Observed price history",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/v1/history?tcgplayer_ids={{productId}}&days=30&observed_only=true",
+            "description": "Leave missing dates blank. Check missing for unresolved product IDs.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200))",
+                  "pm.test(\"Response contract\", () => { pm.expect(pm.response.json().data).to.be.an(\"array\") })"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
