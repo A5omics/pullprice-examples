@@ -2,6 +2,12 @@
 
 **Five quote requests, or six calls with the Python client’s plan check.** This example refreshes 500 distinct TCGplayer products once a day. Copies of the same product share a lookup. No price history is requested.
 
+## Export from the browser
+
+[Paste the ID and quantity columns](https://api.pull-price.com/examples#spreadsheet) without headers. **Review market CSV** sends the combined products and quantities to PullPrice and shows the request count before you enter a key. The download uses one quote request per 100 distinct products, rounded up. For 500 products that’s five requests per run or **155 calls for 31 daily runs**. The browser skips the Python client’s separate quota check. If a batch fails, earlier calls can count and no partial file is returned.
+
+On January 1, 2027, the browser export matched the Python sample on all 500 price and status rows. The 491 quoted products had a $12,651.48 USD subtotal. Six quotes were stale, one product had only a regional price, one had only a reference and one ID was deliberately unknown. Those nine rows have blank market values. This sample uses headline printings. For other finishes, [check the requested printing locally](spreadsheet-import.md).
+
 ## Check the cost offline
 
 Run from the repository root with Python 3.10 or newer. Use a new filename for your sample so you keep any existing inventory.

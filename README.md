@@ -34,6 +34,8 @@ Check Charizard ex (Pokémon 151) and Cloud (Magic Final Fantasy). Compare each 
 
 **[Price a Magic Foundations deck](deck.md).** Try 60 cards without a key. Pick a Plains printing to see how the priced fraction changes.
 
+**[Download a market CSV without Python](https://api.pull-price.com/examples#spreadsheet).** Paste product IDs and quantities, preview two products without a key or export up to 500 with a free key. [Compare request counts](inventory-500.md#export-from-the-browser).
+
 [Price a spreadsheet without reformatting columns](spreadsheet-import.md). Merge duplicate product links and IDs, preserve finishes and preview 14 copies without a key.
 
 **Value a sample CSV offline.** After cloning, run `python3 market_coverage.py --sample`. It prices 14 of 15 copies from a dated export and explains the missing value. [See the sample and try your own local CSV](sample-inventory.md).

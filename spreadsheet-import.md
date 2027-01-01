@@ -2,6 +2,15 @@
 
 Keep the layout of your Excel or Google Sheets inventory. Export a UTF-8 comma-separated CSV and choose the columns for product, quantity and finish. The [converter](spreadsheet_import.py) reads product IDs and direct TCGplayer product links locally. It leaves names, notes, storage locations and other columns out of the new file.
 
+## Use the browser for two columns
+
+1. Copy up to 500 rows of TCGplayer product IDs or direct product links and the adjacent quantities. Leave the header out.
+2. Open [Price cards from a spreadsheet](https://api.pull-price.com/examples#spreadsheet) and paste. Duplicate IDs combine locally. **Download combined CSV** saves the cleaned inputs without prices.
+3. Choose up to two products and select **Calculate value** for a keyless chart. Chart values can include asking prices.
+4. For the full export select **Review market CSV**. This sends all combined IDs and quantities to PullPrice. Check the request count and use the key link in the review tab if needed. Enter the key only in the password field on api.pull-price.com and select **Download market CSV**.
+
+The market file uses each product’s headline printing and includes only USD market prices dated today or up to seven UTC days ago. Read the status column for blank values. Use the Python route below to keep quantities on your device or check requested finishes.
+
 ## Try the five-row spreadsheet
 
 Use Python 3.10 or newer with Git. Run `python3 --version` first. If that shows 3.9, use a newer interpreter such as `python3.13` throughout. No packages or key are needed for the preview.
