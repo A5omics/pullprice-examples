@@ -18,6 +18,8 @@ Published by [PullPrice](https://pull-price.com/about). [API documentation](http
 
 [Compare PullPrice and TCGCSV](feed-check.md) on 11 printings. Check file dates, market prices and observed low asks separately.
 
+[Check API response times by region](benchmark.md) for search, quotes, two-card batches and 30-day history. Inspect the sample offline or run eight calls on Free.
+
 ## Try a price lookup without a key
 
 [Start with curl](curl.md) to find Charizard ex in a public checklist, then compare two market quotes and fetch 30 days of price history. No SDK required.

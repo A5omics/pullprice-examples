@@ -9,3 +9,6 @@
 
 # Output of the spreadsheet example
 /prepared.csv
+
+# Per-run benchmark output
+/timings-*.json
