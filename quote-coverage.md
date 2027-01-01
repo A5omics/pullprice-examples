@@ -14,6 +14,21 @@ Since December 30 at 08:28 UTC the catalog gained 142 distinct products and 90 q
 | Pokemon Japan | 0 | -25 | 0 | +40 |
 | Riftbound League of Legends Trading Card Game | +5 | +2 | 0 | 0 |
 
+## Magic cards with other price references
+
+Of the 4,279 Magic IDs without a TCGplayer USD headline or archive on January 1, 2027 at 07:33 UTC, **1,497** had another reference. [Download the breakdown across 48 affected sets](magic-references-2027-01-01.csv).
+
+| Reference returned | Distinct IDs |
+| --- | ---: |
+| Cardmarket EUR trend alone | 1,337 |
+| USD retail offers alone | 155 |
+| Both | 5 |
+| Neither | 2,782 |
+
+For example, Plains (Godzilla Lands), TCGplayer ID 213820, returned both. Even when the API status is `regional_only`, check `retailReference` alongside `regionalQuote`. Keep store, finish, currency and observation date separate. The EUR observations were dated December 30, 2026. Retail dates ranged from December 27 through 30. None of these references enters the default USD market total.
+
+[Try the offline sample valuation](sample-inventory.md) or [look up a product](https://api.pull-price.com/find).
+
 ## Estimate coverage for your game mix
 
 Run [market_coverage.py](market_coverage.py) with Python 3.10+ and the [January 1 CSV](quote-coverage-2027-01-01.csv) beside it. Both examples run offline without an API key. Use the CSV’s `game` codes and count distinct product IDs once per game.

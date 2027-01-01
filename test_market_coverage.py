@@ -103,3 +103,24 @@ class MarketCoverage(unittest.TestCase):
         row = result["unpriced_rows"][0]
         self.assertEqual((row["tcgplayer_id"], row["status"]), (109258, "regional_only"))
         self.assertIn("EUR", row["next_step"])
+
+    def test_partial_valuation_and_overlapping_references(self):
+        header = "tcgplayer_id,game,quantity,printing,requested_printing,basis,price_usd,status,trend_eur,retail_usd_by_source_and_finish\n"
+        priced = "1,magic,3,Foil,Foil,market,1.10,quoted,,\n"
+        mixed = "213820,magic,1,,,,,regional_only,1.00,store nonfoil 2.00\n"
+        report = summarize(io.StringIO(header + priced + mixed), explain=True)
+        self.assertEqual(report["market_subtotal_usd_cents"], 330)
+        self.assertIsNone(report["market_total_usd_cents"])
+        self.assertIn("retail", report["unpriced_rows"][0]["reason"])
+        self.assertIsNone(summarize(io.StringIO(header + mixed))["market_subtotal_usd_cents"])
+        self.assertEqual(summarize(io.StringIO(header + priced))["market_total_usd_cents"], 330)
+
+    def test_sample_from_other_directory(self):
+        import subprocess, sys, json, tempfile
+        with tempfile.TemporaryDirectory() as cwd:
+            data = subprocess.check_output([sys.executable, "-B", str(SNAPSHOT.with_name("market_coverage.py").resolve()), "--sample"], cwd=cwd)
+        result = json.loads(data)
+        self.assertEqual(result["market_subtotal_usd_cents"], 105767)
+        self.assertIsNone(result["market_total_usd_cents"])
+        self.assertEqual(result["quoted_copies"], 14)
+        self.assertEqual(result["sample_export_date"], "2026-12-29")

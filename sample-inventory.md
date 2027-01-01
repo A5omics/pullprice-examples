@@ -5,6 +5,14 @@ Check a small inventory with Python 3.10+ and no API key. The sample uses Chariz
 ```sh
 git clone --depth 1 https://github.com/A5omics/pullprice-examples.git
 cd pullprice-examples
+python3 market_coverage.py --sample
+```
+
+The offline example reads [a December 29, 2026 export](snapshots/inventory-2026-12-29.csv). It multiplies each verified market amount by its quantity. Four rows cover 14 of 15 copies for **$1,057.67** (`market_subtotal_usd_cents` is 105767). Fireball has a EUR trend only, so `market_total_usd_cents` is null. No file upload, key or network call is needed after cloning. These are historical sample prices.
+
+To check the same products against today's public checklists, run this command.
+
+```sh
 python3 sample_inventory.py inventory.csv
 ```
 

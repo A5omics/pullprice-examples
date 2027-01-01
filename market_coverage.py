@@ -2,6 +2,7 @@
 import argparse
 from collections import Counter
 import csv
+from decimal import Decimal
 from pathlib import Path
 import re
 
@@ -100,7 +101,7 @@ def summarize(src, *, explain=False):
         raise ValueError("Use an unmodified watchlist.py --inventory export.")
     counts = Counter()
     by_game = {}
-    rows = matched = 0
+    rows = matched = subtotal = 0
     for row in reader:
         if None in row or None in row.values():
             raise ValueError(f"Incomplete inventory on line {reader.line_num}.")
@@ -113,6 +114,8 @@ def summarize(src, *, explain=False):
                     or int(row["price_usd"].replace(".", "")) == 0):
                 raise ValueError(f"Inconsistent quote on line {reader.line_num}.")
             matched += 1
+            cents = int(Decimal(row["price_usd"]) * 100) * positive(row["quantity"])
+            subtotal += cents
         elif status not in UNPRICED or row["price_usd"]:
             raise ValueError(f"Inconsistent status on line {reader.line_num}.")
         game = row["game"] or "unknown"
@@ -123,6 +126,9 @@ def summarize(src, *, explain=False):
             product = positive(row["tcgplayer_id"])
             if status != "quoted":
                 reason, action = REASONS[status]
+                if status == "regional_only" and row.get("retail_usd_by_source_and_finish"):
+                    reason = "This product has an EUR trend and USD retail offers but no USD market quote."
+                    action = "Check the EUR trend and store prices by date and finish separately from market value."
                 issues.append({"csv_line": reader.line_num, "tcgplayer_id": product,
                                "game": game, "copies": copies, "status": status,
                                "reason": reason, "next_step": action})
@@ -133,6 +139,8 @@ def summarize(src, *, explain=False):
         raise ValueError("Empty inventory.")
     total = sum(counts.values())
     return {**({"unpriced_rows": issues} if explain else {}), "rows": rows, "quoted_rows": matched, "copies": total,
+            "market_subtotal_usd_cents": subtotal if matched else None,
+            "market_total_usd_cents": subtotal if matched == rows else None,
             "quoted_copies": counts["quoted"],
             "copy_coverage_percent": round(100 * counts["quoted"] / total, 2),
             "copies_by_game_and_status": by_game,
@@ -143,10 +151,15 @@ if __name__ == "__main__":
     import json
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mix", nargs="*", metavar="GAME=PRODUCTS")
-    parser.add_argument("--report", type=Path, help="watchlist.py --inventory output CSV")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--sample", action="store_true", help="Value the bundled December 29, 2026 inventory offline")
+    mode.add_argument("--report", type=Path, help="watchlist.py --inventory output CSV")
     parser.add_argument("--breakdown", action="store_true", help="Show estimated products by game and price status")
     parser.add_argument("--explain", action="store_true", help="Explain each unpriced inventory row offline")
     args = parser.parse_args()
+    if args.sample:
+        args.report = Path(__file__).with_name("snapshots") / "inventory-2026-12-29.csv"
+        args.explain = True
     if args.explain and not args.report:
         parser.error("--explain requires --report FILE.")
     if args.breakdown and args.report:
@@ -157,6 +170,8 @@ if __name__ == "__main__":
         if args.report:
             with args.report.open(encoding="utf-8-sig", newline="") as src:
                 result = summarize(src, explain=args.explain)
+                if args.sample:
+                    result["sample_export_date"] = "2026-12-29"
         else:
             result = estimate(args.mix, breakdown=args.breakdown)
     except (ValueError, OSError, csv.Error) as error:
