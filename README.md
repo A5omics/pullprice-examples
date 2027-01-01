@@ -12,6 +12,8 @@ python3 quickstart.py --products 517045 630870
 
 Check Charizard ex (Pokémon 151) and Cloud (Magic Final Fantasy). Compare each printing and UTC date before using a quote. A missing market price stays blank. [Preview both histories](https://api.pull-price.com/try?via=github&product=517045&compare=630870#selected-api) or [get a free API key](https://api.pull-price.com/signup?via=github) for the full catalog.
 
+**[Price a Magic Foundations deck](deck.md).** Try 60 cards without a key. Pick a Plains printing to see how the priced fraction changes.
+
 **Value a sample CSV offline.** After cloning, run `python3 market_coverage.py --sample`. It prices 14 of 15 copies from a dated export and explains the missing value. [See the sample and try your own local CSV](sample-inventory.md).
 
 **Prefer Postman?** Import [PullPrice.postman_collection.json](PullPrice.postman_collection.json) and run the Public folder. Check service health, data status and the Pokémon 151 CSV in order. For repeat lookups, set `PULLPRICE_KEY` in a private local environment and verify `baseUrl` is `https://api.pull-price.com`. Run the authenticated folder with `productId` set to `517045`. It uses two API requests. Keep keys out of shared files.
