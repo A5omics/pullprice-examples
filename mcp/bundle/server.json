@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.a5omics/pullprice",
+  "name": "io.github.A5omics/pullprice",
   "title": "PullPrice",
   "description": "Search trading cards, check USD quotes by printing and retrieve price history. Free key available.",
   "version": "1.5.0",
