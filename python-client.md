@@ -26,7 +26,7 @@ The sample accepts up to ten distinct IDs across seven [public sets](https://api
 
 ## Batch quotes and price history
 
-Open `api.signup` from the sample to keep one or two IDs selected, or [get a free key](https://api.pull-price.com/signup?via=github). Set `PULLPRICE_KEY` through your local secret manager. Keep it out of code, chat and shell history. These commands use your plan.
+Open `api.signup` from the sample to keep one or two IDs selected, or [get a free key](https://api.pull-price.com/signup?via=gh-python). Set `PULLPRICE_KEY` through your local secret manager. Keep it out of code, chat and shell history. These commands use your plan.
 
 ```sh
 pullprice find magic fin-24219 10

@@ -16,4 +16,4 @@ Save one line per entry using a quantity and name, optionally followed by the ex
 
 The importer compares names without regard to case and includes variants with parenthetical suffixes. It leaves ambiguous, unmatched, stale, missing and non-market prices out of the subtotal. If nothing qualifies, the subtotal is null. Run `python3 -B -m unittest test_deck` to check these cases offline.
 
-For other sets, [identify the printing](compare-printings.md) and [request a free key](https://api.pull-price.com/signup?via=github) for repeated product ID lookups and history.
+For other sets, [identify the printing](compare-printings.md) and [request a free key](https://api.pull-price.com/signup?via=gh-deck) for repeated product ID lookups and history.

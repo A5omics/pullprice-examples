@@ -1,6 +1,6 @@
 # PullPrice for Node.js
 
-Node 20.3+ on your server. [Get a key](https://api.pull-price.com/signup?via=github) and set PULLPRICE_KEY in the server environment.
+Node 20.3+ on your server. [Get a key](https://api.pull-price.com/signup?via=gh-node) and set PULLPRICE_KEY in the server environment.
 
 ```sh
 npm install https://github.com/A5omics/pullprice-examples/releases/download/js-v1.0.0/pullprice-1.0.0.tgz
