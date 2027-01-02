@@ -6,7 +6,7 @@ from decimal import Decimal
 from pathlib import Path
 import re
 
-SNAPSHOT = Path(__file__).with_name("quote-coverage-2027-01-01.csv")
+SNAPSHOT = Path(__file__).with_name("quote-coverage-2027-01-02.csv")
 REASONS = {
     "printing_mismatch": ("The requested finish did not match the returned printing.",
                           "Check the set, collector number and finish before changing the product ID."),

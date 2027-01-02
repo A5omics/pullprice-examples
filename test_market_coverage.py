@@ -11,19 +11,36 @@ class MarketCoverage(unittest.TestCase):
         with SNAPSHOT.open() as stream:
             games = list(csv.DictReader(stream))
         self.assertEqual(len(games), 54)
-        self.assertEqual(sum(int(g["market"]) for g in games), 366457)
+        self.assertEqual(sum(int(g["market"]) for g in games), 366501)
         for g in games:
             self.assertEqual(sum(int(g[k]) for k in list(g)[5:]), int(g["distinct_products"]))
             self.assertEqual(estimate([g["game"] + "=1"])["catalog_benchmark_percent"],
                              float(g["market_percent"]))
         all_games = estimate([g["game"] + "=" + g["distinct_products"] for g in games])
         self.assertEqual(all_games["distinct_products"], 457303)
-        self.assertEqual(all_games["estimated_market_products"], 366457)
-        self.assertEqual(all_games["catalog_benchmark_percent"], 80.13)
+        self.assertEqual(all_games["estimated_market_products"], 366501)
+        self.assertEqual(all_games["catalog_benchmark_percent"], 80.14)
+
+    def test_reference_snapshot(self):
+        with SNAPSHOT.open() as stream:
+            games = {r["game"]: r for r in csv.DictReader(stream)}
+        other = SNAPSHOT.with_name(SNAPSHOT.name.replace("quote-", "reference-"))
+        with other.open() as stream:
+            refs = list(csv.DictReader(stream))
+        self.assertEqual(len(refs), len(games))
+        self.assertEqual({r["game"] for r in refs}, set(games))
+        fields = ["regional_only", "retail_only", "both", "no_reference"]
+        for r in refs:
+            match = games[r["game"]]
+            self.assertEqual(r["measured_utc"], match["measured_utc"])
+            self.assertEqual(r["no_tcgplayer_usd"], match["no_tcgplayer_usd"])
+            self.assertTrue(all(int(r[f]) >= 0 for f in fields))
+            self.assertEqual(sum(int(r[f]) for f in fields), int(match["no_tcgplayer_usd"]))
+        self.assertEqual([sum(int(r[k]) for r in refs) for k in fields], [1927, 155, 5, 14797])
 
     def test_mix(self):
         result = estimate(["magic=600", "pokemon=300", "flesh-blood-tcg=100"])
-        self.assertEqual(result["catalog_benchmark_percent"], 94.15)
+        self.assertEqual(result["catalog_benchmark_percent"], 94.17)
         self.assertEqual(result["quote_batches_at_100_ids"], 10)
         self.assertEqual(estimate(["magic=101"])["quote_batches_at_100_ids"], 2)
         for args in [[], ["bad=10"], ["magic=0"], ["magic=-1"], ["magic=1.5"],
@@ -62,7 +79,7 @@ class MarketCoverage(unittest.TestCase):
         games = result.pop("by_game")
         self.assertEqual(result, estimate(args))
         self.assertEqual(games["magic"]["estimated_products_by_status"]["no_tcgplayer_usd"], 21.78)
-        self.assertEqual(games["flesh-blood-tcg"]["estimated_products_by_status"]["low_ask"], 12.29)
+        self.assertEqual(games["flesh-blood-tcg"]["estimated_products_by_status"]["low_ask"], round(100 * 1336 / 10907, 2))
         with SNAPSHOT.open() as stream:
             for row in csv.DictReader(stream):
                 code = row["game"]
