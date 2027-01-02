@@ -931,7 +931,9 @@ In a blank private spreadsheet, name the tab `Watchlist`. Paste this into A1 wit
 
 [Open the setup guide](https://api.pull-price.com/sheets?via=github) to replace the sample with your private formula. Anyone with that link can read your saved products and targets. Rotate or revoke it on your dashboard. Keep your API key out of the spreadsheet.
 
-For optional daily email, copy [PriceAlerts.gs](PriceAlerts.gs) into Extensions → Apps Script in a sheet only you can edit. Save and refresh the sheet. Choose PullPrice → Enable daily price alerts and review Google's requested permissions. Choose Check now for the first report or Stop alerts to remove the trigger. Checks run during the 9 a.m. hour in the script's time zone. They fetch the private feed directly, so a cached sheet can show different data. Google sends new matches to the account that enabled alerts, subject to its quotas. After replacing the link, paste the new formula and enable alerts again.
+**Preview four public targets without a key.** Copy [PriceAlerts.gs](PriceAlerts.gs) into Extensions → Apps Script in a sheet only you can edit. Save and refresh the sheet. Choose **PullPrice → Preview sample alerts** and review Google’s permissions. The preview reads only the public demo feed. It shows the printing, USD quote, date, target and status. Only hits would be included in a first digest. No email is sent and no schedule or settings change.
+
+For optional daily email, put your private formula in Watchlist A1. Choose PullPrice → Enable daily price alerts and review Google's requested permissions. Choose Check now for the first report or Stop alerts to remove the trigger. Checks run during the 9 a.m. hour in the script's time zone. They fetch the private feed directly, so a cached sheet can show different data. Google sends new matches to the account that enabled alerts, subject to its quotas. After replacing the link, paste the new formula and enable alerts again.
 
 ## Data limits
 

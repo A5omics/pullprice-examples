@@ -1,10 +1,11 @@
 /**
  * @OnlyCurrentDoc
  * Use only in a private spreadsheet you control. No PullPrice API key is used.
- * The Watchlist tab must have the private IMPORTDATA formula in A1.
+ * For daily alerts the Watchlist tab must have the private IMPORTDATA formula in A1.
  */
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('PullPrice')
+    .addItem('Preview sample alerts', 'previewPullPriceAlerts')
     .addItem('Enable daily price alerts', 'enablePullPriceAlerts')
     .addItem('Check now', 'checkPullPriceAlerts')
     .addItem('Stop alerts', 'stopPullPriceAlerts')
@@ -51,23 +52,8 @@ function checkPullPriceAlerts() {
     const status = response.getResponseCode();
     if (status === 404) { stopPullPriceAlerts(); return; }
     if (status !== 200) throw Error('PullPrice feed returned HTTP '+status);
-    const rows = Utilities.parseCsv(response.getContentText().trim());
-    if (rows.shift().join(',') !== 'Product ID,Card,Game,Printing,USD,Basis,As of,Rule,Target USD,Status')
-      throw Error('Unexpected price feed format.');
     const prior = JSON.parse(props.getProperty('ppHits') || '{}');
-    const active = {};
-    const lines = [];
-    for (const row of rows) {
-      const [id,name,game,printing,price,basis,asOf,rule,target,state] = row;
-      if (row.length!==10 || !/^[1-9]\d{0,8}$/.test(id)) throw Error('Invalid product row.');
-      const sig = rule+':'+target;
-      if (state === 'hit') {
-        active[id]=sig;
-        if (prior[id]!==sig) lines.push(name+' ('+game+', '+printing+', #'+id+')\nUSD '+price+' · '+basis+' · '+asOf+' · '+rule+(target?' $'+target:''));
-      } else if (['stale','unknown','unpriced'].includes(state) && prior[id]===sig) {
-        active[id]=sig;
-      }
-    }
+    const {active, lines} = pullPriceMatches_(response.getContentText(), prior);
     if (lines.length) {
       const to = Session.getEffectiveUser().getEmail();
       if (!to || MailApp.getRemainingDailyQuota()<1) throw Error('No email access or quota. The next check will retry.');
@@ -76,4 +62,46 @@ function checkPullPriceAlerts() {
     }
     props.setProperty('ppHits',JSON.stringify(active));
   } finally { lock.releaseLock(); }
+}
+
+function pullPriceMatches_(csv, prior) {
+  const rows = Utilities.parseCsv(csv.trim());
+  if (!rows.length || rows.shift().join(',') !== 'Product ID,Card,Game,Printing,USD,Basis,As of,Rule,Target USD,Status')
+    throw Error('Unexpected price feed format.');
+  const active = {};
+  const lines = [];
+  const seen = new Set();
+  const summary = [];
+  for (const row of rows) {
+    const [id,name,game,printing,price,basis,asOf,rule,target,state] = row;
+    if (row.length!==10 || !/^[1-9]\d{0,8}$/.test(id)) throw Error('Invalid product row.');
+    if (seen.has(id) || !['hit','watching','tracking','unknown','unpriced','stale'].includes(state))
+      throw Error('Unexpected product or alert status.');
+    seen.add(id);
+    const summaryPrice = price ? 'USD '+price+' ('+basis+', '+asOf+')' : 'No price';
+    summary.push(name+' #'+id+' · '+printing+'\n'+summaryPrice+' · '+rule+(target?' $'+target:'')+' → '+state);
+    const sig = rule+':'+target;
+    if (state === 'hit') {
+      active[id]=sig;
+      if (prior[id]!==sig) lines.push(name+' ('+game+', '+printing+', #'+id+')\nUSD '+price+' · '+basis+' · '+asOf+' · '+rule+(target?' $'+target:''));
+    } else if (['stale','unknown','unpriced'].includes(state) && prior[id]===sig) {
+      active[id]=sig;
+    }
+  }
+  return {active, lines, summary};
+}
+
+function previewPullPriceAlerts() {
+  let response;
+  try {
+    response = UrlFetchApp.fetch('https://api.pull-price.com/sheets/demo.csv',
+      {muteHttpExceptions:true, followRedirects:false});
+  } catch (_) { throw Error('Sample prices are unavailable. Try again later.'); }
+  if (response.getResponseCode() !== 200) throw Error('Sample prices are unavailable. Try again later.');
+  const {lines, summary} = pullPriceMatches_(response.getContentText(), {});
+  if (!summary.length) throw Error('No sample cards were returned.');
+  const ui = SpreadsheetApp.getUi();
+  ui.alert('Sample alerts · '+lines.length+' of '+summary.length+' matched',
+    summary.join('\n\n')+'\n\nOnly hits would appear in the first email. Quotes may include asking prices. No email sent or schedule changed.',
+    ui.ButtonSet.OK);
 }
