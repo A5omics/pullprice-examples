@@ -26,6 +26,28 @@ The last search finds **Nami (SP), product 527035**. Her printed code begins wit
 
 The [snapshot](one-piece-2026-12-30.json) contains 4,141 catalog entries for 2,152 distinct numbers in the OP01 through OP18 series across 41 releases. It includes reprints bearing a number in the form OP05-119. Other number formats, other languages outside this catalog and later additions may be absent. For more cards, use the [full catalog finder](https://api.pull-price.com/find). For one representative product per number, see the [OP-01 and OP-05 set checklists](https://api.pull-price.com/one-piece-set-tracker).
 
+## Compare Nami OP01-016 price history in Python
+
+Both [Nami SP from OP-05](https://pull-price.com/cards/onepiece/OP-05/nami-sp-op01-016) and [Nami from OP-01](https://pull-price.com/cards/onepiece/OP-01/nami-op01-016) say OP01-016 and Foil. Their observed daily averages on January 1, 2027 were **$469.11** and **$2.93** respectively. Using the printed number alone could give an inventory app the wrong price by $466.18 per copy.
+
+Try the date comparison offline from this repository with Python 3.10+. It reads the bundled [Pokémon Dodrio history](snapshots/dodrio-2026-12-30.csv) so you can check a missing day without an account.
+
+```sh
+python3 compare_history.py --sample
+```
+
+The two Dodrio printings have 20 and 26 observed averages, with **16 shared dates**. December 30 has only one new observation. The last comparable day is December 29.
+
+[Preview both Nami histories without a key](https://api.pull-price.com/try?via=github&product=527035&compare=454534). Select **Get a free key** on that preview to keep both products selected. To run the live comparison, set `PULLPRICE_KEY` privately in your environment.
+
+```sh
+python3 compare_history.py --inventory nami.json
+```
+
+[The script](compare_history.py) uses [pullprice.py](pullprice.py) for one 30-day batch request before retries. It verifies both TCGplayer IDs, PullPrice UUIDs, games and printings against [nami.json](nami.json). The January 2 check found **20 shared UTC dates** from 20 and 29 observed averages. The window moves daily.
+
+Each `secondMinusFirstUsd` is the second product’s daily average minus the first on that same date. These averages may include asking prices. Quantities are ignored. Carried, missing and null prices are skipped. An empty `daily` array means there were no comparable dates. To compare another pair, supply two confirmed inventory rows in the same format or use [dodrio.json](dodrio.json) for a live Pokémon comparison.
+
 ## Compare two market prices without a key
 
 Both of these Romance Dawn cards say **OP01-047** and **Foil**. Their artwork and product IDs differ. On January 1, 2027, the [parallel Trafalgar Law](https://pull-price.com/cards/onepiece/OP-01/trafalgar-law-047-parallel-op01-047) showed a $31.53 market price. The [regular printing](https://pull-price.com/cards/onepiece/OP-01/trafalgar-law-047-op01-047) showed $0.51. Grouping by number and finish would lose a $31.02 difference.
