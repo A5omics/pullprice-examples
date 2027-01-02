@@ -19,7 +19,7 @@ async function config(live) {
   try {
     await client.connect(new StdioClientTransport({...entry,env:readerEnv(entry.env.PATH)}),{timeout:10000})
     const {tools} = await client.listTools({}, {timeout:10000})
-    const expected = ['lookupPublicCard','lookupPublicCards','discoverPublicCard','resolvePublicCardLinks','lookupMagicRetail','matchJapanesePokemonIds','matchFabMarvelPair']
+    const expected = ['lookupPublicCard','lookupPublicCards','discoverPublicCard','resolvePublicCardLinks','lookupMagicRetail','matchJapanesePokemonIds','matchFabMarvelPair','searchSetCoverage']
     if (client.getServerVersion()?.name !== 'pullprice-public' ||
         !expected.every(name=>tools.some(t=>t.name===name))) throw Error('Check the public server version and tool list.')
     const ids = await client.callTool({name:'matchJapanesePokemonIds',arguments:{market:'cardmarket',ids:[557270]}},undefined,{timeout:10000})
@@ -28,6 +28,9 @@ async function config(live) {
     const pair=await client.callTool({name:'matchFabMarvelPair',arguments:{value:'MST001'}},undefined,{timeout:10000})
     if(pair.isError || pair.structuredContent?.products?.map(p=>p.tcgplayerProductId).join(',')!=='551458,543928')
       throw Error('Check the local Flesh and Blood pair directory.')
+    const coverage=await client.callTool({name:'searchSetCoverage',arguments:{game:'magic',code:'fin-24219'}},undefined,{timeout:10000})
+    if(coverage.isError || coverage.structuredContent?.sets?.[0]?.set_code!=='fin-24219')
+      throw Error('Check the local set coverage index.')
     if (live) {
       const values = ['517045','630870','551458','516654']
       const result = await client.callTool({name:'lookupPublicCards',arguments:{edition:'auto',values}},

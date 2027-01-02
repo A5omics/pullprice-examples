@@ -1,6 +1,6 @@
 # TCGplayer market price coverage by set
 
-[Download the 3,636-set CSV](set-index-2027-01-02.csv) · [Search offline with Python](set_index.py) · [Get a free key for live quotes](https://api.pull-price.com/signup?via=github)
+[Search online](https://api.pull-price.com/coverage/sets) · [Ask an MCP agent](mcp/#search-market-coverage-by-set) · [Download the 3,636-set CSV](set-index-2027-01-02.csv) · [Search offline with Python](set_index.py) · [Get a free key for live quotes](https://api.pull-price.com/signup?via=github)
 
 On January 2, 2027 at 03:31 UTC, **2,044 of 3,636 sets** had eligible USD market quotes for at least 90% of their mapped products. Across 54 games, 366,520 of 457,303 distinct TCGplayer IDs qualified. The denominator counts each mapped product once, even with multiple finishes. Unmapped cards are outside this sample.
 

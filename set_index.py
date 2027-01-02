@@ -55,7 +55,9 @@ def main():
     p.add_argument("--code", default="", help="exact set code")
     p.add_argument("--min-market", type=int, default=0, help="minimum percent, 0–100")
     p.add_argument("--min-products", type=int, default=1)
-    p.add_argument("--json", action="store_true", help="return all matches with separate price buckets")
+    output = p.add_mutually_exclusive_group()
+    output.add_argument("--report-page", type=int, help="return a dated JSON report, ten sets per page")
+    output.add_argument("--json", action="store_true", help="return all matches with separate price buckets")
     args = p.parse_args()
     if not 0 <= args.min_market <= 100 or args.min_products < 1:
         p.error("Use a percentage from 0 to 100 and a positive product count")
@@ -64,6 +66,20 @@ def main():
         found = search(rows, args.query, args.game, args.code, args.min_market, args.min_products)
     except (ValueError, OSError, KeyError, TypeError, csv.Error) as e:
         p.error(str(e))
+    if args.report_page is not None:
+        page = args.report_page
+        start = (page - 1) * 10
+        if page < 1 or (page > 1 and start >= len(found)):
+            p.error("Use page 1 or the nextPage from the previous result")
+        print(json.dumps({
+            "measuredUtc": rows[0]["measured_utc"],
+            "source": "https://github.com/A5omics/pullprice-examples/blob/cd2b43ae2e60e3e97de756457912986c7673b6f7/" + SNAPSHOT.name,
+            "rule": "Distinct mapped TCGplayer products with a USD market quote at most seven UTC days old at measurement. Counts only. Asks, archive and references excluded from market.",
+            "matches": len(found), "page": page,
+            "nextPage": page + 1 if start + 10 < len(found) else None,
+            "sets": found[start:start + 10],
+        }, ensure_ascii=False))
+        return
     if args.json:
         print(json.dumps(found, ensure_ascii=False, indent=2))
         return

@@ -36,7 +36,7 @@ npm ci --ignore-scripts
 node public-config.mjs --verify
 ```
 
-The command starts a temporary stdio server, checks seven tools and looks up Charizard ex, Cloud, Nuu and Dodrio using three public set checklists. It writes a Markdown table to stderr with card links, set sources, finishes, market prices, individual quote dates and history previews. Only the configuration JSON goes to stdout. Run `node public-config.mjs` without the flag to check the connection offline after installing the dependencies.
+The command starts a temporary stdio server, checks eight tools and looks up Charizard ex, Cloud, Nuu and Dodrio using three public set checklists. It writes a Markdown table to stderr with card links, set sources, finishes, market prices, individual quote dates and history previews. Only the configuration JSON goes to stdout. Run `node public-config.mjs` without the flag to check the connection offline after installing the dependencies.
 
 [See the tested Node.js and Python clients](clients.md) for versions, expected product IDs and an independent Python check.
 
@@ -47,6 +47,28 @@ Try asking “Use lookupPublicCards with edition auto and IDs 517045, 630870, 55
 Public batch lookup covers seven set checklists. For a product outside those sets or for daily observations, [preview a two-card history request](https://api.pull-price.com/try?via=github&product=517045&compare=516654#selected-api) and [connect the history server](#compare-two-pokémon-printings).
 
 Working with a local catalog? [Check TCGCSV product IDs and finishes or Lorcast IDs offline](../integrations.md#check-product-ids-and-printings-offline) before sending requests. This standalone Node.js command works without starting MCP.
+
+## Search market coverage by set
+
+Public MCP 1.21.0 adds `searchSetCoverage`. After installing the dependencies in the `mcp` directory, try these commands there. They read the local [January 2 snapshot](../set-coverage.md) without a key or network request.
+
+```sh
+node public-client.mjs sets magic "FINAL FANTASY"
+node public-client.mjs sets pokemon 151
+node public-client.mjs sets flesh-blood-tcg mistveil
+```
+
+Try asking your agent “Which Flesh and Blood sets have at least 100 mapped products and 90% market coverage? Cite the snapshot and show every page.”
+
+```json
+{"game":"flesh-blood-tcg","minMarket":90,"minProducts":100,"page":1}
+```
+
+Keep the filters and use `nextPage` until it is null. The January 2, 2027 snapshot has 21 matching sets across three pages. For a single result use `{"game":"magic","code":"fin-24219"}`. Check `measuredUtc` before quoting the 642 eligible products out of 644. A name search can also return Commander, Art Series and Through the Ages.
+
+Each row counts mapped products once. Only `market` counts toward the USD market percentage. For example, `psal-2989` has 240 EUR-only references and one qualifying USD market product. A zero count leaves individual prices unknown. Coverage spans 3,636 sets, while the separate public card quote tools cover seven checklists.
+
+[Search in a browser](https://api.pull-price.com/coverage/sets) · [Get a free key for current quotes](https://api.pull-price.com/signup?via=github)
 
 ## Make a cited Pokémon, Magic and Flesh and Blood price report
 
