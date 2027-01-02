@@ -45,8 +45,13 @@ def _batch_reader(multiple):
 
 
 def _request(path, key, *, validator=None, raw=False, connection=None):
-    headers = {"Authorization": "Bearer " + key, "Accept": "application/json", "Accept-Encoding": "gzip",
+    headers = {"Accept": "application/json", "Accept-Encoding": "gzip",
                "User-Agent": "PullPrice-Python-Example/1.1"}
+    if key is None:
+        if path != "/examples/history.json":
+            raise ValueError("Only the fixed history sample is public.")
+    else:
+        headers["Authorization"] = "Bearer " + key
     if validator is not None:
         if not raw or not re.fullmatch(r'W/"[A-Za-z0-9+/]{43}="', validator):
             raise ValueError("Invalid response validator.")
@@ -271,6 +276,18 @@ def _history_rows(batch, ids, days, since, observed_only):
     if len(found) != len(ids):
         raise failure
     return [found[pid] for pid in ids]
+
+
+def get_sample_history() -> list[dict]:
+    """Two fixed 30-day public charts. Never reads PULLPRICE_KEY or uses API quota."""
+    batch = _request("/examples/history.json", None)
+    ids = [517045, 630870]
+    rows = _history_rows(batch, ids, 30, None, False)
+    for row, finish in zip(rows, ("Holofoil", "Normal"), strict=True):
+        if row.get("printing") != finish or len(row["points"]) > 30:
+            raise PullPriceError("Unexpected public sample printing or history length.")
+        row.update(requestedDays=30, days=30, windowLimited=False)
+    return rows
 
 
 def get_history(products: Iterable[int | str], *, days: int = 30, since: str | None = None,

@@ -6,7 +6,7 @@ import json
 import re
 import sys
 
-from . import PullPriceError, find_printings, get_history, get_quotes
+from . import PullPriceError, find_printings, get_history, get_quotes, get_sample_history
 from ._quickstart import OutsideSample, compare
 
 
@@ -49,6 +49,7 @@ def main(argv=None):
         if cmd == "history":
             sub.add_argument("--days", type=int, default=30)
             sub.add_argument("--observed-only", action="store_true", help="Exclude carried prices")
+    commands.add_parser("sample-history", help="Two fixed 30-day charts without a key", allow_abbrev=False)
     find = commands.add_parser("find", help="List matching printings by game, set and collector number")
     for field in ("game", "set", "number"):
         find.add_argument(field)
@@ -56,6 +57,8 @@ def main(argv=None):
     try:
         if args.action == "sample":
             result = sample(args.ids or [517045, 630870])
+        elif args.action == "sample-history":
+            result = get_sample_history()
         elif args.action == "quotes":
             result = get_quotes(args.ids)
         elif args.action == "history":

@@ -49,6 +49,43 @@ class Installed(unittest.TestCase):
                 self.assertNotEqual(err.exception.code, 0)
             conn.assert_not_called()
 
+    def test_sample_history_no_key_or_fallback(self):
+        from pullprice import PullPriceError, get_sample_history
+        def row(pid, printing):
+            return dict(tcgplayerProductId=pid, printing=printing, market=dict(currency="USD", price=None),
+                        history=[dict(date="2027-01-02", avg=None, observed=False),
+                                 dict(date="2027-01-01", avg=2.5, observed=True)])
+        batch = dict(currency="USD", lane="raw", days=30, missing=[],
+                     data=[row(630870, "Normal"), row(517045, "Holofoil")])
+        with patch.dict(os.environ, PULLPRICE_KEY="never-send"), patch("pullprice.HTTPSConnection") as conn:
+            from io import BytesIO
+            def reply():
+                body = BytesIO(json.dumps(batch).encode())
+                body.status = 200
+                body.getheader = lambda name: None
+                return body
+            client = conn.return_value
+            client.getresponse.side_effect = reply
+            code, cards = self.run_cli("sample-history")
+            self.assertEqual(code, 0)
+            self.assertEqual(cards[0]["tcgplayerProductId"], 517045)
+            self.assertEqual(cards[0]["points"][0]["usd"], "2.5")
+            self.assertIsNone(cards[1]["points"][1]["usd"])
+            self.assertEqual(client.request.call_args.args, ("GET", "/examples/history.json"))
+            self.assertNotIn("Authorization", client.request.call_args.kwargs["headers"])
+            self.assertNotIn("never-send", str(client.mock_calls))
+            self.assertEqual(client.request.call_count, 1)
+            batch["data"][0]["printing"] = "Foil"
+            with self.assertRaises(PullPriceError):
+                get_sample_history()
+            batch["data"].pop(0)
+            batch["missing"] = [630870]
+            with self.assertRaises(PullPriceError):
+                get_sample_history()
+            with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+                cli.main(["sample-history", "123"])
+            self.assertEqual(client.request.call_count, 3)
+
     def test_price_precision_and_cli_flags(self):
         with patch.object(cli, "get_quotes", return_value=[{"price": Decimal("0.20")}]) as call:
             self.assertEqual(self.run_cli("quotes", "123"), (0, [{"price": "0.20"}]))
