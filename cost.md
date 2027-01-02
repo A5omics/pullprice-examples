@@ -8,6 +8,28 @@ Suppose you display 90 days of daily raw prices for 1,000 distinct products and 
 
 Free covers a shorter 30-day window and two products per batch. Even for that shorter window, 501 calls per night would use 15,531 requests against 10,000. If you only need current prices, revisit the quotes path instead. Check [current limits and pricing](https://api.pull-price.com/pricing) and [estimate your own workload](https://api.pull-price.com/pricing/estimate).
 
+## Estimate history costs by finish or grade
+
+A product ID alone can hide multiple finishes. Use batch history if the headline printing is enough. For a specific finish use one request per card UUID and printing. For a graded guide use one request per card UUID, grading company and grade. Two finishes for 100 cards means 200 series.
+
+These examples include one plan check per run across 31 daily runs. Each link opens an editable estimate.
+
+| Workload | Calls per month | Lowest listed plan at January 2, 2027 |
+| --- | ---: | --- |
+| [One year of foil and nonfoil history for 100 cards](https://api.pull-price.com/pricing/estimate?products=200&refreshes=31&days=365&mode=printing) | 6,231 | Starter at $14.99 |
+| [30 days of history for 3,000 specific printings](https://api.pull-price.com/pricing/estimate?products=3000&refreshes=31&days=30&mode=printing) | 93,031 | Pro at $39.99 |
+| [30 days of stored graded guides for 10 series](https://api.pull-price.com/pricing/estimate?products=10&refreshes=31&days=30&mode=graded) | 341 | Starter at $14.99 |
+
+PriceCharting imports were paused when these estimates were checked. [Check current source status](https://api.pull-price.com/v1/status) before purchasing. A plan can grant access to a series with no observations. Check dates and coverage first.
+
+For an automated check, run this without credentials.
+
+```sh
+curl -q -fsS --max-time 20 'https://api.pull-price.com/v1/estimate?products=200&refreshes=31&days=365&mode=printing'
+```
+
+Check `eligible` for feature access and `fits` for the combination of access, days and monthly quota. The estimate assumes you already have the card UUIDs. Budget separately for searches, retries and other requests. Pace calls within the per-minute limit. If you only need to update a [price chart](chart.md), store earlier observations and review how often you need to reload the full window.
+
 ## Example monthly cost in USD
 
 These are planning assumptions as of January 1, 2027. Substitute your own measured hours. Assume both options cover the same printings and you already have permission to use a complete historical source at no extra charge. Exclude taxes and the frontend shared by both options. Value engineering time at $50/hour and spread initial work over 12 months.

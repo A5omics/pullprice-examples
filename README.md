@@ -945,7 +945,7 @@ Check the printing and date before using a price. A low or mid ask is a listing.
 
 [Run the five-minute offline checks](CONTRIBUTING.md) or [report a public card discrepancy](https://github.com/A5omics/pullprice-examples/issues/new?template=card-data.yml). Keep credentials and private inventory out of reports. [Review SDK compatibility by release](https://github.com/A5omics/pullprice-examples/releases).
 
-[Compare the monthly cost of running a feed and using an API](cost.md) for a 1,000-product history dashboard.
+[Compare the monthly cost of running a feed and using an API](cost.md) for a 1,000-product history dashboard. [Estimate calls for specific finishes and graded history](cost.md#estimate-history-costs-by-finish-or-grade).
 
 [Embed two card prices without a key](widget/README.md) using a responsive HTML example for the Normal and Marvel printings of Nuu.
 
