@@ -10,7 +10,7 @@ Free covers a shorter 30-day window and two products per batch. Even for that sh
 
 ## Estimate history costs by finish or grade
 
-A product ID alone can hide multiple finishes. Use batch history if the headline printing is enough. For a specific finish use one request per card UUID and printing. For a graded guide use one request per card UUID, grading company and grade. Two finishes for 100 cards means 200 series.
+A product ID alone can hide multiple finishes. [Compare Normal and Reverse Holofoil Abra on shared dates](README.md#compare-price-history-for-two-finishes-of-one-card). Use batch history if the headline printing is enough. For a specific finish use one request per card UUID and printing. For a graded guide use one request per card UUID, grading company and grade. Two finishes for 100 cards means 200 series.
 
 These examples include one plan check per run across 31 daily runs. Each link opens an editable estimate.
 

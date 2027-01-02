@@ -773,6 +773,29 @@ Overlapping calls on the same tracker share one refresh when the distinct IDs, t
 
 The tracker keeps up to 16 batches in memory. Repeating the same IDs, order and window sends the previous ETag. On a [304 response](https://api.pull-price.com/docs#conditional), the server sends no JSON body and you get a copy of the saved result. Plan checks and requests still count toward your quota. The example makes at most three attempts per request for short burst limits and temporary gateway failures. It stops on monthly quota exhaustion and never substitutes old data for an error.
 
+## Compare price history for two finishes of one card
+
+**Which days had both a Normal and a Reverse Holofoil price for Abra?** The two finishes of Pokémon 151 Abra share TCGplayer product ID 516268 and the same PullPrice UUID. Batch history uses the headline printing. To compare finishes, request each one by name on the [single-card history endpoint](https://api.pull-price.com/docs#history).
+
+From this repository with Python 3.10 or newer, validate the [two Abra rows](abra-finishes.csv) offline. No packages are needed.
+
+```sh
+python3 finish_history.py abra-finishes.csv --compare --check
+```
+
+[Get a free key](https://api.pull-price.com/signup?via=github) and set `PULLPRICE_KEY` in your local environment. Run the first command for a side-by-side comparison or the second for separate Pokémon, Magic and Flesh and Blood series.
+
+```sh
+python3 finish_history.py abra-finishes.csv --compare --days 30
+python3 finish_history.py finishes.csv --days 30
+```
+
+On January 2, 2027 the last 30 UTC dates included 23 observed Normal rows and 20 Reverse Holofoil rows. Just **16 dates** had an average for both. The comparison returns those shared dates in chronological order. `secondMinusFirstUsd` subtracts the first finish from the second, per copy. Amounts are decimal strings. No carried prices or estimates fill the gaps. Historical averages do not establish completed sales.
+
+For your own file, use [the same CSV columns as the exact finish price tool](#price-foil-and-reverse-holo-cards-by-exact-finish). Repeated rows for a finish combine quantities. Keep at most 20 distinct card and finish pairs per file. A mismatched product, ambiguous finish or missing printing is reported separately in series mode. A comparison needs two confirmed finishes of the same card.
+
+The [Python client](finish_history.py) checks your plan and fetches the card identities in two calls, then makes one request per matched finish. The Abra example uses four calls before retries. A longer window than your plan allows stops after the plan check. [Estimate a year of daily updates](https://api.pull-price.com/pricing/estimate?products=2&refreshes=31&days=365&mode=printing) and allow one extra card lookup per run for this script. A longer window cannot add observations before coverage began.
+
 ## Price foil and reverse holo cards by exact finish
 
 One TCGplayer product can cover several finishes. For example, Abra from Pokémon 151 has both Normal and Reverse Holofoil prices under product 516268. If your [inventory check](#reprice-a-csv-with-python) reports `printing_mismatch`, use the card's individual `prices` entries to check another finish.
