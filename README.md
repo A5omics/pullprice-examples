@@ -363,6 +363,8 @@ For other sets, [turn a card link into a quote or history request](mcp/README.md
 
 [Find unnumbered One Piece DON!! cards by name, event or TCGplayer ID](one-piece-don.md). Compare two Nami foil cards in Node.js without a key, inspect the observed price CSV, then refresh your own selection.
 
+[Compare Trafalgar Law OP01-047 market prices without a key](one-piece.md#compare-two-market-prices-without-a-key). Run `node one-piece.mjs --compare OP01-047 453515 454571` to check the regular and parallel cards. Both are foil. The command keeps the two product IDs separate and links to their price histories.
+
 [Find One Piece card variants by number](one-piece.md) offline. Match Luffy OP05-119 and Nami OP01-016 to the right artwork, then refresh the selected prices in one request.
 
 [Turn a PullPrice link into a TCGplayer ID](card-link.md) and compare two Dodrio 085/165 printings in Node.js. [Resolve both links in an MCP agent](mcp/#identify-a-card-from-a-pullprice-link) without a key. Save the exact IDs and refresh both market prices in one API call.

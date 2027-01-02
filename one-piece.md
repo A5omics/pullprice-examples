@@ -26,6 +26,25 @@ The last search finds **Nami (SP), product 527035**. Her printed code begins wit
 
 The [snapshot](one-piece-2026-12-30.json) contains 4,141 catalog entries for 2,152 distinct numbers in the OP01 through OP18 series across 41 releases. It includes reprints bearing a number in the form OP05-119. Other number formats, other languages outside this catalog and later additions may be absent. For more cards, use the [full catalog finder](https://api.pull-price.com/find). For one representative product per number, see the [OP-01 and OP-05 set checklists](https://api.pull-price.com/one-piece-set-tracker).
 
+## Compare two market prices without a key
+
+Both of these Romance Dawn cards say **OP01-047** and **Foil**. Their artwork and product IDs differ. On January 1, 2027, the [parallel Trafalgar Law](https://pull-price.com/cards/onepiece/OP-01/trafalgar-law-047-parallel-op01-047) showed a $31.53 market price. The [regular printing](https://pull-price.com/cards/onepiece/OP-01/trafalgar-law-047-op01-047) showed $0.51. Grouping by number and finish would lose a $31.02 difference.
+
+Run this from the repository root with Node.js 20 or newer. The first command lists the candidates offline. The second reads two public pages. It sends no API key.
+
+```sh
+node one-piece.mjs OP01-047 OP-01
+node one-piece.mjs --compare OP01-047 453515 454571
+```
+
+Check each URL, release and headline finish against your cards. The tool checks both UUIDs, product IDs, releases and printed numbers against the directory. A mismatch or missing headline finish stops the comparison. Use the separate IDs even when both finishes match.
+
+- Read each card’s `market.status` and `market.asOf`. Public pages can be cached. Only a verified USD market quote up to seven days old has a value in `market.marketUsdCents`.
+- `secondMinusFirstUsdCents` is signed. The January 1 example gives **−3102**. Reversing the IDs gives **3102**. Zero means equal prices. Different dates, stale prices or a listing alone leave the difference and `comparisonDate` null.
+- Open `comparisonPreview` to [chart the two products](https://api.pull-price.com/try?via=github&product=453515&compare=454571#selected-api). Choose **Show prices** or get a free key with both IDs selected. Daily averages can include asking prices.
+
+For an app, import `comparePrintings` from [one-piece.mjs](one-piece.mjs) and pass the number and two confirmed numeric IDs in order. Use the returned `historyPath` with [the authenticated API](https://api.pull-price.com/docs#batch) for repeat requests. For inventory refreshes, use the quote workflow below.
+
 ## Refresh selected prices in one API call
 
 After reviewing the two printings, save one copy of each to a new file. This step reads the two public card pages and verifies their IDs, release and printed number. It uses the headline finish on each page. Check that finish against your copy before continuing.
