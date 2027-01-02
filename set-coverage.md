@@ -1,4 +1,37 @@
-# Which recent sets have usable TCGplayer market prices?
+# TCGplayer market price coverage by set
+
+[Download the 3,636-set CSV](set-index-2027-01-02.csv) · [Search offline with Python](set_index.py) · [Get a free key for live quotes](https://api.pull-price.com/signup?via=github)
+
+On January 2, 2027 at 03:31 UTC, **2,044 of 3,636 sets** had eligible USD market quotes for at least 90% of their mapped products. Across 54 games, 366,520 of 457,303 distinct TCGplayer IDs qualified. The denominator counts each mapped product once, even with multiple finishes. Unmapped cards are outside this sample.
+
+Game | Set | Set code | Eligible / mapped | Market coverage
+---|---|---|---:|---:
+Magic | FINAL FANTASY | fin-24219 | 642 / 644 | 99.69%
+Pokémon | Scarlet & Violet 151 | mew-23237 | 214 / 215 | 99.53%
+Flesh and Blood | Part the Mistveil | mst-23476 | 247 / 265 | 93.21%
+Magic | Magic Encyclopedia 2005 (Salvat/Hachette) | psal-2989 | 1 / 1,674 | 0.06%
+
+## Find sets for a collection tracker
+
+Save the CSV and script together or use this repository. Python 3.10 or later works offline without packages or a key.
+
+```sh
+python3 set_index.py "final fantasy" --game magic
+python3 set_index.py 151 --game pokemon
+python3 set_index.py --game flesh-blood-tcg --min-market 90 --min-products 100
+python3 set_index.py --code psal-2989 --json
+```
+
+The terminal shows up to 20 matches by eligible product count. JSON returns every matching row. Use the exact game and set code to pin a printing group. Thresholds apply before rounding.
+
+## Read the price gaps
+
+The snapshot replays the default [quote rules](https://api.pull-price.com/docs#quotes) on the catalog. Only `market` qualifies under the seven-day UTC limit. The columns from `market` through `neither` partition the products in each row. Asking prices, old or undated observations and unknown bases stay separate. After archived references, the last four columns count EUR trends alone, USD retail alone, both or neither, regardless of reference age.
+
+For example, Magic Encyclopedia has 240 EUR-only references alongside just one eligible USD market product. Keep the other USD market values empty. Inspect both `regionalQuote` and `retailReference` independently on live results. A retail reference can appear even on a `no_quote` result. Check the finish and date before display.
+
+## Earlier sample of recent sets
+
 
 On January 1, 2027 at 12:39 UTC, **73 of 91 sampled set codes** had at least one eligible market quote. **40 reached 90% coverage** of their currently mapped product IDs. New products can lower this fraction even when every previous quote remains valid.
 

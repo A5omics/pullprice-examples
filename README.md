@@ -91,7 +91,7 @@ Published by [PullPrice](https://pull-price.com/about). [API documentation](http
 
 [Import a Pokémon market price into n8n](n8n/README.md) using a public checklist. Check the exact printing and UTC date without a key.
 
-[Check market coverage by set](set-coverage.md) for 91 recent, upcoming and newly imported sets. Includes ten API examples from January 1, 2027.
+[Check market coverage by set](set-coverage.md) across 3,636 sets in 54 games. Search offline by name, set code or minimum coverage with [Python](set_index.py).
 
 **[Build a two-card chart in Node.js](chart.md).** Resolve two printings, reuse cached history and graph observed prices. Run `node chart.mjs --sample` offline after cloning.
 
