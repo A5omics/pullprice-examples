@@ -15,6 +15,7 @@ QUERIES = {
     "set-coverage.md": ["/v1/quotes?tcgplayer_ids=711350,711349"],
 }
 PUBLIC = {
+    "README.md": "curl -q -fsS --max-time 20 https://api.pull-price.com/examples/history.json",
     "curl.md": "curl -q -fsS --max-time 20 'https://api.pull-price.com/prices/pokemon-151.csv' | grep '^517045,'",
     "one-piece-don.md": "curl -fsS 'https://api.pull-price.com/one-piece-don-cards?q=456059&format=json'",
 }

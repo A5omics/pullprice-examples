@@ -2,25 +2,58 @@
 
 <img align="right" width="56" height="56" src="pullprice.png" alt="PullPrice">
 
-[Compare Python and Node.js price history](https://api.pull-price.com/clients) with two downloadable scripts that report the same fields for Charizard ex and Cloud.
+Compare **Pokémon and Magic price history** for two exact printings without an API key. [View the daily USD tables](https://api.pull-price.com/examples/history) or [open the JSON](https://api.pull-price.com/examples/history.json).
 
-Published by [PullPrice](https://pull-price.com/about). [API documentation](https://api.pull-price.com/docs) · [API support](https://api.pull-price.com/docs#support) · [Catalog help](https://pull-price.com/support)
+## Get 30 days of prices in one request
 
-**[Install PullPrice Public in Claude Code](mcp/README.md#install-pullprice-public-in-claude-code)** and compare dated Pokémon, Magic and Flesh and Blood quotes without an API key.
+```sh
+curl -q -fsS --max-time 20 https://api.pull-price.com/examples/history.json
+```
 
-[Install the PullPrice MCP desktop bundle](mcp/bundle/) for card search, market quotes and price history. Try the usage estimate without a key.
+Look for two entries in `data` with TCGplayer product IDs **517045** (Charizard ex) and **630870** (Cloud). Check each `printing`. The 30-day window can have gaps. Read the newest `history` point with `observed: true` and a non-null `avg` for a daily USD average. It can include asking prices.
 
-[Import a Pokémon market price into n8n](n8n/README.md) using a public checklist. Check the exact printing and UTC date without a key.
+<details>
+<summary>Python 3.10+ · print the latest observed average for each card</summary>
 
-[Check market coverage by set](set-coverage.md) for 91 recent, upcoming and newly imported sets. Includes ten API examples from January 1, 2027.
+```python
+import json
+from urllib.request import Request, urlopen
 
-**[Build a two-card chart in Node.js](chart.md).** Resolve two printings, reuse cached history and graph observed prices. Run `node chart.mjs --sample` offline after cloning.
+request = Request("https://api.pull-price.com/examples/history.json",
+                  headers={"User-Agent": "PullPrice-Python-Example/1.0", "Accept": "application/json"})
+with urlopen(request, timeout=20) as response:
+    batch = json.load(response)
+for card in batch["data"]:
+    observed = (p for p in card["history"] if p["observed"] and p["avg"] is not None)
+    point = max(observed, key=lambda p: p["date"], default=None)
+    price = f'{point["date"]} USD {point["avg"]:.2f}' if point else "No observed average"
+    print(card["tcgplayerProductId"], card["name"], card["printing"], price)
+```
 
-[Build a private Discord price bot](discord-bot/README.md) in Python. Test a dated market quote before connecting a server. [Compare daily Riftbound prices](discord-bot/README.md#daily-riftbound-prices-for-a-discord-bot) for 28 Radiance printings in one request.
+</details>
 
-[Compare PullPrice and TCGCSV](feed-check.md) on 11 printings. Check file dates, market prices and observed low asks separately.
+<details>
+<summary>Node.js 20+ · save as history.mjs and run node history.mjs</summary>
 
-[Check API response times by region](benchmark.md) for search, quotes, two-card batches and 30-day history. Inspect the sample offline or run eight calls on Free.
+```js
+const response = await fetch("https://api.pull-price.com/examples/history.json", {
+  signal: AbortSignal.timeout(20000)
+})
+if (!response.ok) throw new Error("History request failed: " + response.status)
+const batch = await response.json()
+for (const card of batch.data) {
+  const point = card.history.filter(p => p.observed && p.avg != null)
+    .sort((a, b) => b.date.localeCompare(a.date))[0]
+  const price = point ? point.date + " USD " + point.avg.toFixed(2) : "No observed average"
+  console.log(card.tcgplayerProductId, card.name, card.printing, price)
+}
+```
+
+</details>
+
+This sample uses two fixed products. [Get a Free key with both IDs selected](https://api.pull-price.com/signup?via=live-history) to try your own IDs on [the history endpoint](https://api.pull-price.com/docs#batch-history). For market-only quotes, use [the quotes endpoint](https://api.pull-price.com/docs#quotes).
+
+[Python and Node.js](https://api.pull-price.com/clients) · [Google Sheets](#watch-targets-in-google-sheets) · [MCP and coding agents](#use-pullprice-with-a-coding-agent) · [More examples by task](#more-examples-by-task)
 
 ## Try a price lookup without a key
 
@@ -44,9 +77,29 @@ Check Charizard ex (Pokémon 151) and Cloud (Magic Final Fantasy). Compare each 
 
 **Value a sample CSV offline.** After cloning, run `python3 market_coverage.py --sample`. It prices 14 of 15 copies from a dated export and explains the missing value. [See the sample and try your own local CSV](sample-inventory.md).
 
-**Prefer Postman?** Import [PullPrice.postman_collection.json](PullPrice.postman_collection.json) and run the Public folder. Check service health, data status and the Pokémon 151 CSV in order. For repeat lookups, set `PULLPRICE_KEY` in a private local environment and verify `baseUrl` is `https://api.pull-price.com`. Run the authenticated folder with `productId` set to `517045`. It uses two API requests. Keep keys out of shared files.
+**Prefer Postman?** Import [PullPrice.postman_collection.json](PullPrice.postman_collection.json) and run the Public folder. Check service health, data status, the Pokémon 151 CSV and the two-card history response. The last request checks exact finishes and distinguishes observed prices from carried values. For repeat lookups, set `PULLPRICE_KEY` in a private local environment and verify `baseUrl` is `https://api.pull-price.com`. Run the authenticated folder with `productId` set to `517045`. It uses two API requests. Keep keys out of shared files.
 
 ## More ways to build
+
+[Compare Python and Node.js price history](https://api.pull-price.com/clients) with two downloadable scripts that report the same fields for Charizard ex and Cloud.
+
+Published by [PullPrice](https://pull-price.com/about). [API documentation](https://api.pull-price.com/docs) · [API support](https://api.pull-price.com/docs#support) · [Catalog help](https://pull-price.com/support)
+
+**[Install PullPrice Public in Claude Code](mcp/README.md#install-pullprice-public-in-claude-code)** and compare dated Pokémon, Magic and Flesh and Blood quotes without an API key.
+
+[Install the PullPrice MCP desktop bundle](mcp/bundle/) for card search, market quotes and price history. Try the usage estimate without a key.
+
+[Import a Pokémon market price into n8n](n8n/README.md) using a public checklist. Check the exact printing and UTC date without a key.
+
+[Check market coverage by set](set-coverage.md) for 91 recent, upcoming and newly imported sets. Includes ten API examples from January 1, 2027.
+
+**[Build a two-card chart in Node.js](chart.md).** Resolve two printings, reuse cached history and graph observed prices. Run `node chart.mjs --sample` offline after cloning.
+
+[Build a private Discord price bot](discord-bot/README.md) in Python. Test a dated market quote before connecting a server. [Compare daily Riftbound prices](discord-bot/README.md#daily-riftbound-prices-for-a-discord-bot) for 28 Radiance printings in one request.
+
+[Compare PullPrice and TCGCSV](feed-check.md) on 11 printings. Check file dates, market prices and observed low asks separately.
+
+[Check API response times by region](benchmark.md) for search, quotes, two-card batches and 30-day history. Inspect the sample offline or run eight calls on Free.
 
 [Node.js SDK with TypeScript types](javascript/) · [Python SDK](python-client.md) · [Shopify price section](shopify/) · [Public MCP server](mcp/)
 

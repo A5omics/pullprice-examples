@@ -101,6 +101,52 @@
               }
             }
           ]
+        },
+        {
+          "name": "04 · Pokémon and Magic daily price history",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/examples/history.json",
+            "description": "Fixed 30-day sample for Charizard ex and Cloud. Daily USD averages can include asking prices. Check observed before using a point. Get a key at https://api.pull-price.com/signup?via=live-history for other IDs.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200))",
+                  "const batch = pm.response.json()",
+                  "pm.test(\"30-day USD history for both products\", () => {",
+                  "  pm.expect(batch.currency).to.eql(\"USD\")",
+                  "  pm.expect(batch.days).to.eql(30)",
+                  "  pm.expect(batch.missing).to.eql([])",
+                  "  pm.expect(batch.data.map(c => c.tcgplayerProductId)).to.have.members([517045, 630870])",
+                  "})",
+                  "for (const card of batch.data) {",
+                  "  pm.test(\"Printing and daily observations for \" + card.tcgplayerProductId, () => {",
+                  "    pm.expect(card.printing).to.eql(card.tcgplayerProductId === 517045 ? \"Holofoil\" : \"Normal\")",
+                  "    pm.expect(card.history.length).to.be.within(1, 30)",
+                  "    for (const day of card.history) {",
+                  "      pm.expect(day.observed).to.be.a(\"boolean\")",
+                  "      pm.expect(day.date).to.match(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)",
+                  "      if (day.avg !== null) pm.expect(day.avg).to.be.a(\"number\")",
+                  "    }",
+                  "    const observed = card.history.filter(p => p.observed && p.avg !== null)",
+                  "    pm.expect(observed.length).to.be.above(0)",
+                  "  })",
+                  "}"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
